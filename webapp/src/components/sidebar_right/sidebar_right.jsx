@@ -56,6 +56,7 @@ class SidebarRight extends React.PureComponent {
         inIssues: PropTypes.array.isRequired,
         outIssues: PropTypes.array.isRequired,
         todoToast: PropTypes.object,
+        closeTodoToast: PropTypes.func,
         theme: PropTypes.object.isRequired,
         siteURL: PropTypes.string.isRequired,
         rhsState: PropTypes.string,
@@ -71,6 +72,7 @@ class SidebarRight extends React.PureComponent {
             openAssigneeModal: PropTypes.func.isRequired,
             setVisible: PropTypes.func.isRequired,
             telemetry: PropTypes.func.isRequired,
+            closeTodoToast: PropTypes.func,
         }).isRequired,
     };
 
@@ -131,6 +133,14 @@ class SidebarRight extends React.PureComponent {
 
     closeAddBox = () => {
         this.props.actions.closeAddCard();
+    }
+
+    handleCloseTodoToast = () => {
+        if (this.props.actions && this.props.actions.closeTodoToast) {
+            this.props.actions.closeTodoToast();
+        } else if (this.props.closeTodoToast) {
+            this.props.closeTodoToast();
+        }
     }
 
     render() {
@@ -302,7 +312,10 @@ class SidebarRight extends React.PureComponent {
                             /> : ''}
                     </div>
                     {this.props.todoToast && (
-                        <TodoToast/>
+                        <TodoToast
+                            todoToast={this.props.todoToast}
+                            closeTodoToast={this.handleCloseTodoToast}
+                        />
                     )}
                 </Scrollbars>
             </React.Fragment>

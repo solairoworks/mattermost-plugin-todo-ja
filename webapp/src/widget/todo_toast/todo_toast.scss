@@ -3,6 +3,7 @@
     right: 16px;
     left: 16px;
     position: fixed;
+    z-index: 10000;
     background: rgba(var(--center-channel-color-rgb), 1);
     color: rgba(var(--center-channel-bg-rgb), 1);
     display: flex;
@@ -11,14 +12,14 @@
     font-weight: 600;
     border-radius: 4px;
     box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.12);
-    padding: 4px 4px 4px 12px;
-    height: 40px;
+    padding: 4px 8px 4px 12px;
+    min-height: 40px;
 
     .IconButton {
         color: inherit;
     }
 
-    >div {
+    > div {
         display: flex;
         align-items: center;
 
@@ -27,6 +28,28 @@
             font-size: 18px;
         }
     }
+}
+
+.TodoToast__content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.TodoToast__message {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.TodoToast__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    margin-left: 8px;
+    cursor: pointer;
 }
 
 .TodoToast__undo {
