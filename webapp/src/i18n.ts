@@ -23,7 +23,7 @@ export function setI18nStore(store: MinimalStore): void {
     pluginStore = store;
 }
 
-export function getLocaleFromState(state: unknown): SupportedLocale {
+export function getLocaleFromState(state?: unknown): SupportedLocale {
     const s = state as {
         entities?: {
             users?: {
@@ -34,7 +34,10 @@ export function getLocaleFromState(state: unknown): SupportedLocale {
     } | undefined;
 
     const currentUserId = s?.entities?.users?.currentUserId;
-    const userLocale = currentUserId ? s?.entities?.users?.profiles?.[currentUserId]?.locale : undefined;
+    let userLocale: string | undefined;
+    if (currentUserId) {
+        userLocale = s?.entities?.users?.profiles?.[currentUserId]?.locale;
+    }
 
     if (userLocale) {
         return userLocale === 'ja' ? 'ja' : 'en';
@@ -51,7 +54,7 @@ export function getCurrentLocale(): SupportedLocale {
     if (pluginStore) {
         return getLocaleFromState(pluginStore.getState());
     }
-    return getLocaleFromState(undefined);
+    return getLocaleFromState();
 }
 
 export function translate(locale: SupportedLocale, id: string, values?: TranslationValues): string {
