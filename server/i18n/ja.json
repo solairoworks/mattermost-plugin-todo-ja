@@ -33,7 +33,7 @@
     "command.settings.incoming.on_desc": "他のユーザーからのタスク依頼を許可します",
     "command.settings.incoming.off_desc": "他のユーザーからのタスク依頼をブロックします",
     "command.help.desc": "使い方を表示します",
-    "command.help.text": "利用可能なコマンド:\n\nadd [メッセージ]\n\tタスクを追加します。\n\n\t例: /todo add 週次レポートを作成する\n\nlist\n\t自分のタスク一覧を表示します。\n\nlist [リスト名]\n\t指定したリストのTodo一覧を表示します。\n\n\t例: /todo list in（受信したTodo）\n\t例: /todo list out（送信したTodo）\n\t例（/todo list と同じ）: /todo list my\n\npop\n\tリストの先頭にあるTodoを削除します。\n\nsend [ユーザー] [メッセージ]\n\t指定したユーザーにTodoを送信します。\n\n\t例: /todo send @awesomePerson 資料の確認をお願いします\n\nsettings summary [on, off]\n\tデイリーリマインダーの受信設定を変更します。\n\n\t例: /todo settings summary on\n\nsettings allow_incoming_task_requests [on, off]\n\t他のユーザーからのタスク送信（承認/辞退）を許可するかどうかを設定します。\n\n\t例: /todo settings allow_incoming_task_requests on\n\n\nhelp\n\t使い方を表示します。\n",
+    "command.help.text": "利用可能なコマンド:\n\nadd [メッセージ]\n\tタスクを追加します。\n\n\t例: /todo add 週次レポートを作成する\n\nlist\n\t自分のタスク一覧を表示します。\n\nlist [リスト名]\n\t指定したリストのタスク一覧を表示します。\n\n\t例: /todo list in（依頼されたタスク）\n\t例: /todo list out（依頼したタスク）\n\t例（/todo list と同じ）: /todo list my\n\npop\n\tリストの先頭にあるタスクを削除します。\n\nsend [ユーザー] [メッセージ]\n\t指定したユーザーにタスクを送信します。\n\n\t例: /todo send @awesomePerson 資料の確認をお願いします\n\nsettings summary [on, off]\n\tデイリーリマインダーの受信設定を変更します。\n\n\t例: /todo settings summary on\n\nsettings allow_incoming_task_requests [on, off]\n\t他のユーザーからのタスク送信（承認/辞退）を許可するかどうかを設定します。\n\n\t例: /todo settings allow_incoming_task_requests on\n\n\nhelp\n\t使い方を表示します。\n",
     "command.error.user": "__エラー: %s__\n\n使い方は `/todo help` を実行してください。",
     "command.error.unknown": "不明なエラーが発生しました。システム管理者にお問い合わせください。",
     "command.send.missing_args": "ユーザーとメッセージを指定してください。\n%s",

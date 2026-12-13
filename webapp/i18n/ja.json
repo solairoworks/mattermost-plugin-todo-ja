@@ -22,8 +22,8 @@
     "todo.item.received_from_at": "{user} さん から依頼 ({date} {time})",
     "todo.item.position.accepted": "承認済み（{position}番目）",
     "todo.item.position.inbox": "受信トレイ内（{position}番目）",
-    "todo.item.menu.accept": "タスクを承認",
-    "todo.item.menu.bump": "リマインド（Bump）",
+    "todo.item.menu.accept": "タスク依頼を承認",
+    "todo.item.menu.bump": "催促",
     "todo.item.menu.edit": "タスクを編集",
     "todo.item.menu.assign": "担当者を割り当て…",
     "todo.item.menu.delete": "タスクを削除",
@@ -48,7 +48,7 @@
     "todo.root_modal.q2": "投稿のフラグ（保存）機能とは何が違いますか？",
     "todo.root_modal.a2": "タスクは元の投稿から独立して管理されます。投稿からタスクを作成できますが、その後の投稿の編集や削除に影響されない整理されたタスクリストを維持できます。",
     "todo.button.accept": "自分のリストに追加",
-    "todo.button.bump": "リマインド（Bump）",
+    "todo.button.bump": "催促する",
     "todo.button.wont_do": "お断りする",
     "todo.custom_post.pretext": "自動メッセージ"
 }
