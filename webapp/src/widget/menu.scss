@@ -215,7 +215,49 @@
     .Menu {
         right: 0;
         left: auto;
+        min-width: 180px;
         max-width: calc(100% - 16px);
+
+        ul,
+        .Menu__content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        li,
+        .MenuItem,
+        button,
+        a {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .MenuItem__icon,
+        .Icon,
+        i,
+        svg {
+            flex-shrink: 0;
+            margin: 0;
+        }
+
+        .MenuItem__label,
+        span {
+            flex: 1 1 auto;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .todolist-header .Menu {
+        left: 0;
+        right: auto;
+        min-width: 160px;
+        max-width: calc(100vw - 32px);
     }
 }
-
