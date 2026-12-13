@@ -8,6 +8,7 @@ import IconButton from '../../widget/iconButton/iconButton';
 import CompassIcon from '../icons/compassIcons';
 
 import {useEscapeKey} from '../../hooks/useEscapeKey';
+import {useTranslate} from '../../i18n';
 
 const AssigneeForm = (
     {
@@ -21,6 +22,7 @@ const AssigneeForm = (
         editingTodo,
     },
 ) => {
+    const t = useTranslate();
     const [assignee, setAssignee] = useState();
     useEscapeKey(close);
     const submit = useCallback(() => {
@@ -51,7 +53,7 @@ const AssigneeForm = (
             style={style.backdrop}
         >
             <div style={style.modal}>
-                <h1 style={style.heading}>{'Assign todo to…'}</h1>
+                <h1 style={style.heading}>{t('todo.assignee_modal.heading')}</h1>
                 <IconButton
                     size='medium'
                     style={style.closeIcon}
@@ -75,7 +77,7 @@ const AssigneeForm = (
                         size='medium'
                         onClick={closeModal}
                     >
-                        {'Cancel'}
+                        {t('todo.common.cancel')}
                     </Button>
                     <Button
                         emphasis='primary'
@@ -83,7 +85,7 @@ const AssigneeForm = (
                         onClick={submit}
                         disabled={!assignee}
                     >
-                        {'Assign'}
+                        {t('todo.assignee_modal.assign')}
                     </Button>
                 </div>
             </div>

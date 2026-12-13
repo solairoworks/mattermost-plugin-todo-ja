@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 )
@@ -43,16 +42,15 @@ func newIssue(message, postPermalink, description, postID string) *Issue {
 	}
 }
 
-func issuesListToString(issues []*ExtendedIssue) string {
+func issuesListToString(issues []*ExtendedIssue, locale string) string {
 	if len(issues) == 0 {
-		return "Nothing to do!"
+		return translate(locale, "issue.list.empty")
 	}
 
 	str := "\n\n"
 
 	for _, issue := range issues {
-		createAt := time.Unix(issue.CreateAt/1000, 0)
-		str += fmt.Sprintf("* %s\n  * (%s)\n", issue.Message, createAt.Format("January 2, 2006 at 15:04"))
+		str += fmt.Sprintf("* %s\n  * (%s)\n", issue.Message, formatIssueTime(locale, issue.CreateAt))
 	}
 
 	return str

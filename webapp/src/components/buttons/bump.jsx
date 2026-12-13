@@ -1,14 +1,24 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-const BumpButton = (props) => {
+import Button from '../../widget/buttons/button';
+import CompassIcon from '../icons/compassIcons';
+import {useTranslate} from '../../i18n';
+
+function BumpButton(props) {
+    const t = useTranslate();
+
     return (
-        <button
-            className='btn btn-primary'
+        <Button
+            emphasis='tertiary'
+            size='xsmall'
+            icon={<CompassIcon icon='bell-outline'/>}
             onClick={() => props.bump(props.issueId)}
-        >{'Bump'}</button>
+        >
+            {t('todo.button.bump')}
+        </Button>
     );
-};
+}
 
 BumpButton.propTypes = {
     issueId: PropTypes.string.isRequired,

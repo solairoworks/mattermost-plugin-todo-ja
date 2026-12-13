@@ -1,22 +1,28 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import Button from 'src/widget/buttons/button';
+import Button from '../../widget/buttons/button';
+import CompassIcon from '../icons/compassIcons';
+import {useTranslate} from '../../i18n';
 
-const RemoveButton = ({issueId, remove, list = 'my'}) => {
+function RemoveButton(props) {
+    const t = useTranslate();
+
     return (
         <Button
             emphasis='tertiary'
-            onClick={() => remove(issueId)}
+            size='xsmall'
+            icon={<CompassIcon icon='close'/>}
+            onClick={() => props.remove(props.issueId)}
         >
-            {list === 'out' ? 'Cancel' : 'Won\'t do'}
+            {t('todo.button.wont_do')}
         </Button>
     );
-};
+}
 
 RemoveButton.propTypes = {
     issueId: PropTypes.string.isRequired,
     remove: PropTypes.func.isRequired,
-    list: PropTypes.string,
 };
+
 export default RemoveButton;

@@ -1,5 +1,6 @@
 import React, {useState, useRef, useCallback} from 'react';
 import PropTypes from 'prop-types';
+import {useSelector} from 'react-redux';
 
 import {changeOpacity, makeStyleFromTheme} from 'mattermost-redux/utils/theme_utils';
 import TextareaAutosize from 'react-textarea-autosize';
@@ -18,6 +19,7 @@ import Menu from '../../widget/menu';
 import MenuItem from '../../widget/menuItem';
 import MenuWrapper from '../../widget/menuWrapper';
 import Button from '../../widget/buttons/button';
+import {getLocaleFromState, useTranslate} from '../../i18n';
 
 import PostPermalink from './post_permalink';
 
@@ -25,6 +27,9 @@ const PostUtils = window.PostUtils; // import the post utilities
 
 function TodoItem(props) {
     const {issue, theme, siteURL, accept, complete, list, remove, bump, openTodoToast, openAssigneeModal, setEditingTodo, editIssue} = props;
+    const t = useTranslate();
+    const locale = useSelector(getLocaleFromState);
+
     const [done, setDone] = useState(false);
     const [editTodo, setEditTodo] = useState(false);
     const [message, setMessage] = useState(issue.message);
@@ -39,7 +44,7 @@ function TodoItem(props) {
     const minutes = '0' + date.getMinutes();
     const seconds = '0' + date.getSeconds();
     const formattedTime = hours + ':' + minutes.substr(-2) + ':' + seconds.substr(-2);
-    const formattedDate = month + ' ' + day + ', ' + year;
+    const formattedDate = locale === 'ja' ? `${year}年${date.getMonth() + 1}月${day}日` : `${month} ${day}, ${year}`;
 
     const style = getStyle(theme);
 
@@ -57,19 +62,19 @@ function TodoItem(props) {
     const issueDescription = PostUtils.messageHtmlToComponent(htmlFormattedDescription);
 
     let listPositionMessage = '';
-    let createdMessage = 'Created ';
+    let metaMessage = '';
     if (issue.user) {
         if (issue.list === '') {
-            createdMessage = 'Sent to ' + issue.user;
-            listPositionMessage =
-                'Accepted. On position ' + (issue.position + 1) + '.';
+            metaMessage = t('todo.item.sent_to_at', {user: issue.user, date: formattedDate, time: formattedTime});
+            listPositionMessage = t('todo.item.position.accepted', {position: issue.position + 1});
         } else if (issue.list === 'in') {
-            createdMessage = 'Sent to ' + issue.user;
-            listPositionMessage =
-                'In Inbox on position ' + (issue.position + 1) + '.';
+            metaMessage = t('todo.item.sent_to_at', {user: issue.user, date: formattedDate, time: formattedTime});
+            listPositionMessage = t('todo.item.position.inbox', {position: issue.position + 1});
         } else if (issue.list === 'out') {
-            createdMessage = 'Received from ' + issue.user;
+            metaMessage = t('todo.item.received_from_at', {user: issue.user, date: formattedDate, time: formattedTime});
             listPositionMessage = '';
+        } else {
+            metaMessage = t('todo.item.created_at', {date: formattedDate, time: formattedTime});
         }
     }
 
@@ -109,14 +114,14 @@ function TodoItem(props) {
     const removeTimeout = useRef(null);
 
     const completeToast = useCallback(() => {
-        openTodoToast({icon: 'check', message: 'Todo completed', undo: undoCompleteTodo});
+        openTodoToast({icon: 'check', message: t('todo.toast.completed'), undo: undoCompleteTodo});
 
         setHidden(true);
 
         completeTimeout.current = setTimeout(() => {
             complete(issue.id);
         }, 5000);
-    }, [complete, openTodoToast, issue]);
+    }, [complete, openTodoToast, issue, t]);
 
     const undoRemoveTodo = () => {
         clearTimeout(removeTimeout.current);
@@ -140,12 +145,12 @@ function TodoItem(props) {
     );
 
     const removeTodo = useCallback(() => {
-        openTodoToast({icon: 'trash-can-outline', message: 'Todo deleted', undo: undoRemoveTodo});
+        openTodoToast({icon: 'trash-can-outline', message: t('todo.toast.deleted'), undo: undoRemoveTodo});
         setHidden(true);
         removeTimeout.current = setTimeout(() => {
             remove(issue.id);
         }, 5000);
-    }, [remove, issue.id, openTodoToast]);
+    }, [remove, issue.id, openTodoToast, t]);
 
     const saveEditedTodo = () => {
         setEditTodo(false);
@@ -170,7 +175,7 @@ function TodoItem(props) {
                             <div>
                                 <TextareaAutosize
                                     style={style.textareaResizeMessage}
-                                    placeholder='Enter a title'
+                                    placeholder={t('todo.form.title_placeholder')}
                                     value={message}
                                     autoFocus={true}
                                     onKeyDown={(e) => onKeyDown(e)}
@@ -178,7 +183,7 @@ function TodoItem(props) {
                                 />
                                 <TextareaAutosize
                                     style={style.textareaResizeDescription}
-                                    placeholder='Enter a description'
+                                    placeholder={t('todo.form.description_placeholder')}
                                     value={description}
                                     onKeyDown={(e) => onKeyDown(e)}
                                     onChange={(e) => setDescription(e.target.value)}
@@ -203,7 +208,7 @@ function TodoItem(props) {
                                         className='light'
                                         style={style.subtitle}
                                     >
-                                        {createdMessage + ' on ' + formattedDate + ' at ' + formattedTime}
+                                        {metaMessage}
                                     </div>
                                 )}
                                 {listPositionMessage && listDiv}
@@ -220,25 +225,25 @@ function TodoItem(props) {
                             {canAccept(list) && (
                                 <MenuItem
                                     action={() => accept(issue.id)}
-                                    text='Accept todo'
+                                    text={t('todo.item.menu.accept')}
                                     icon='check'
                                 />
                             )}
                             {canBump(list, issue.list) && (
                                 <MenuItem
-                                    text='Bump'
+                                    text={t('todo.item.menu.bump')}
                                     icon='bell-outline'
                                     action={() => bump(issue.id)}
                                 />
                             )}
                             <MenuItem
-                                text='Edit todo'
+                                text={t('todo.item.menu.edit')}
                                 icon='pencil-outline'
                                 action={() => setEditTodo(true)}
                                 shortcut='e'
                             />
                             <MenuItem
-                                text='Assign to…'
+                                text={t('todo.item.menu.assign')}
                                 icon='account-plus-outline'
                                 action={editAssignee}
                                 shortcut='a'
@@ -246,7 +251,7 @@ function TodoItem(props) {
                             {canRemove(list, issue.list) && (
                                 <MenuItem
                                     action={removeTodo}
-                                    text='Delete todo'
+                                    text={t('todo.item.menu.delete')}
                                     icon='trash-can-outline'
                                     shortcut='d'
                                 />
@@ -266,14 +271,14 @@ function TodoItem(props) {
                         size='small'
                         onClick={() => setEditTodo(false)}
                     >
-                        {'Cancel'}
+                        {t('todo.common.cancel')}
                     </Button>
                     <Button
                         emphasis='primary'
                         size='small'
                         onClick={saveEditedTodo}
                     >
-                        {'Save'}
+                        {t('todo.common.save')}
                     </Button>
                 </div>
             )}

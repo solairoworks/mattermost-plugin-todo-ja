@@ -1,84 +1,79 @@
-// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
-// See LICENSE.txt for license information.
-import React, {useEffect, useCallback, useRef} from 'react';
+import React, {useEffect} from 'react';
+
+import CompassIcon from '../../components/icons/compassIcons';
+import {useTranslate} from '../../i18n';
+import Button from '../buttons/button';
 
 import './todo_toast.scss';
-import {CSSTransition} from 'react-transition-group';
 
-import {generateClassName} from '../../utils';
-import CompassIcon from '../../components/icons/compassIcons';
-import IconButton from '../iconButton/iconButton';
+export type TodoToastProps = {
+    todoToast: {
+        icon?: string;
+        message: string;
+        undo?: () => void;
+    } | null;
+    closeTodoToast: () => void;
+};
 
-type Props = {
-    close: () => void,
-    children?: React.ReactNode,
-    submit: () => void,
-    title?: string,
-    content: {
-        icon: string,
-        message: string,
-        undo: () => void,
-    },
-    className?: string,
-}
+const TOAST_DURATION_MS = 5000;
 
-function TodoToast(props: Props): React.JSX.Element {
-    const {close, content} = props;
-    const nodeRef = useRef<HTMLDivElement>(null);
-
-    const closeToast = useCallback(close, [close]);
-    const undoTodo = useCallback(() => {
-        content.undo();
-        close();
-    }, [content.undo, close]);
-
-    const classNames: Record<string, boolean> = {
-        TodoToast: true,
-    };
-    classNames[`${props.className}`] = Boolean(props.className);
+const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
+    const t = useTranslate();
 
     useEffect(() => {
+        if (!todoToast) {
+            return undefined;
+        }
+
         const timer = setTimeout(() => {
-            props.close();
-        }, 5000);
+            closeTodoToast();
+        }, TOAST_DURATION_MS);
 
         return () => clearTimeout(timer);
-    }, []);
+    }, [todoToast, closeTodoToast]);
+
+    if (!todoToast) {
+        return null;
+    }
+
+    const handleUndo = () => {
+        if (todoToast.undo) {
+            todoToast.undo();
+        }
+        closeTodoToast();
+    };
 
     return (
-        <CSSTransition
-            in={Boolean(props.content)}
-            classNames='slide'
-            mountOnEnter={true}
-            unmountOnExit={true}
-            timeout={300}
-            appear={true}
-            nodeRef={nodeRef}
-        >
-            <div
-                ref={nodeRef}
-                className={generateClassName(classNames)}
-                title={props.title}
-            >
-                <div>
-                    <CompassIcon icon={props.content.icon}/>
-                    <span>{props.content.message}</span>
-                    <button
-                        onClick={undoTodo}
-                        className='TodoToast__undo'
-                    >
-                        {'Undo'}
-                    </button>
-                </div>
-                <IconButton
-                    onClick={closeToast}
-                    icon={<CompassIcon icon='close'/>}
-                    size='small'
-                    inverted={'true'}
-                />
+        <div className='TodoToast'>
+            <div className='TodoToast__content'>
+                {todoToast.icon && (
+                    <CompassIcon
+                        icon={todoToast.icon}
+                        className='TodoToast__icon'
+                    />
+                )}
+                <span className='TodoToast__message'>
+                    {todoToast.message}
+                </span>
             </div>
-        </CSSTransition>
+            {todoToast.undo && (
+                <Button
+                    emphasis='link'
+                    size='xsmall'
+                    onClick={handleUndo}
+                >
+                    {t('todo.toast.undo')}
+                </Button>
+            )}
+            <button
+                type='button'
+                className='TodoToast__close style--none'
+                onClick={closeTodoToast}
+            >
+                <CompassIcon icon='close'/>
+            </button>
+        </div>
     );
-}
+};
 
-export default React.memo(TodoToast);
+export default TodoToast;

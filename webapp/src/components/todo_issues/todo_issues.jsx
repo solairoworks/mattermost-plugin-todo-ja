@@ -11,17 +11,19 @@ import {
 
 import TodoItem from '../todo_item';
 import Tada from '../../illustrations/tada';
+import {useTranslate} from '../../i18n';
 
 function ToDoIssues(props) {
+    const t = useTranslate();
     const style = getStyle(props.theme);
     const {theme, siteURL, accept, complete, list, remove, bump, addVisible, issues} = props;
 
     let emptyState = (
         <div style={style.completed.container}>
             <Tada/>
-            <h3 style={style.completed.title}>{'All tasks completed'}</h3>
+            <h3 style={style.completed.title}>{t('todo.empty.title')}</h3>
             <p style={style.completed.subtitle}>
-                {'Nicely done, you\'ve finished all of your tasks! Why not reward yourself with a little break?'}
+                {t('todo.empty.subtitle')}
             </p>
         </div>
     );

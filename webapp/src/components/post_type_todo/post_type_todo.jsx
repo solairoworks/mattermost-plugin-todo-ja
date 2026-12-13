@@ -1,95 +1,79 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import {makeStyleFromTheme} from 'mattermost-redux/utils/theme_utils';
+import {
+    makeStyleFromTheme,
+    changeOpacity,
+} from 'mattermost-redux/utils/theme_utils';
 
-import RemoveButton from '../buttons/remove';
-import CompleteButton from '../buttons/complete';
 import AcceptButton from '../buttons/accept';
-
+import RemoveButton from '../buttons/remove';
 import PostPermalink from '../todo_item/post_permalink';
+import {withI18n} from '../../i18n';
 
-const PostUtils = window.PostUtils; // import the post utilities
+const PostUtils = window.PostUtils;
 
-export default class PostTypeTodo extends React.PureComponent {
+class PostTypeTodo extends React.PureComponent {
     static propTypes = {
         post: PropTypes.object.isRequired,
-        pendingAnswer: PropTypes.bool.isRequired,
         theme: PropTypes.object.isRequired,
         siteURL: PropTypes.string.isRequired,
+        inIssues: PropTypes.array.isRequired,
+        t: PropTypes.func.isRequired,
         actions: PropTypes.shape({
-            complete: PropTypes.func.isRequired,
-            remove: PropTypes.func.isRequired,
             accept: PropTypes.func.isRequired,
-            telemetry: PropTypes.func.isRequired,
+            remove: PropTypes.func.isRequired,
         }).isRequired,
     };
 
-    static defaultProps = {};
-
-    constructor(props) {
-        super(props);
-
-        this.state = {done: false};
-    }
-
     render() {
-        const style = getStyle(this.props.theme);
+        const {post, theme, siteURL, inIssues, t} = this.props;
+        const style = getStyle(theme);
+        const props = post.props || {};
+        const issueId = props.issueId;
 
-        const preText = 'Automated message';
+        const isIssueInInbox = Array.isArray(inIssues) && inIssues.some((issue) => issue.id === issueId);
 
-        const titleHTMLFormattedText = PostUtils.formatText(this.props.post.props.message, {siteURL: this.props.siteURL});
-        const title = PostUtils.messageHtmlToComponent(titleHTMLFormattedText);
+        const htmlFormattedMessage = PostUtils.formatText(props.message || '', {
+            siteURL,
+        });
+        const message = PostUtils.messageHtmlToComponent(htmlFormattedMessage);
 
-        const subtitleHTMLFormattedText = PostUtils.formatText(this.props.post.props.todo, {siteURL: this.props.siteURL});
-        const subtitle = PostUtils.messageHtmlToComponent(subtitleHTMLFormattedText);
-
-        const content = (
-            <div
-                className={`todo-post d-flex flex-row-reverse align-items-center justify-content-end ${this.state.done ? 'todo-item--done' : ''}`}
-                style={style.body}
-            >
-                <RemoveButton
-                    issueId={this.props.post.props.issueId}
-                    remove={(issueID) => {
-                        this.props.actions.telemetry('custom_post_remove');
-                        this.props.actions.remove(issueID);
-                    }}
-                />
-                <AcceptButton
-                    issueId={this.props.post.props.issueId}
-                    accept={(issueID) => {
-                        this.props.actions.telemetry('custom_post_accept');
-                        this.props.actions.accept(issueID);
-                    }}
-                />
-                <CompleteButton
-                    active={this.state.done}
-                    markAsDone={() => this.setState({done: true})}
-                    issueId={this.props.post.props.issueId}
-                    completeToast={() => {
-                        this.props.actions.telemetry('custom_post_complete');
-                        this.props.actions.complete(this.props.post.props.issueId);
-                    }}
-                />
-            </div>
-        );
+        const htmlFormattedTodo = PostUtils.formatText(props.todo || '', {
+            siteURL,
+        });
+        const todo = PostUtils.messageHtmlToComponent(htmlFormattedTodo);
 
         return (
             <div>
-                {preText}
+                <div style={style.pretext}>
+                    {t('todo.custom_post.pretext')}
+                </div>
                 <div style={style.attachment}>
                     <div style={style.content}>
-                        <div style={style.container}>
-                            <h1 style={style.title}>
-                                {title}
-                            </h1>
-                            {subtitle}
-                            {this.props.post.props.postPermalink && <PostPermalink postPermalink={this.props.post.props.postPermalink}/>}
-                            <div>
-                                {this.props.pendingAnswer && content}
-                            </div>
+                        <div style={style.message}>
+                            {message}
                         </div>
+                        <div style={style.todo}>
+                            {todo}
+                        </div>
+                        {props.postPermalink && (
+                            <div style={style.permalink}>
+                                <PostPermalink postPermalink={props.postPermalink}/>
+                            </div>
+                        )}
+                        {isIssueInInbox && (
+                            <div style={style.buttons}>
+                                <AcceptButton
+                                    issueId={issueId}
+                                    accept={this.props.actions.accept}
+                                />
+                                <RemoveButton
+                                    issueId={issueId}
+                                    remove={this.props.actions.remove}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -99,64 +83,37 @@ export default class PostTypeTodo extends React.PureComponent {
 
 const getStyle = makeStyleFromTheme((theme) => {
     return {
+        pretext: {
+            color: changeOpacity(theme.centerChannelColor, 0.64),
+            fontSize: '12px',
+            marginBottom: '4px',
+        },
         attachment: {
-            marginLeft: '-20px',
-            position: 'relative',
+            borderLeft: `4px solid ${changeOpacity(theme.centerChannelColor, 0.24)}`,
+            paddingLeft: '12px',
+            marginTop: '4px',
         },
         content: {
-            borderRadius: '4px',
-            borderStyle: 'solid',
-            borderWidth: '1px',
-            borderColor: '#BDBDBF',
-            margin: '5px 0 5px 20px',
-            padding: '2px 5px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
         },
-        container: {
-            borderLeftStyle: 'solid',
-            borderLeftWidth: '4px',
-            padding: '10px',
-            borderLeftColor: '#89AECB',
+        message: {
+            fontWeight: 600,
         },
-        body: {
-            overflowX: 'auto',
-            overflowY: 'hidden',
-            paddingRight: '5px',
-            width: '100%',
+        todo: {
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'break-word',
         },
-        title: {
-            fontSize: '16px',
-            fontWeight: '600',
-            height: '22px',
-            lineHeight: '18px',
-            margin: '5px 0 1px 0',
-            padding: '0',
+        permalink: {
+            marginTop: '2px',
         },
-        button: {
-            fontFamily: 'Open Sans',
-            fontSize: '12px',
-            fontWeight: 'bold',
-            letterSpacing: '1px',
-            lineHeight: '19px',
-            marginTop: '12px',
-            borderRadius: '4px',
-            color: theme.buttonColor,
-        },
-        buttonIcon: {
-            paddingRight: '8px',
-            fill: theme.buttonColor,
-        },
-        summary: {
-            fontFamily: 'Open Sans',
-            fontSize: '14px',
-            fontWeight: '600',
-            lineHeight: '26px',
-            margin: '0',
-            padding: '14px 0 0 0',
-        },
-        summaryIssue: {
-            fontFamily: 'Open Sans',
-            fontSize: '14px',
-            lineHeight: '26px',
+        buttons: {
+            display: 'flex',
+            gap: '8px',
+            marginTop: '8px',
         },
     };
 });
+
+export default withI18n(PostTypeTodo);

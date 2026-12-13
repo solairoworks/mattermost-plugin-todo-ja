@@ -15,10 +15,11 @@ import AutocompleteSelector from '../user_selector/autocomplete_selector.tsx';
 import './add_issue.scss';
 import CompassIcon from '../icons/compassIcons';
 import {getProfilePicture} from '../../utils';
+import {withI18n} from '../../i18n';
 
 const PostUtils = window.PostUtils;
 
-export default class AddIssue extends React.PureComponent {
+class AddIssue extends React.PureComponent {
     static propTypes = {
         visible: PropTypes.bool.isRequired,
         message: PropTypes.string.isRequired,
@@ -31,6 +32,7 @@ export default class AddIssue extends React.PureComponent {
         autocompleteUsers: PropTypes.func.isRequired,
         openAssigneeModal: PropTypes.func.isRequired,
         removeAssignee: PropTypes.func.isRequired,
+        t: PropTypes.func.isRequired,
     };
 
     constructor(props) {
@@ -133,7 +135,7 @@ export default class AddIssue extends React.PureComponent {
     }
 
     render() {
-        const {assignee, visible, theme} = this.props;
+        const {assignee, visible, theme, t} = this.props;
 
         if (!visible) {
             return null;
@@ -162,7 +164,7 @@ export default class AddIssue extends React.PureComponent {
                                 <React.Fragment>
                                     <TextareaAutosize
                                         style={style.textareaResizeMessage}
-                                        placeholder='Enter a title'
+                                        placeholder={t('todo.form.title_placeholder')}
                                         autoFocus={true}
                                         onKeyDown={(e) => this.onKeyDown(e)}
                                         value={formattedMessage}
@@ -170,7 +172,7 @@ export default class AddIssue extends React.PureComponent {
                                     />
                                     <TextareaAutosize
                                         style={style.textareaResizeDescription}
-                                        placeholder='Enter a description'
+                                        placeholder={t('todo.form.description_placeholder')}
                                         onKeyDown={(e) => this.onKeyDown(e)}
                                         value={description}
                                         onChange={(e) => this.handleInputChange(e, 'description')}
@@ -186,12 +188,10 @@ export default class AddIssue extends React.PureComponent {
                                         checked={this.state.attachToThread}
                                         onChange={this.handleAttachChange}
                                     />
-                                    <b>{' Add to thread'}</b>
+                                    <b>{' ' + t('todo.form.add_to_thread')}</b>
                                 </label>
                                 <div className='help-text'>
-                                    {
-                                        'Select to have the Todo Bot respond to the thread when the attached todo is added, modified or completed.'
-                                    }
+                                    {t('todo.form.add_to_thread_help')}
                                 </div>
                             </div>
                         )}
@@ -202,7 +202,7 @@ export default class AddIssue extends React.PureComponent {
                                     icon={<CompassIcon icon='account-outline'/>}
                                     onClick={() => this.props.openAssigneeModal('')}
                                 >
-                                    {'Assign to…'}
+                                    {t('todo.form.assign_to')}
                                 </Chip>
                             )}
                             {assignee && (
@@ -232,10 +232,8 @@ export default class AddIssue extends React.PureComponent {
                                         sendTo: selected?.username,
                                     })
                                 }
-                                label={'Send to user'}
-                                helpText={
-                                    'Select a user if you want to send this todo.'
-                                }
+                                label={t('todo.form.send_to_user')}
+                                helpText={t('todo.form.send_to_user_help')}
                                 placeholder={''}
                                 theme={theme}
                             />
@@ -251,7 +249,7 @@ export default class AddIssue extends React.PureComponent {
                         size='small'
                         onClick={this.close}
                     >
-                        {'Cancel'}
+                        {t('todo.common.cancel')}
                     </Button>
                     <Button
                         emphasis='primary'
@@ -259,7 +257,7 @@ export default class AddIssue extends React.PureComponent {
                         onClick={this.submit}
                         disabled={!message}
                     >
-                        {'Save'}
+                        {t('todo.common.save')}
                     </Button>
                 </div>
             </div>
@@ -342,3 +340,5 @@ const getStyle = makeStyleFromTheme((theme) => {
         },
     };
 });
+
+export default withI18n(AddIssue);

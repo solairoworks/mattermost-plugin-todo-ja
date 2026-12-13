@@ -18,6 +18,7 @@ import MenuWrapper from '../../widget/menuWrapper';
 import ToDoIssues from '../todo_issues';
 import {isKeyPressed} from '../../utils.js';
 import Constants from '../../constants';
+import {withI18n} from '../../i18n';
 
 import './sidebar_right.scss';
 
@@ -49,7 +50,7 @@ const MyListName = 'my';
 const OutListName = 'out';
 const InListName = 'in';
 
-export default class SidebarRight extends React.PureComponent {
+class SidebarRight extends React.PureComponent {
     static propTypes = {
         myIssues: PropTypes.array.isRequired,
         inIssues: PropTypes.array.isRequired,
@@ -58,6 +59,7 @@ export default class SidebarRight extends React.PureComponent {
         theme: PropTypes.object.isRequired,
         siteURL: PropTypes.string.isRequired,
         rhsState: PropTypes.string,
+        t: PropTypes.func.isRequired,
         actions: PropTypes.shape({
             remove: PropTypes.func.isRequired,
             complete: PropTypes.func.isRequired,
@@ -132,22 +134,23 @@ export default class SidebarRight extends React.PureComponent {
     }
 
     render() {
+        const {t} = this.props;
         const style = getStyle();
         let todos = [];
-        let listHeading = 'My Todos';
+        let listHeading = t('todo.rhs.my_todos');
         let addButton = '';
         let inboxList = [];
 
         switch (this.state.list) {
         case MyListName:
             todos = this.props.myIssues;
-            addButton = 'Add Todo';
+            addButton = t('todo.rhs.add_todo');
             inboxList = this.props.inIssues;
             break;
         case OutListName:
             todos = this.props.outIssues;
-            listHeading = 'Sent Todos';
-            addButton = 'Request a Todo from someone';
+            listHeading = t('todo.rhs.sent_todos');
+            addButton = t('todo.rhs.request_todo');
             break;
         }
 
@@ -172,7 +175,7 @@ export default class SidebarRight extends React.PureComponent {
                         onClick={() => this.toggleInbox()}
                     >
                         {actionName}
-                        <div>{`Incoming Todos (${inboxList.length})`}</div>
+                        <div>{t('todo.rhs.incoming_todos_count', {count: inboxList.length})}</div>
                     </div>
                     {this.state.showInbox ?
                         <ToDoIssues
@@ -207,7 +210,7 @@ export default class SidebarRight extends React.PureComponent {
                     onClick={() => this.toggleMy()}
                 >
                     {actionName}
-                    {`My Todos (${todos.length})`}
+                    {t('todo.rhs.my_todos_count', {count: todos.length})}
                 </div>
             );
         }
@@ -238,11 +241,11 @@ export default class SidebarRight extends React.PureComponent {
                                 <MenuItem
                                     onClick={() => this.openList(MyListName)}
                                     action={() => this.openList(MyListName)}
-                                    text={'My Todos'}
+                                    text={t('todo.rhs.my_todos')}
                                 />
                                 <MenuItem
                                     action={() => this.openList(OutListName)}
-                                    text={'Sent Todos'}
+                                    text={t('todo.rhs.sent_todos')}
                                 />
                             </Menu>
                         </MenuWrapper>
@@ -315,3 +318,5 @@ const getStyle = () => {
         },
     };
 };
+
+export default withI18n(SidebarRight);

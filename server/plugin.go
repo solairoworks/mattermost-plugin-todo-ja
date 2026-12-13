@@ -106,7 +106,7 @@ func (p *Plugin) OnActivate() error {
 		p.API.LogWarn("telemetry client not started", "error", err.Error())
 	}
 
-	return p.API.RegisterCommand(getCommand())
+	return p.API.RegisterCommand(p.getCommand())
 }
 
 func (p *Plugin) OnDeactivate() error {
@@ -196,6 +196,7 @@ func (p *Plugin) handleTelemetry(w http.ResponseWriter, r *http.Request) {
 
 func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("Mattermost-User-ID")
+	executorLocale := p.getUserLocale(userID)
 
 	addRequest, err := GetAddIssuePayloadFromJSON(r.Body)
 	if err != nil {
@@ -224,8 +225,8 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 
 		p.sendRefreshEvent(userID, []string{MyListKey})
 
-		replyMessage := fmt.Sprintf("@%s attached a todo to this thread", senderName)
-		p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink)
+		replyMessage := translate(executorLocale, "thread.attached_todo", senderName)
+		p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink, executorLocale)
 
 		return
 	}
@@ -250,8 +251,8 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 
 		p.sendRefreshEvent(userID, []string{MyListKey})
 
-		replyMessage := fmt.Sprintf("@%s attached a todo to this thread", senderName)
-		p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink)
+		replyMessage := translate(executorLocale, "thread.attached_todo", senderName)
+		p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink, executorLocale)
 		return
 	}
 
@@ -261,7 +262,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 		receiverAllowIncomingTaskRequestsPreference = true
 	}
 	if !receiverAllowIncomingTaskRequestsPreference {
-		replyMessage := fmt.Sprintf("@%s has blocked Todo requests", receiver.Username)
+		replyMessage := translate(executorLocale, "command.send.blocked", receiver.Username)
 		p.PostBotDM(userID, replyMessage)
 		return
 	}
@@ -279,16 +280,16 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 	p.sendRefreshEvent(userID, []string{OutListKey})
 	p.sendRefreshEvent(receiver.Id, []string{InListKey})
 
-	receiverMessage := fmt.Sprintf("You have received a new Todo from @%s", senderName)
+	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
 	p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.PostPermalink, issueID)
 
-	replyMessage := fmt.Sprintf("@%s sent @%s a todo attached to this thread", senderName, addRequest.SendTo)
-	p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink)
+	replyMessage := translate(executorLocale, "thread.sent_todo", senderName, addRequest.SendTo)
+	p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink, executorLocale)
 }
 
-func (p *Plugin) postReplyIfNeeded(postID, message, todo, postPermalink string) {
+func (p *Plugin) postReplyIfNeeded(postID, message, todo, postPermalink, locale string) {
 	if postID != "" {
-		err := p.ReplyPostBot(postID, message, todo, postPermalink)
+		err := p.ReplyPostBot(postID, message, todo, postPermalink, locale)
 		if err != nil {
 			p.API.LogError(err.Error())
 		}
@@ -325,7 +326,8 @@ func (p *Plugin) handleLists(w http.ResponseWriter, r *http.Request) {
 		nt := time.Unix(now/1000, 0).In(timezone)
 		lt := time.Unix(lastReminderAt/1000, 0).In(timezone)
 		if nt.Sub(lt).Hours() >= 1 && (nt.Day() != lt.Day() || nt.Month() != lt.Month() || nt.Year() != lt.Year()) {
-			p.PostBotDM(userID, "Daily Reminder:\n\n"+issuesListToString(allListIssue.My))
+			userLocale := p.getUserLocale(userID)
+			p.PostBotDM(userID, translate(userLocale, "dm.daily_reminder", issuesListToString(allListIssue.My, userLocale)))
 			p.trackDailySummary(userID)
 			err = p.saveLastReminderTimeForUser(userID)
 			if err != nil {
@@ -385,7 +387,7 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 		p.sendRefreshEvent(foreignUserID, lists)
 
 		userName := p.listManager.GetUserName(userID)
-		message := fmt.Sprintf("@%s modified a Todo from:\n%s\nTo:\n%s", userName, oldMessage, editRequest.Message)
+		message := p.localizeForUser(foreignUserID, "dm.modified_todo", userName, oldMessage, editRequest.Message)
 		p.PostBotDM(foreignUserID, message)
 	}
 }
@@ -429,12 +431,12 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 	userName := p.listManager.GetUserName(userID)
 	if receiver.Id != userID {
 		p.sendRefreshEvent(receiver.Id, []string{InListKey})
-		receiverMessage := fmt.Sprintf("You have received a new Todo from @%s", userName)
+		receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", userName)
 		p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.PostPermalink, changeRequest.ID)
 	}
 	if oldOwner != "" {
 		p.sendRefreshEvent(oldOwner, []string{InListKey, MyListKey})
-		oldOwnerMessage := fmt.Sprintf("@%s removed you from Todo:\n%s", userName, issue.Message)
+		oldOwnerMessage := p.localizeForUser(oldOwner, "dm.removed_from_todo", userName, issue.Message)
 		p.PostBotDM(oldOwner, oldOwnerMessage)
 	}
 }
@@ -469,12 +471,13 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 	p.sendRefreshEvent(sender, []string{OutListKey})
 
 	userName := p.listManager.GetUserName(userID)
-	message := fmt.Sprintf("@%s accepted a Todo you sent: %s", userName, todoMessage)
+	message := p.localizeForUser(sender, "dm.accepted_todo", userName, todoMessage)
 	p.PostBotDM(sender, message)
 }
 
 func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("Mattermost-User-ID")
+	executorLocale := p.getUserLocale(userID)
 
 	completeRequest, err := GetCompleteIssuePayloadFromJSON(r.Body)
 	if err != nil {
@@ -502,8 +505,8 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 	p.trackCompleteIssue(userID)
 
 	userName := p.listManager.GetUserName(userID)
-	replyMessage := fmt.Sprintf("@%s completed a todo attached to this thread", userName)
-	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink)
+	replyMessage := translate(executorLocale, "thread.completed_todo", userName)
+	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
 
 	if foreignID == "" {
 		return
@@ -511,16 +514,19 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 
 	p.sendRefreshEvent(foreignID, []string{OutListKey})
 
+	foreignLocale := p.getUserLocale(foreignID)
 	if issue.PostPermalink != "" {
-		issue.Message = fmt.Sprintf("%s\n[Permalink](%s)", issue.Message, issue.PostPermalink)
+		permalinkLabel := translate(foreignLocale, "common.permalink")
+		issue.Message = fmt.Sprintf("%s\n[%s](%s)", issue.Message, permalinkLabel, issue.PostPermalink)
 	}
 
-	message := fmt.Sprintf("@%s completed a Todo you sent: %s", userName, issue.Message)
+	message := translate(foreignLocale, "dm.completed_todo", userName, issue.Message)
 	p.PostBotDM(foreignID, message)
 }
 
 func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("Mattermost-User-ID")
+	executorLocale := p.getUserLocale(userID)
 
 	removeRequest, err := GetRemoveIssuePayloadFromJSON(r.Body)
 	if err != nil {
@@ -547,23 +553,25 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	p.trackRemoveIssue(userID)
 
 	userName := p.listManager.GetUserName(userID)
-	replyMessage := fmt.Sprintf("@%s removed a todo attached to this thread", userName)
-	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink)
+	replyMessage := translate(executorLocale, "thread.removed_todo", userName)
+	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
 
 	if foreignID == "" {
 		return
 	}
 
+	foreignLocale := p.getUserLocale(foreignID)
 	list := InListKey
 
-	message := fmt.Sprintf("@%s removed a Todo you received: %s", userName, issue.Message)
+	message := translate(foreignLocale, "dm.removed_received_todo", userName, issue.Message)
 	if isSender {
-		message = fmt.Sprintf("@%s declined a Todo you sent: %s", userName, issue.Message)
+		message = translate(foreignLocale, "dm.declined_sent_todo", userName, issue.Message)
 		list = OutListKey
 	}
 
 	if issue.PostPermalink != "" {
-		message = fmt.Sprintf("%s\n[Permalink](%s)", message, issue.PostPermalink)
+		permalinkLabel := translate(foreignLocale, "common.permalink")
+		message = fmt.Sprintf("%s\n[%s](%s)", message, permalinkLabel, issue.PostPermalink)
 	}
 
 	p.sendRefreshEvent(foreignID, []string{list})
@@ -604,7 +612,7 @@ func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
 	p.sendRefreshEvent(foreignUser, []string{InListKey})
 
 	userName := p.listManager.GetUserName(userID)
-	message := fmt.Sprintf("@%s bumped a Todo you received.", userName)
+	message := p.localizeForUser(foreignUser, "dm.bumped_todo", userName)
 	p.PostBotCustomDM(foreignUser, message, todo.Message, todo.PostPermalink, foreignIssueID)
 }
 

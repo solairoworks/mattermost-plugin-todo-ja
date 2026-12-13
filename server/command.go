@@ -11,84 +11,48 @@ import (
 )
 
 const (
-	listHeaderMessage = " Todo List:\n\n"
-	MyFlag            = "my"
-	InFlag            = "in"
-	OutFlag           = "out"
+	MyFlag  = "my"
+	InFlag  = "in"
+	OutFlag = "out"
 )
 
-func getHelp() string {
-	return `Available Commands:
-
-add [message]
-	Adds a Todo.
-
-	example: /todo add Don't forget to be awesome
-
-list
-	Lists your Todo issues.
-
-list [listName]
-	List your issues in certain list
-
-	example: /todo list in
-	example: /todo list out
-	example (same as /todo list): /todo list my
-
-pop
-	Removes the Todo issue at the top of the list.
-
-send [user] [message]
-	Sends some user a Todo
-
-	example: /todo send @awesomePerson Don't forget to be awesome
-
-settings summary [on, off]
-	Sets user preference on daily reminders
-
-	example: /todo settings summary on
-
-settings allow_incoming_task_requests [on, off]
-	Allow other Mattermost users to send a task for you to accept/decline?
-
-	example: /todo settings allow_incoming_task_requests on
-
-
-help
-	Display usage.
-`
+func getHelp(locale string) string {
+	return translate(locale, "command.help.text")
 }
 
-func getSummarySetting(flag bool) string {
+func getSummarySetting(locale string, flag bool) string {
 	if flag {
-		return "Reminder setting is set to `on`. **You will receive daily reminders.**"
+		return translate(locale, "command.settings.summary.on")
 	}
-	return "Reminder setting is set to `off`. **You will not receive daily reminders.**"
+	return translate(locale, "command.settings.summary.off")
 }
-func getAllowIncomingTaskRequestsSetting(flag bool) string {
+
+func getAllowIncomingTaskRequestsSetting(locale string, flag bool) string {
 	if flag {
-		return "Allow incoming task requests setting is set to `on`. **Other users can send you task request that you can accept/decline.**"
+		return translate(locale, "command.settings.incoming.on")
 	}
-	return "Allow incoming task requests setting is set to `off`. **Other users cannot send you task request. They will see a message saying you don't accept Todo requests.**"
+	return translate(locale, "command.settings.incoming.off")
 }
 
-func getAllSettings(summaryFlag, blockIncomingFlag bool) string {
-	return fmt.Sprintf(`Current Settings:
-
-%s
-%s
-	`, getSummarySetting(summaryFlag), getAllowIncomingTaskRequestsSetting(blockIncomingFlag))
+func getAllSettings(locale string, summaryFlag, blockIncomingFlag bool) string {
+	return translate(
+		locale,
+		"command.settings.all",
+		getSummarySetting(locale, summaryFlag),
+		getAllowIncomingTaskRequestsSetting(locale, blockIncomingFlag),
+	)
 }
 
-func getCommand() *model.Command {
+func (p *Plugin) getCommand() *model.Command {
+	locale := p.getDefaultLocale()
 	return &model.Command{
 		Trigger:          "todo",
 		DisplayName:      "Todo Bot",
-		Description:      "Interact with your Todo list.",
+		Description:      translate(locale, "command.root.description"),
 		AutoComplete:     true,
-		AutoCompleteDesc: "Available commands: add, list, pop, send, help",
-		AutoCompleteHint: "[command]",
-		AutocompleteData: getAutocompleteData(),
+		AutoCompleteDesc: translate(locale, "command.root.autocomplete_desc"),
+		AutoCompleteHint: translate(locale, "command.root.autocomplete_hint"),
+		AutocompleteData: p.getAutocompleteData(locale),
 	}
 }
 
@@ -103,6 +67,8 @@ func (p *Plugin) postCommandResponse(args *model.CommandArgs, text string) {
 
 // ExecuteCommand executes a given command and returns a command response.
 func (p *Plugin) ExecuteCommand(_ *plugin.Context, args *model.CommandArgs) (*model.CommandResponse, *model.AppError) {
+	locale := p.getUserLocale(args.UserId)
+
 	spaceRegExp := regexp.MustCompile(`\s+`)
 	trimmedArgs := spaceRegExp.ReplaceAllString(strings.TrimSpace(args.Command), " ")
 	stringArgs := strings.Split(trimmedArgs, " ")
@@ -135,7 +101,7 @@ func (p *Plugin) ExecuteCommand(_ *plugin.Context, args *model.CommandArgs) (*mo
 			} else {
 				p.trackCommand(args.UserId, "not found")
 			}
-			p.postCommandResponse(args, getHelp())
+			p.postCommandResponse(args, getHelp(locale))
 			return &model.CommandResponse{}, nil
 		}
 		p.trackCommand(args.UserId, command)
@@ -143,10 +109,10 @@ func (p *Plugin) ExecuteCommand(_ *plugin.Context, args *model.CommandArgs) (*mo
 	isUserError, err := handler(restOfArgs, args)
 	if err != nil {
 		if isUserError {
-			p.postCommandResponse(args, fmt.Sprintf("__Error: %s.__\n\nRun `/todo help` for usage instructions.", err.Error()))
+			p.postCommandResponse(args, translate(locale, "command.error.user", err.Error()))
 		} else {
 			p.API.LogError(err.Error())
-			p.postCommandResponse(args, "An unknown error occurred. Please talk to your system administrator for help.")
+			p.postCommandResponse(args, translate(locale, "command.error.unknown"))
 		}
 	}
 
@@ -154,8 +120,10 @@ func (p *Plugin) ExecuteCommand(_ *plugin.Context, args *model.CommandArgs) (*mo
 }
 
 func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, error) {
+	executorLocale := p.getUserLocale(extra.UserId)
+
 	if len(args) < 2 {
-		p.postCommandResponse(extra, "You must specify a user and a message.\n"+getHelp())
+		p.postCommandResponse(extra, translate(executorLocale, "command.send.missing_args", getHelp(executorLocale)))
 		return false, nil
 	}
 
@@ -165,7 +133,7 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 	}
 	receiver, appErr := p.API.GetUserByUsername(userName)
 	if appErr != nil {
-		p.postCommandResponse(extra, "Please, provide a valid user.\n"+getHelp())
+		p.postCommandResponse(extra, translate(executorLocale, "command.send.invalid_user", getHelp(executorLocale)))
 		return false, nil
 	}
 
@@ -179,7 +147,7 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 		receiverAllowIncomingTaskRequestsPreference = true
 	}
 	if !receiverAllowIncomingTaskRequestsPreference {
-		p.postCommandResponse(extra, fmt.Sprintf("@%s has blocked Todo requests", userName))
+		p.postCommandResponse(extra, translate(executorLocale, "command.send.blocked", userName))
 		return false, nil
 	}
 
@@ -195,11 +163,10 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 	p.sendRefreshEvent(extra.UserId, []string{OutListKey})
 	p.sendRefreshEvent(receiver.Id, []string{InListKey})
 
-	responseMessage := fmt.Sprintf("Todo sent to @%s.", userName)
+	responseMessage := translate(executorLocale, "command.send.success", userName)
 
 	senderName := p.listManager.GetUserName(extra.UserId)
-
-	receiverMessage := fmt.Sprintf("You have received a new Todo from @%s", senderName)
+	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
 
 	postPermalink := ""
 	p.PostBotCustomDM(receiver.Id, receiverMessage, message, postPermalink, receiverIssueID)
@@ -208,10 +175,11 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 }
 
 func (p *Plugin) runAddCommand(args []string, extra *model.CommandArgs) (bool, error) {
+	locale := p.getUserLocale(extra.UserId)
 	message := strings.Join(args, " ")
 
 	if message == "" {
-		p.postCommandResponse(extra, "Please add a task.")
+		p.postCommandResponse(extra, translate(locale, "command.add.empty"))
 		return false, nil
 	}
 
@@ -224,7 +192,7 @@ func (p *Plugin) runAddCommand(args []string, extra *model.CommandArgs) (bool, e
 
 	p.sendRefreshEvent(extra.UserId, []string{MyListKey})
 
-	responseMessage := "Added Todo."
+	responseMessage := translate(locale, "command.add.success")
 
 	issues, err := p.listManager.GetIssueList(extra.UserId, MyListKey)
 	if err != nil {
@@ -249,28 +217,29 @@ func (p *Plugin) runAddCommand(args []string, extra *model.CommandArgs) (bool, e
 		})
 	}
 
-	responseMessage += listHeaderMessage
-	responseMessage += issuesListToString(issues)
+	responseMessage += translate(locale, "command.list.header.my")
+	responseMessage += issuesListToString(issues, locale)
 	p.postCommandResponse(extra, responseMessage)
 
 	return false, nil
 }
 
 func (p *Plugin) runListCommand(args []string, extra *model.CommandArgs) (bool, error) {
+	locale := p.getUserLocale(extra.UserId)
 	listID := MyListKey
-	responseMessage := "Todo List:\n\n"
+	responseMessage := strings.TrimLeft(translate(locale, "command.list.header.my"), " ")
 
 	if len(args) > 0 {
 		switch args[0] {
 		case MyFlag:
 		case InFlag:
 			listID = InListKey
-			responseMessage = "Received Todo list:\n\n"
+			responseMessage = translate(locale, "command.list.header.in")
 		case OutFlag:
 			listID = OutListKey
-			responseMessage = "Sent Todo list:\n\n"
+			responseMessage = translate(locale, "command.list.header.out")
 		default:
-			p.postCommandResponse(extra, getHelp())
+			p.postCommandResponse(extra, getHelp(locale))
 			return true, nil
 		}
 	}
@@ -282,17 +251,19 @@ func (p *Plugin) runListCommand(args []string, extra *model.CommandArgs) (bool, 
 
 	p.sendRefreshEvent(extra.UserId, []string{MyListKey, OutListKey, InListKey})
 
-	responseMessage += issuesListToString(issues)
+	responseMessage += issuesListToString(issues, locale)
 	p.postCommandResponse(extra, responseMessage)
 
 	return false, nil
 }
 
 func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, error) {
+	executorLocale := p.getUserLocale(extra.UserId)
+
 	issue, foreignID, err := p.listManager.PopIssue(extra.UserId)
 	if err != nil {
 		if err.Error() == "cannot find issue" {
-			p.postCommandResponse(extra, "There are no Todos to pop.")
+			p.postCommandResponse(extra, translate(executorLocale, "command.pop.empty"))
 			return false, nil
 		}
 		return false, err
@@ -303,16 +274,16 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 	if foreignID != "" {
 		p.sendRefreshEvent(foreignID, []string{OutListKey})
 
-		message := fmt.Sprintf("@%s popped a Todo you sent: %s", userName, issue.Message)
+		message := p.localizeForUser(foreignID, "dm.popped_sent_todo", userName, issue.Message)
 		p.PostBotDM(foreignID, message)
 	}
 
 	p.sendRefreshEvent(extra.UserId, []string{MyListKey})
 
-	responseMessage := "Removed top Todo."
+	responseMessage := translate(executorLocale, "command.pop.success")
 
-	replyMessage := fmt.Sprintf("@%s popped a todo attached to this thread", userName)
-	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink)
+	replyMessage := translate(executorLocale, "thread.popped_todo", userName)
+	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
 
 	issues, err := p.listManager.GetIssueList(extra.UserId, MyListKey)
 	if err != nil {
@@ -321,8 +292,8 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 		return false, nil
 	}
 
-	responseMessage += listHeaderMessage
-	responseMessage += issuesListToString(issues)
+	responseMessage += translate(executorLocale, "command.list.header.my")
+	responseMessage += issuesListToString(issues, executorLocale)
 	p.postCommandResponse(extra, responseMessage)
 
 	return false, nil
@@ -333,6 +304,8 @@ func (p *Plugin) runSettingsCommand(args []string, extra *model.CommandArgs) (bo
 		on  = "on"
 		off = "off"
 	)
+	locale := p.getUserLocale(extra.UserId)
+
 	if len(args) < 1 {
 		currentSummarySetting := p.getReminderPreference(extra.UserId)
 		currentAllowIncomingTaskRequestsSetting, err := p.getAllowIncomingTaskRequestsPreference(extra.UserId)
@@ -340,7 +313,7 @@ func (p *Plugin) runSettingsCommand(args []string, extra *model.CommandArgs) (bo
 			p.API.LogError("Error when getting allow incoming task request preference, err=", err)
 			currentAllowIncomingTaskRequestsSetting = true
 		}
-		p.postCommandResponse(extra, getAllSettings(currentSummarySetting, currentAllowIncomingTaskRequestsSetting))
+		p.postCommandResponse(extra, getAllSettings(locale, currentSummarySetting, currentAllowIncomingTaskRequestsSetting))
 		return false, nil
 	}
 
@@ -348,11 +321,11 @@ func (p *Plugin) runSettingsCommand(args []string, extra *model.CommandArgs) (bo
 	case "summary":
 		if len(args) < 2 {
 			currentSummarySetting := p.getReminderPreference(extra.UserId)
-			p.postCommandResponse(extra, getSummarySetting(currentSummarySetting))
+			p.postCommandResponse(extra, getSummarySetting(locale, currentSummarySetting))
 			return false, nil
 		}
 		if len(args) > 2 {
-			return true, errors.New("too many arguments")
+			return true, errors.New(translate(locale, "command.settings.too_many_args"))
 		}
 		var responseMessage string
 		var err error
@@ -360,17 +333,17 @@ func (p *Plugin) runSettingsCommand(args []string, extra *model.CommandArgs) (bo
 		switch args[1] {
 		case on:
 			err = p.saveReminderPreference(extra.UserId, true)
-			responseMessage = "You will start receiving daily summaries."
+			responseMessage = translate(locale, "command.settings.summary.saved_on")
 		case off:
 			err = p.saveReminderPreference(extra.UserId, false)
-			responseMessage = "You will stop receiving daily summaries."
+			responseMessage = translate(locale, "command.settings.summary.saved_off")
 		default:
-			responseMessage = "invalid input, allowed values for \"settings summary\" are `on` or `off`"
+			responseMessage = translate(locale, "command.settings.summary.invalid")
 			return true, errors.New(responseMessage)
 		}
 
 		if err != nil {
-			responseMessage = "error saving the reminder preference"
+			responseMessage = translate(locale, "command.settings.summary.save_error")
 			p.API.LogDebug("runSettingsCommand: error saving the reminder preference", "error", err.Error())
 			return false, errors.New(responseMessage)
 		}
@@ -384,11 +357,11 @@ func (p *Plugin) runSettingsCommand(args []string, extra *model.CommandArgs) (bo
 				p.API.LogError("unable to parse the allow incoming task requests preference, err=", err.Error())
 				currentAllowIncomingTaskRequestsSetting = true
 			}
-			p.postCommandResponse(extra, getAllowIncomingTaskRequestsSetting(currentAllowIncomingTaskRequestsSetting))
+			p.postCommandResponse(extra, getAllowIncomingTaskRequestsSetting(locale, currentAllowIncomingTaskRequestsSetting))
 			return false, nil
 		}
 		if len(args) > 2 {
-			return true, errors.New("too many arguments")
+			return true, errors.New(translate(locale, "command.settings.too_many_args"))
 		}
 		var responseMessage string
 		var err error
@@ -396,66 +369,66 @@ func (p *Plugin) runSettingsCommand(args []string, extra *model.CommandArgs) (bo
 		switch args[1] {
 		case on:
 			err = p.saveAllowIncomingTaskRequestsPreference(extra.UserId, true)
-			responseMessage = "Other users can send task for you to accept/decline"
+			responseMessage = translate(locale, "command.settings.incoming.saved_on")
 		case off:
 			err = p.saveAllowIncomingTaskRequestsPreference(extra.UserId, false)
-			responseMessage = "Other users cannot send you task request. They will see a message saying you have blocked incoming task requests"
+			responseMessage = translate(locale, "command.settings.incoming.saved_off")
 		default:
-			responseMessage = "invalid input, allowed values for \"settings allow_incoming_task_requests\" are `on` or `off`"
+			responseMessage = translate(locale, "command.settings.incoming.invalid")
 			return true, errors.New(responseMessage)
 		}
 
 		if err != nil {
-			responseMessage = "error saving the block_incoming preference"
+			responseMessage = translate(locale, "command.settings.incoming.save_error")
 			p.API.LogDebug("runSettingsCommand: error saving the block_incoming preference", "error", err.Error())
 			return false, errors.New(responseMessage)
 		}
 
 		p.postCommandResponse(extra, responseMessage)
 	default:
-		return true, fmt.Errorf("setting `%s` not recognized", args[0])
+		return true, fmt.Errorf("%s", translate(locale, "command.settings.unrecognized", args[0]))
 	}
 	return false, nil
 }
 
-func getAutocompleteData() *model.AutocompleteData {
-	todo := model.NewAutocompleteData("todo", "[command]", "Available commands: list, add, pop, send, settings, help")
+func (p *Plugin) getAutocompleteData(locale string) *model.AutocompleteData {
+	todo := model.NewAutocompleteData("todo", translate(locale, "command.root.autocomplete_hint"), translate(locale, "command.root.autocomplete_desc"))
 
-	add := model.NewAutocompleteData("add", "[message]", "Adds a Todo")
-	add.AddTextArgument("E.g. be awesome", "[message]", "")
+	add := model.NewAutocompleteData("add", translate(locale, "command.add.hint"), translate(locale, "command.add.desc"))
+	add.AddTextArgument(translate(locale, "command.add.arg_desc"), translate(locale, "command.add.arg_hint"), "")
 	todo.AddCommand(add)
 
-	list := model.NewAutocompleteData("list", "[name]", "Lists your Todo issues")
+	list := model.NewAutocompleteData("list", translate(locale, "command.list.hint"), translate(locale, "command.list.desc"))
 	items := []model.AutocompleteListItem{{
-		HelpText: "Received Todos",
-		Hint:     "(optional)",
+		HelpText: translate(locale, "command.list.in_help"),
+		Hint:     translate(locale, "command.list.optional_hint"),
 		Item:     "in",
 	}, {
-		HelpText: "Sent Todos",
-		Hint:     "(optional)",
+		HelpText: translate(locale, "command.list.out_help"),
+		Hint:     translate(locale, "command.list.optional_hint"),
 		Item:     "out",
 	}}
-	list.AddStaticListArgument("Lists your Todo issues", false, items)
+	list.AddStaticListArgument(translate(locale, "command.list.arg_desc"), false, items)
 	todo.AddCommand(list)
 
-	pop := model.NewAutocompleteData("pop", "", "Removes the Todo issue at the top of the list")
+	pop := model.NewAutocompleteData("pop", "", translate(locale, "command.pop.desc"))
 	todo.AddCommand(pop)
 
-	send := model.NewAutocompleteData("send", "[user] [todo]", "Sends a Todo to a specified user")
-	send.AddTextArgument("Whom to send", "[@awesomePerson]", "")
-	send.AddTextArgument("Todo message", "[message]", "")
+	send := model.NewAutocompleteData("send", translate(locale, "command.send.hint"), translate(locale, "command.send.desc"))
+	send.AddTextArgument(translate(locale, "command.send.user_desc"), translate(locale, "command.send.user_hint"), "")
+	send.AddTextArgument(translate(locale, "command.send.msg_desc"), translate(locale, "command.send.msg_hint"), "")
 	todo.AddCommand(send)
 
-	settings := model.NewAutocompleteData("settings", "[setting] [on] [off]", "Sets the user settings")
-	summary := model.NewAutocompleteData("summary", "[on] [off]", "Sets the summary settings")
-	summaryOn := model.NewAutocompleteData("on", "", "sets the daily reminder to enable")
-	summaryOff := model.NewAutocompleteData("off", "", "sets the daily reminder to disable")
+	settings := model.NewAutocompleteData("settings", translate(locale, "command.settings.hint"), translate(locale, "command.settings.desc"))
+	summary := model.NewAutocompleteData("summary", translate(locale, "command.settings.summary.hint"), translate(locale, "command.settings.summary.desc"))
+	summaryOn := model.NewAutocompleteData("on", "", translate(locale, "command.settings.summary.on_desc"))
+	summaryOff := model.NewAutocompleteData("off", "", translate(locale, "command.settings.summary.off_desc"))
 	summary.AddCommand(summaryOn)
 	summary.AddCommand(summaryOff)
 
-	allowIncomingTask := model.NewAutocompleteData("allow_incoming_task_requests", "[on] [off]", "Allow other Mattermost users to send a task for you to accept/decline?")
-	allowIncomingTaskOn := model.NewAutocompleteData("on", "", "Allow others to send you a Task, you can accept/decline")
-	allowIncomingTaskOff := model.NewAutocompleteData("off", "", "Block others from sending you a Task, they will see a message saying you don't accept Todo requests")
+	allowIncomingTask := model.NewAutocompleteData("allow_incoming_task_requests", translate(locale, "command.settings.incoming.hint"), translate(locale, "command.settings.incoming.desc"))
+	allowIncomingTaskOn := model.NewAutocompleteData("on", "", translate(locale, "command.settings.incoming.on_desc"))
+	allowIncomingTaskOff := model.NewAutocompleteData("off", "", translate(locale, "command.settings.incoming.off_desc"))
 	allowIncomingTask.AddCommand(allowIncomingTaskOn)
 	allowIncomingTask.AddCommand(allowIncomingTaskOff)
 
@@ -463,7 +436,7 @@ func getAutocompleteData() *model.AutocompleteData {
 	settings.AddCommand(allowIncomingTask)
 	todo.AddCommand(settings)
 
-	help := model.NewAutocompleteData("help", "", "Display usage")
+	help := model.NewAutocompleteData("help", "", translate(locale, "command.help.desc"))
 	todo.AddCommand(help)
 	return todo
 }

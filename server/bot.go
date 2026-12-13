@@ -53,7 +53,7 @@ func (p *Plugin) createBotPostDM(post *model.Post, userID string) {
 }
 
 // ReplyPostBot post a message and a todo in the same thread as the post postID
-func (p *Plugin) ReplyPostBot(postID, message, todo, postPermalink string) error {
+func (p *Plugin) ReplyPostBot(postID, message, todo, postPermalink, locale string) error {
 	if postID == "" {
 		return errors.New("post ID not defined")
 	}
@@ -67,7 +67,8 @@ func (p *Plugin) ReplyPostBot(postID, message, todo, postPermalink string) error
 		rootID = post.RootId
 	}
 
-	postPermalink = fmt.Sprintf("[Permalink](%s)", postPermalink)
+	permalinkLabel := translate(locale, "common.permalink")
+	postPermalink = fmt.Sprintf("[%s](%s)", permalinkLabel, postPermalink)
 	quotedTodo := "\n> " + strings.Join([]string{todo, postPermalink}, "\n> ")
 	_, appErr = p.API.CreatePost(&model.Post{
 		UserId:    p.BotUserID,

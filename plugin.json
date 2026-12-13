@@ -28,6 +28,23 @@
                 "help_text": "When true, the buttons in the team sidebar on the left toolbar will be hidden.",
                 "placeholder": "",
                 "default": null
+            },
+            {
+                "key": "default_language",
+                "display_name": "Default language for slash commands:",
+                "type": "dropdown",
+                "help_text": "Select the default language used for slash command descriptions and autocomplete hints.",
+                "default": "en",
+                "options": [
+                    {
+                        "display_name": "English",
+                        "value": "en"
+                    },
+                    {
+                        "display_name": "Japanese (日本語)",
+                        "value": "ja"
+                    }
+                ]
             }
         ]
     }

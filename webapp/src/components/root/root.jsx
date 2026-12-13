@@ -10,10 +10,11 @@ import FullScreenModal from '../modals/modals.jsx';
 
 import './root.scss';
 import AutocompleteSelector from '../user_selector/autocomplete_selector.tsx';
+import {withI18n} from '../../i18n';
 
 const PostUtils = window.PostUtils;
 
-export default class Root extends React.Component {
+class Root extends React.Component {
     static propTypes = {
         visible: PropTypes.bool.isRequired,
         message: PropTypes.string.isRequired,
@@ -22,6 +23,7 @@ export default class Root extends React.Component {
         submit: PropTypes.func.isRequired,
         theme: PropTypes.object.isRequired,
         autocompleteUsers: PropTypes.func.isRequired,
+        t: PropTypes.func.isRequired,
     };
     constructor(props) {
         super(props);
@@ -71,7 +73,7 @@ export default class Root extends React.Component {
     };
 
     render() {
-        const {visible, theme, close} = this.props;
+        const {visible, theme, close, t} = this.props;
 
         if (!visible) {
             return null;
@@ -98,9 +100,9 @@ export default class Root extends React.Component {
                     style={style.modal}
                     className='ToDoPluginRootModal'
                 >
-                    <h1>{'Add a Todo'}</h1>
+                    <h1>{t('todo.root_modal.heading')}</h1>
                     <div className='todoplugin-issue'>
-                        <h2>{'Todo Message'}</h2>
+                        <h2>{t('todo.root_modal.message_heading')}</h2>
                         <div className='btn-group'>
                             <button
                                 className={writeButtonClass}
@@ -108,7 +110,7 @@ export default class Root extends React.Component {
                                     this.setState({previewMarkdown: false});
                                 }}
                             >
-                                {'Write'}
+                                {t('todo.root_modal.write')}
                             </button>
                             <button
                                 className={previewButtonClass}
@@ -116,7 +118,7 @@ export default class Root extends React.Component {
                                     this.setState({previewMarkdown: true});
                                 }}
                             >
-                                {'Preview'}
+                                {t('todo.root_modal.preview')}
                             </button>
                         </div>
                         {this.state.previewMarkdown ? (
@@ -146,11 +148,9 @@ export default class Root extends React.Component {
                                 checked={this.state.attachToThread}
                                 onChange={this.handleAttachChange}
                             />
-                            <b>{' Add to thread'}</b>
+                            <b>{' ' + t('todo.form.add_to_thread')}</b>
                             <div className='help-text'>
-                                {
-                                    ' Select to have the Todo Bot respond to the thread when the attached todo is added, modified or completed.'
-                                }
+                                {' ' + t('todo.form.add_to_thread_help')}
                             </div>
                         </div>
                     )}
@@ -161,10 +161,8 @@ export default class Root extends React.Component {
                             onSelected={(selected) =>
                                 this.setState({sendTo: selected?.username})
                             }
-                            label={'Send to user'}
-                            helpText={
-                                'Select a user if you want to send this todo.'
-                            }
+                            label={t('todo.form.send_to_user')}
+                            helpText={t('todo.form.send_to_user_help')}
                             placeholder={''}
                             theme={theme}
                         />
@@ -178,26 +176,22 @@ export default class Root extends React.Component {
                             onClick={this.submit}
                             disabled={!message}
                         >
-                            {'Add Todo'}
+                            {t('todo.root_modal.heading')}
                         </button>
                     </div>
                     <div className='todoplugin-divider'/>
                     <div className='todoplugin-clarification'>
                         <div className='todoplugin-question'>
-                            {'What does this do?'}
+                            {t('todo.root_modal.q1')}
                         </div>
                         <div className='todoplugin-answer'>
-                            {
-                                'Adding a Todo will add an issue to your Todo list. You will get daily reminders about your Todo issues until you mark them as complete.'
-                            }
+                            {t('todo.root_modal.a1')}
                         </div>
                         <div className='todoplugin-question'>
-                            {'How is this different from flagging a post?'}
+                            {t('todo.root_modal.q2')}
                         </div>
                         <div className='todoplugin-answer'>
-                            {
-                                'Todo issues are disconnected from posts. You can generate Todo issues from posts but they have no other assoication to the posts. This allows for a cleaner Todo list that does not rely on post history or someone else not deleting or editing the post.'
-                            }
+                            {t('todo.root_modal.a2')}
                         </div>
                     </div>
                 </div>
@@ -234,3 +228,5 @@ const getStyle = makeStyleFromTheme((theme) => {
         },
     };
 });
+
+export default withI18n(Root);

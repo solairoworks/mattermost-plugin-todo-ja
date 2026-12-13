@@ -56,6 +56,20 @@ func NewListManager(api plugin.API) ListManager {
 	}
 }
 
+func (l *listManager) getUserLocale(userID string) string {
+	if userID == "" || l.api == nil {
+		return localeEN
+	}
+	user, err := l.api.GetUser(userID)
+	if err != nil || user == nil {
+		return localeEN
+	}
+	if user.Locale == localeJA {
+		return localeJA
+	}
+	return localeEN
+}
+
 func (l *listManager) AddIssue(userID, message, postPermalink, description, postID string) (*Issue, error) {
 	issue := newIssue(message, postPermalink, description, postID)
 
@@ -313,7 +327,9 @@ func (l *listManager) AcceptIssue(userID, issueID string) (todoMessage string, f
 	}
 
 	if issue.PostPermalink != "" {
-		issue.Message = fmt.Sprintf("%s\n[Permalink](%s)", issue.Message, issue.PostPermalink)
+		senderLocale := l.getUserLocale(ir.ForeignUserID)
+		permalinkLabel := translate(senderLocale, "common.permalink")
+		issue.Message = fmt.Sprintf("%s\n[%s](%s)", issue.Message, permalinkLabel, issue.PostPermalink)
 	}
 
 	return issue.Message, ir.ForeignUserID, nil
@@ -411,7 +427,7 @@ func (l *listManager) BumpIssue(userID, issueID string) (todo *Issue, receiver s
 func (l *listManager) GetUserName(userID string) string {
 	user, err := l.api.GetUser(userID)
 	if err != nil {
-		return "Someone"
+		return translate(localeEN, "common.someone")
 	}
 	return user.Username
 }

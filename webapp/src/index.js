@@ -12,6 +12,7 @@ import PostTypeTodo from './components/post_type_todo';
 import TeamSidebar from './components/team_sidebar';
 import ChannelHeaderButton from './components/channel_header_button';
 import {getPluginServerRoute} from './selectors';
+import {setI18nStore, t} from './i18n';
 
 let activityFunc;
 let lastActivityTime = Number.MAX_SAFE_INTEGER;
@@ -20,7 +21,9 @@ const {id: pluginId} = manifest;
 
 export default class Plugin {
     initialize(registry, store) {
-        const {toggleRHSPlugin, showRHSPlugin} = registry.registerRightHandSidebarComponent(SidebarRight, 'Todo List');
+        setI18nStore(store);
+
+        const {toggleRHSPlugin, showRHSPlugin} = registry.registerRightHandSidebarComponent(SidebarRight, t('todo.rhs.title'));
 
         registry.registerReducer(reducer);
         registry.registerRootComponent(Root);
@@ -29,7 +32,7 @@ export default class Plugin {
         registry.registerBottomTeamSidebarComponent(TeamSidebar);
 
         registry.registerPostDropdownMenuAction(
-            'Add Todo',
+            t('todo.post_menu.add'),
             (postID) => {
                 telemetry('post_action_click');
                 store.dispatch(openAddCard(postID));
@@ -44,15 +47,15 @@ export default class Plugin {
                 telemetry('channel_header_click');
                 store.dispatch(toggleRHSPlugin);
             },
-            'Todo',
-            'Open your list of Todo issues',
+            t('todo.channel_header.title'),
+            t('todo.channel_header.tooltip'),
         );
 
         const iconURL = getPluginServerRoute(store.getState()) + '/public/app-bar-icon.png';
         registry.registerAppBarComponent(
             iconURL,
             () => store.dispatch(toggleRHSPlugin),
-            'Open your list of Todo issues',
+            t('todo.channel_header.tooltip'),
         );
 
         const refresh = () => {

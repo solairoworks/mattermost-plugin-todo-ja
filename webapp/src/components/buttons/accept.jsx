@@ -1,18 +1,24 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import Button from 'src/widget/buttons/button';
+import Button from '../../widget/buttons/button';
+import CompassIcon from '../icons/compassIcons';
+import {useTranslate} from '../../i18n';
 
-const AcceptButton = (props) => {
+function AcceptButton(props) {
+    const t = useTranslate();
+
     return (
         <Button
-            emphasis={'secondary'}
+            emphasis='primary'
+            size='xsmall'
+            icon={<CompassIcon icon='check'/>}
             onClick={() => props.accept(props.issueId)}
         >
-            {'Add to my list'}
+            {t('todo.button.accept')}
         </Button>
     );
-};
+}
 
 AcceptButton.propTypes = {
     issueId: PropTypes.string.isRequired,

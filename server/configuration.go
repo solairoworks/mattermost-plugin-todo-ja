@@ -20,7 +20,8 @@ import (
 // If you add non-reference types to your configuration struct, be sure to rewrite Clone as a deep
 // copy appropriate for your types.
 type configuration struct {
-	HideTeamSidebar bool `json:"hide_team_sidebar"`
+	HideTeamSidebar bool   `json:"hide_team_sidebar"`
+	DefaultLanguage string `json:"default_language"`
 }
 
 // Clone shallow copies the configuration. Your implementation may require a deep copy if
@@ -31,6 +32,9 @@ func (c *configuration) Clone() *configuration {
 }
 
 func (c *configuration) IsValid() error {
+	if c.DefaultLanguage != "" && c.DefaultLanguage != localeEN && c.DefaultLanguage != localeJA {
+		return errors.Errorf("unsupported default language: %s", c.DefaultLanguage)
+	}
 	return nil
 }
 
@@ -42,7 +46,9 @@ func (p *Plugin) getConfiguration() *configuration {
 	defer p.configurationLock.RUnlock()
 
 	if p.configuration == nil {
-		return &configuration{}
+		return &configuration{
+			DefaultLanguage: localeEN,
+		}
 	}
 
 	return p.configuration
@@ -89,12 +95,30 @@ func (p *Plugin) OnConfigurationChange() error {
 		return errors.Wrap(err, "failed to load plugin configuration")
 	}
 
-	shouldUpdateClient := p.hasClientConfigChanged(p.configuration, configuration)
+	if configuration.DefaultLanguage == "" {
+		configuration.DefaultLanguage = localeEN
+	}
+
+	if err := configuration.IsValid(); err != nil {
+		return err
+	}
+
+	prevConfig := p.configuration
+	shouldUpdateClient := p.hasClientConfigChanged(prevConfig, configuration)
+	languageChanged := prevConfig == nil || prevConfig.DefaultLanguage != configuration.DefaultLanguage
+
 	p.setConfiguration(configuration)
 
 	// Dispatch WebSocket event to send all users updated client configs
 	if shouldUpdateClient {
 		p.sendConfigUpdateEvent()
+	}
+
+	// Re-register slash command immediately when default language changes after activation
+	if languageChanged && p.BotUserID != "" {
+		if err := p.API.RegisterCommand(p.getCommand()); err != nil {
+			p.API.LogWarn("Failed to re-register command on configuration change", "error", err.Error())
+		}
 	}
 
 	logger := logger.New(p.API)

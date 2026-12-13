@@ -1,48 +1,42 @@
-// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
-// See LICENSE.txt for license information.
 import React from 'react';
 
-import TextOption from './textOption';
+import {InjectedI18nProps, withI18n} from '../i18n';
 
 import './menu.scss';
 
-type Props = {
-    children: React.ReactNode
-    position?: 'top'|'bottom'|'left'|'right'
-}
+type Props = InjectedI18nProps & {
+    children: React.ReactNode;
+    position?: 'bottom' | 'top' | 'left' | 'right';
+    onClick?: (e: React.MouseEvent) => void;
+};
 
-export default class Menu extends React.PureComponent<Props> {
-    static Text = TextOption
+class Menu extends React.PureComponent<Props> {
+    static defaultProps = {
+        position: 'bottom' as const,
+    };
 
-    public render(): React.JSX.Element {
-        const {position, children} = this.props;
+    render() {
+        const {children, position, onClick, t} = this.props;
 
         return (
             <div
-                className={'TodoMenu noselect ' + (position || 'bottom')}
-                tabIndex={0}
+                className={`Menu Menu--${position}`}
+                onClick={onClick}
             >
-                <div className='menu-contents'>
-                    <div className='menu-options'>
-                        {children}
-                    </div>
-
-                    <div className='menu-spacer hideOnWidescreen'/>
-
-                    <div className='menu-options hideOnWidescreen'>
-                        <Menu.Text
-                            id='menu-cancel'
-                            name={'Cancel'}
-                            className='menu-cancel'
-                            onClick={this.onCancel}
-                        />
-                    </div>
-                </div>
+                <ul className='Menu__content dropdown-menu'>
+                    {children}
+                    <li className='Menu__cancel'>
+                        <button
+                            type='button'
+                            className='style--none'
+                        >
+                            {t('todo.common.cancel')}
+                        </button>
+                    </li>
+                </ul>
             </div>
         );
     }
-
-    private onCancel = () => {
-        // No need to do anything, as click bubbled up to MenuWrapper, which closes
-    }
 }
+
+export default withI18n(Menu);
