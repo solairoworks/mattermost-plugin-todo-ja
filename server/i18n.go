@@ -84,10 +84,6 @@ func (p *Plugin) getUserLocale(userID string) string {
 	return localeEN
 }
 
-func (p *Plugin) localize(locale, key string, args ...interface{}) string {
-	return translate(locale, key, args...)
-}
-
 func (p *Plugin) localizeForUser(userID, key string, args ...interface{}) string {
 	return translate(p.getUserLocale(userID), key, args...)
 }
