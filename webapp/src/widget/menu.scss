@@ -1,14 +1,17 @@
 .status-dropdown-menu {
-    > .TodoMenu {
+    > .TodoMenu,
+    > .Menu {
         position: inherit;
     }
 }
 
-.TodoMenu {
+.TodoMenu,
+.Menu {
     display: flex;
     flex-direction: column;
     position: absolute;
     z-index: 15;
+    min-width: 180px;
     background-color: rgba(var(--center-channel-bg-rgb), 1);
     color: rgba(var(--center-channel-color-rgb), 1);
     border-radius: 4px;
@@ -16,24 +19,24 @@
     border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
     margin-top: 8px;
 
-    .menu-contents {
+    .menu-contents,
+    > ul {
         display: flex;
         flex-direction: column;
         padding: 8px 0;
-        min-width: 240px;
+        min-width: 180px;
+        list-style: none;
+        margin: 0;
     }
 
     .menu-options {
         display: flex;
         flex-direction: column;
-
         flex-grow: 1;
         position: relative;
-
         list-style: none;
         padding: 0;
         margin: 0;
-
         color: rgba(var(--center-channel-color-rgb), 1);
 
         .CompassIcon {
@@ -108,6 +111,29 @@
         }
     }
 
+    > ul > .menu-option {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        background: transparent;
+        border: none;
+        color: inherit;
+        font-size: 14px;
+        line-height: 24px;
+        font-weight: 400;
+        min-height: 32px;
+        padding: 4px 16px;
+        text-align: left;
+        cursor: pointer;
+        white-space: nowrap;
+
+        &:hover {
+            background: rgba(var(--button-bg-rgb), 0.08);
+        }
+    }
+
     .menu-spacer {
         height: 20px;
         width: 20px;
@@ -136,7 +162,6 @@
         background-color: rgba(var(--center-channel-color-rgb), 0.5);
         border-radius: 0;
         padding: 10px;
-
         display: block;
         overflow-y: auto;
 
@@ -149,7 +174,6 @@
             align-items: center;
             border-radius: 10px;
             overflow: hidden;
-
             flex: 0 0 auto;
 
             > .menu-option {
@@ -177,37 +201,7 @@
 
     @media not screen and (max-width: 430px) {
         .hideOnWidescreen {
-            /* Hide controls (e.g. close button) on larger screens */
             display: none !important;
-        }
-    }
-}
-
-.Menu {
-    ul {
-        list-style: none;
-        margin: 0;
-        padding: 6px 0;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .menu-option {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        padding: 8px 16px;
-        background: transparent;
-        border: none;
-        color: inherit;
-        font-size: 14px;
-        text-align: left;
-        cursor: pointer;
-        white-space: nowrap;
-
-        &:hover {
-            background: rgba(var(--center-channel-color-rgb), 0.08);
         }
     }
 }
