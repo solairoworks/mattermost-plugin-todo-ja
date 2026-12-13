@@ -21,19 +21,20 @@ const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
     const t = useTranslate();
 
     useEffect(() => {
-        let cleanup: (() => void) | undefined;
-        if (todoToast) {
-            const timer = setTimeout(() => {
-                closeTodoToast();
-            }, TOAST_DURATION_MS);
-
-            cleanup = () => clearTimeout(timer);
+        if (!todoToast) {
+            return undefined;
         }
 
-        return cleanup;
+        const timer = setTimeout(() => {
+            closeTodoToast();
+        }, TOAST_DURATION_MS);
+
+        return () => {
+            clearTimeout(timer);
+        };
     }, [todoToast, closeTodoToast]);
 
-    if (!todoToast) {
+    if (!todoToast || !todoToast.message) {
         return null;
     }
 

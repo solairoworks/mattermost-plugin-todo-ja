@@ -10,8 +10,9 @@
     display: flex;
     flex-direction: column;
     position: absolute;
-    z-index: 15;
+    z-index: 999;
     min-width: 180px;
+    max-width: calc(100vw - 24px);
     background-color: rgba(var(--center-channel-bg-rgb), 1);
     color: rgba(var(--center-channel-color-rgb), 1);
     border-radius: 4px;
@@ -111,7 +112,8 @@
         }
     }
 
-    > ul > .menu-option {
+    ul .menu-option,
+    > .menu-option {
         display: flex;
         flex-direction: row;
         align-items: center;
