@@ -20,7 +20,6 @@
     "noEmit": true,
 	  "experimentalDecorators": true,
     "jsx": "react",
-    "ignoreDeprecations": "6.0",
     "baseUrl": ".",
   },
   "include": [
