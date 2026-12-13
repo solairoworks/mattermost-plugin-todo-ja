@@ -4,7 +4,7 @@
     "description": "This plugin makes it easy to keep track of Todo issues and get daily reminders.",
     "homepage_url": "https://github.com/mattermost/mattermost-plugin-todo",
     "support_url": "https://github.com/mattermost/mattermost-plugin-todo/issues",
-    "version": "0.8.0-ja.7",
+    "version": "0.8.0-ja.8",
     "min_server_version": "12.0.0",
     "server": {
         "executables": {
