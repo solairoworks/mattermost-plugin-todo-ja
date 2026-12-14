@@ -43,6 +43,7 @@ class AddIssue extends React.PureComponent {
             postPermalink: props.postPermalink || '',
             description: '',
             sendTo: null,
+            selectedUser: null,
             attachToThread: false,
             previewMarkdown: false,
             assigneeModal: false,
@@ -60,13 +61,16 @@ class AddIssue extends React.PureComponent {
                 postPermalink: props.postPermalink,
             };
         }
-        if (!props.visible && (state.message || state.sendTo)) {
+        if (!props.visible && (state.message || state.sendTo || state.selectedUser)) {
             return {
                 message: '',
                 postPermalink: '',
+                description: '',
                 sendTo: null,
+                selectedUser: null,
                 attachToThread: false,
                 previewMarkdown: false,
+                assigneeModal: false,
             };
         }
         return null;
@@ -83,30 +87,42 @@ class AddIssue extends React.PureComponent {
 
     close = () => {
         const {closeAddBox, removeAssignee} = this.props;
-        removeAssignee();
-        closeAddBox();
-    }
-
-    submit = () => {
-        const {submit, postID, assignee, closeAddBox, removeAssignee} = this.props;
-        const {message, postPermalink, description, attachToThread, sendTo} = this.state;
         this.setState({
             message: '',
             description: '',
             postPermalink: '',
+            sendTo: null,
+            selectedUser: null,
+            attachToThread: false,
+            previewMarkdown: false,
+            assigneeModal: false,
+            isTyping: false,
+        });
+        removeAssignee();
+        closeAddBox();
+    };
+
+    submit = () => {
+        const {submit, postID, assignee, closeAddBox, removeAssignee} = this.props;
+        const {message, postPermalink, description, attachToThread, sendTo} = this.state;
+        const targetUsername = assignee?.username || sendTo || '';
+
+        this.setState({
+            message: '',
+            description: '',
+            postPermalink: '',
+            sendTo: null,
+            selectedUser: null,
+            attachToThread: false,
+            previewMarkdown: false,
+            assigneeModal: false,
             isTyping: false,
         });
 
         if (attachToThread) {
-            if (assignee) {
-                submit(message, postPermalink, description, assignee.username, postID);
-            } else {
-                submit(message, postPermalink, description, sendTo, postID);
-            }
-        } else if (assignee) {
-            submit(message, postPermalink, description, assignee.username);
+            submit(message, postPermalink, description, targetUsername, postID);
         } else {
-            submit(message, postPermalink, description);
+            submit(message, postPermalink, description, targetUsername, '');
         }
 
         removeAssignee();
@@ -115,7 +131,15 @@ class AddIssue extends React.PureComponent {
 
     toggleAssigneeModal = (value) => {
         this.setState({assigneeModal: value});
-    }
+    };
+
+    handleUserSelected = (selected) => {
+        this.setState({
+            selectedUser: selected || null,
+            sendTo: selected?.username || null,
+            assigneeModal: false,
+        });
+    };
 
     onKeyDown = (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -125,14 +149,14 @@ class AddIssue extends React.PureComponent {
         if (e.key === 'Escape') {
             this.close();
         }
-    }
+    };
 
     handleInputChange = (e, field) => {
         this.setState({
             [field]: e.target.value,
             isTyping: true,
         });
-    }
+    };
 
     render() {
         const {assignee, visible, theme, t} = this.props;
@@ -141,8 +165,9 @@ class AddIssue extends React.PureComponent {
             return null;
         }
 
-        const {message, description, postPermalink} = this.state;
+        const {message, description, postPermalink, selectedUser} = this.state;
         const style = getStyle(theme);
+        const activeAssignee = assignee || selectedUser;
         const formattedMessage = message.includes(`[Permalink](${postPermalink})`) ? message : message + (postPermalink ? `\n[Permalink](${postPermalink})` : '');
 
         return (
@@ -197,25 +222,26 @@ class AddIssue extends React.PureComponent {
                         )}
 
                         <div style={style.chipsContainer}>
-                            {!assignee && (
+                            {!activeAssignee && (
                                 <Chip
                                     icon={<CompassIcon icon='account-outline'/>}
-                                    onClick={() => this.props.openAssigneeModal('')}
+                                    onClick={() => this.toggleAssigneeModal(true)}
                                 >
                                     {t('todo.form.assign_to')}
                                 </Chip>
                             )}
-                            {assignee && (
+                            {activeAssignee && (
                                 <button
+                                    type='button'
                                     style={style.assigneeContainer}
-                                    onClick={() => this.props.openAssigneeModal('')}
+                                    onClick={() => this.toggleAssigneeModal(true)}
                                 >
                                     <img
                                         style={style.assigneeImage}
-                                        src={getProfilePicture(assignee.id)}
-                                        alt={assignee.username}
+                                        src={getProfilePicture(activeAssignee)}
+                                        alt={activeAssignee.username}
                                     />
-                                    <span>{assignee.username}</span>
+                                    <span>{activeAssignee.username}</span>
                                 </button>
                             )}
                         </div>
@@ -226,12 +252,9 @@ class AddIssue extends React.PureComponent {
                         >
                             <AutocompleteSelector
                                 id='send_to_user'
+                                value={activeAssignee}
                                 loadOptions={this.props.autocompleteUsers}
-                                onSelected={(selected) =>
-                                    this.setState({
-                                        sendTo: selected?.username,
-                                    })
-                                }
+                                onChange={this.handleUserSelected}
                                 label={t('todo.form.send_to_user')}
                                 helpText={t('todo.form.send_to_user_help')}
                                 placeholder={''}

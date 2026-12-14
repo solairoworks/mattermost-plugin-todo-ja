@@ -23,8 +23,9 @@ const AssigneeForm = (
     },
 ) => {
     const t = useTranslate();
-    const [assignee, setAssignee] = useState();
+    const [assignee, setAssignee] = useState(null);
     useEscapeKey(close);
+
     const submit = useCallback(() => {
         if (editingTodo && assignee) {
             changeAssignee(editingTodo, assignee.username);
@@ -43,7 +44,7 @@ const AssigneeForm = (
     };
 
     const changeAssigneeDropdown = (selected) => {
-        setAssignee(selected);
+        setAssignee(selected || null);
     };
 
     const style = getStyle(theme);
@@ -63,8 +64,9 @@ const AssigneeForm = (
                 <AutocompleteSelector
                     autoFocus={true}
                     id='send_to_user'
+                    value={assignee}
                     loadOptions={autocompleteUsers}
-                    onSelected={changeAssigneeDropdown}
+                    onChange={changeAssigneeDropdown}
                     placeholder={''}
                     theme={theme}
                 />
@@ -98,7 +100,7 @@ AssigneeForm.propTypes = {
     theme: PropTypes.object.isRequired,
     autocompleteUsers: PropTypes.func.isRequired,
     getAssignee: PropTypes.func.isRequired,
-    editingTodo: PropTypes.string.isRequired,
+    editingTodo: PropTypes.string,
     removeAssignee: PropTypes.func.isRequired,
     removeEditingTodo: PropTypes.func.isRequired,
     changeAssignee: PropTypes.func.isRequired,

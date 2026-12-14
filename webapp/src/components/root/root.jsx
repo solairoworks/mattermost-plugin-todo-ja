@@ -25,12 +25,14 @@ class Root extends React.Component {
         autocompleteUsers: PropTypes.func.isRequired,
         t: PropTypes.func.isRequired,
     };
+
     constructor(props) {
         super(props);
 
         this.state = {
             message: null,
             sendTo: null,
+            selectedUser: null,
             attachToThread: false,
             previewMarkdown: false,
         };
@@ -40,10 +42,11 @@ class Root extends React.Component {
         if (props.visible && state.message == null) {
             return {message: props.message};
         }
-        if (!props.visible && (state.message != null || state.sendTo != null)) {
+        if (!props.visible && (state.message != null || state.sendTo != null || state.selectedUser != null)) {
             return {
                 message: null,
                 sendTo: null,
+                selectedUser: null,
                 attachToThread: false,
                 previewMarkdown: false,
             };
@@ -64,9 +67,9 @@ class Root extends React.Component {
         const {submit, close, postID} = this.props;
         const {message, sendTo, attachToThread} = this.state;
         if (attachToThread) {
-            submit(message, sendTo, postID);
+            submit(message, '', '', sendTo || '', postID);
         } else {
-            submit(message, sendTo);
+            submit(message, '', '', sendTo || '', '');
         }
 
         close();
@@ -79,7 +82,7 @@ class Root extends React.Component {
             return null;
         }
 
-        const {message} = this.state;
+        const {message, selectedUser} = this.state;
 
         const style = getStyle(theme);
         const activeClass = 'btn btn-primary';
@@ -157,9 +160,13 @@ class Root extends React.Component {
                     <div>
                         <AutocompleteSelector
                             id='send_to_user'
+                            value={selectedUser}
                             loadOptions={this.props.autocompleteUsers}
-                            onSelected={(selected) =>
-                                this.setState({sendTo: selected?.username})
+                            onChange={(selected) =>
+                                this.setState({
+                                    selectedUser: selected || null,
+                                    sendTo: selected?.username || null,
+                                })
                             }
                             label={t('todo.form.send_to_user')}
                             helpText={t('todo.form.send_to_user_help')}
