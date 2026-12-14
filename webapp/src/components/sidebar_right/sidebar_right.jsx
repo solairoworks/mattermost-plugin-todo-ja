@@ -88,9 +88,12 @@ class SidebarRight extends React.PureComponent {
     }
 
     openList(listName) {
-        if (this.state.list !== listName) {
-            this.setState({list: listName});
-        }
+        const nextList = listName || MyListName;
+        this.setState({
+            list: nextList,
+            showInbox: true,
+            showMy: true,
+        });
     }
 
     toggleInbox() {
@@ -122,7 +125,7 @@ class SidebarRight extends React.PureComponent {
     };
 
     componentDidUpdate(prevProps) {
-        if (prevProps.rhsState !== this.props.rhsState) {
+        if (prevProps.rhsState !== this.props.rhsState && this.props.rhsState) {
             this.openList(this.props.rhsState);
         }
     }
@@ -152,15 +155,21 @@ class SidebarRight extends React.PureComponent {
         let inboxList = [];
 
         switch (this.state.list) {
-        case MyListName:
-            todos = this.props.myIssues;
-            addButton = t('todo.rhs.add_todo');
-            inboxList = this.props.inIssues;
+        case InListName:
+            todos = this.props.inIssues;
+            listHeading = t('todo.sidebar.incoming_todos');
+            inboxList = [];
             break;
         case OutListName:
             todos = this.props.outIssues;
             listHeading = t('todo.rhs.sent_todos');
             addButton = t('todo.rhs.request_todo');
+            break;
+        case MyListName:
+        default:
+            todos = this.props.myIssues;
+            addButton = t('todo.rhs.add_todo');
+            inboxList = this.props.inIssues;
             break;
         }
 
@@ -196,6 +205,7 @@ class SidebarRight extends React.PureComponent {
                             complete={this.props.actions.complete}
                             accept={this.props.actions.accept}
                             bump={this.props.actions.bump}
+                            siteURL={this.props.siteURL}
                         /> : ''}
                 </div>
             );
@@ -254,6 +264,12 @@ class SidebarRight extends React.PureComponent {
                                     text={t('todo.rhs.my_todos')}
                                 />
                                 <MenuItem
+                                    onClick={() => this.openList(InListName)}
+                                    action={() => this.openList(InListName)}
+                                    text={t('todo.sidebar.incoming_todos')}
+                                />
+                                <MenuItem
+                                    onClick={() => this.openList(OutListName)}
                                     action={() => this.openList(OutListName)}
                                     text={t('todo.rhs.sent_todos')}
                                 />
@@ -311,13 +327,13 @@ class SidebarRight extends React.PureComponent {
                                 siteURL={this.props.siteURL}
                             /> : ''}
                     </div>
-                    {this.props.todoToast && (
-                        <TodoToast
-                            todoToast={this.props.todoToast}
-                            closeTodoToast={this.handleCloseTodoToast}
-                        />
-                    )}
                 </Scrollbars>
+                {this.props.todoToast && (
+                    <TodoToast
+                        todoToast={this.props.todoToast}
+                        closeTodoToast={this.handleCloseTodoToast}
+                    />
+                )}
             </React.Fragment>
         );
     }

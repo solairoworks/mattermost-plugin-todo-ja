@@ -63,6 +63,7 @@ const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
             </div>
             {todoToast.undo && (
                 <Button
+                    className='TodoToast__undo'
                     emphasis='link'
                     size='xsmall'
                     onClick={handleUndo}

@@ -1,4 +1,4 @@
-import React, {useState, useRef, useCallback} from 'react';
+import React, {useState, useRef, useCallback, useEffect} from 'react';
 import PropTypes from 'prop-types';
 import {useSelector} from 'react-redux';
 
@@ -113,26 +113,48 @@ function TodoItem(props) {
     const completeTimeout = useRef(null);
     const removeTimeout = useRef(null);
 
+    useEffect(() => {
+        return () => {
+            if (completeTimeout.current) {
+                clearTimeout(completeTimeout.current);
+            }
+            if (removeTimeout.current) {
+                clearTimeout(removeTimeout.current);
+            }
+        };
+    }, []);
+
+    const undoRemoveTodo = useCallback(() => {
+        if (removeTimeout.current) {
+            clearTimeout(removeTimeout.current);
+            removeTimeout.current = null;
+        }
+        setHidden(false);
+    }, []);
+
+    const undoCompleteTodo = useCallback(() => {
+        if (completeTimeout.current) {
+            clearTimeout(completeTimeout.current);
+            completeTimeout.current = null;
+        }
+        setHidden(false);
+        setDone(false);
+    }, []);
+
     const completeToast = useCallback(() => {
+        if (completeTimeout.current) {
+            clearTimeout(completeTimeout.current);
+        }
         openTodoToast({icon: 'check', message: t('todo.toast.completed'), undo: undoCompleteTodo});
 
         setHidden(true);
 
+        const targetIssueId = issue.id;
         completeTimeout.current = setTimeout(() => {
-            complete(issue.id);
+            completeTimeout.current = null;
+            complete(targetIssueId);
         }, 5000);
-    }, [complete, openTodoToast, issue, t]);
-
-    const undoRemoveTodo = () => {
-        clearTimeout(removeTimeout.current);
-        setHidden(false);
-    };
-
-    const undoCompleteTodo = () => {
-        clearTimeout(completeTimeout.current);
-        setHidden(false);
-        setDone(false);
-    };
+    }, [complete, openTodoToast, issue.id, t, undoCompleteTodo]);
 
     const completeButton = (
         <CompleteButton
@@ -145,12 +167,17 @@ function TodoItem(props) {
     );
 
     const removeTodo = useCallback(() => {
+        if (removeTimeout.current) {
+            clearTimeout(removeTimeout.current);
+        }
         openTodoToast({icon: 'trash-can-outline', message: t('todo.toast.deleted'), undo: undoRemoveTodo});
         setHidden(true);
+        const targetIssueId = issue.id;
         removeTimeout.current = setTimeout(() => {
-            remove(issue.id);
+            removeTimeout.current = null;
+            remove(targetIssueId);
         }, 5000);
-    }, [remove, issue.id, openTodoToast, t]);
+    }, [remove, issue.id, openTodoToast, t, undoRemoveTodo]);
 
     const saveEditedTodo = () => {
         setEditTodo(false);
