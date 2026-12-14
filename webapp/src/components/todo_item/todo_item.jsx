@@ -169,11 +169,23 @@ function TodoItem(props) {
     );
 
     const removeTodo = useCallback(() => {
-        if (isRequestedTodo(list, issue)) {
+        const isSentByMe = list === 'out' || issue?.list === 'out';
+        const isReceivedFromOther = list === 'in' || issue?.list === 'in';
+        const confirmFn = typeof window === 'undefined' ? null : window.confirm;
+
+        if (isSentByMe) {
+            const confirmMsg = locale === 'ja' ?
+                '他の人に依頼したタスクですが、削除してよろしいですか？' :
+                'This task was assigned to another user. Are you sure you want to delete it?';
+
+            // eslint-disable-next-line no-alert
+            if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
+                return;
+            }
+        } else if (isReceivedFromOther || isRequestedTodo(list, issue)) {
             const confirmMsg = locale === 'ja' ?
                 '他のユーザーから依頼されたタスクです。本当に削除しますか？（削除すると送信者に通知されます）' :
                 'This task was requested by another user. Are you sure you want to delete it? The sender will be notified.';
-            const confirmFn = typeof window === 'undefined' ? null : window.confirm;
 
             // eslint-disable-next-line no-alert
             if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {

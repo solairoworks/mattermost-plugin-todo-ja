@@ -6,8 +6,8 @@ import {
     changeOpacity,
 } from 'mattermost-redux/utils/theme_utils';
 
-import AcceptButton from '../buttons/accept';
-import RemoveButton from '../buttons/remove';
+import Button from '../../widget/buttons/button';
+import CompassIcon from '../icons/compassIcons';
 import PostPermalink from '../todo_item/post_permalink';
 import {withI18n} from '../../i18n';
 
@@ -26,6 +26,41 @@ class PostTypeTodo extends React.PureComponent {
         }).isRequired,
     };
 
+    constructor(props) {
+        super(props);
+
+        this.state = {
+            submitting: false,
+            respondedAction: null, // 'accepted' | 'declined' | null
+        };
+    }
+
+    handleAccept = async (issueId) => {
+        if (this.state.submitting || this.state.respondedAction) {
+            return;
+        }
+        this.setState({submitting: true});
+        try {
+            await this.props.actions.accept(issueId);
+            this.setState({submitting: false, respondedAction: 'accepted'});
+        } catch (e) {
+            this.setState({submitting: false});
+        }
+    };
+
+    handleDecline = async (issueId) => {
+        if (this.state.submitting || this.state.respondedAction) {
+            return;
+        }
+        this.setState({submitting: true});
+        try {
+            await this.props.actions.remove(issueId);
+            this.setState({submitting: false, respondedAction: 'declined'});
+        } catch (e) {
+            this.setState({submitting: false});
+        }
+    };
+
     render() {
         const {post, theme, siteURL, inIssues, t} = this.props;
         const style = getStyle(theme);
@@ -34,6 +69,9 @@ class PostTypeTodo extends React.PureComponent {
 
         const matchedInInbox = Array.isArray(inIssues) && inIssues.some((issue) => issue.id === issueId);
         const isIncomingRequest = Boolean(issueId) && (matchedInInbox || (typeof props.message === 'string' && props.message.includes('から新しいタスク')));
+
+        const responseStatus = this.state.respondedAction || props.respondedStatus || null;
+        const canRespond = isIncomingRequest && !responseStatus;
 
         const rawMessage = typeof props.message === 'string' ? props.message.replace(/\s*%![a-zA-Z]+\([^)]*\)/g, '') : '';
         const htmlFormattedMessage = PostUtils.formatText(rawMessage, {
@@ -87,16 +125,33 @@ class PostTypeTodo extends React.PureComponent {
                                 <PostPermalink postPermalink={props.postPermalink}/>
                             </div>
                         )}
-                        {isIncomingRequest && (
+                        {canRespond && (
                             <div style={style.buttons}>
-                                <AcceptButton
-                                    issueId={issueId}
-                                    accept={this.props.actions.accept}
-                                />
-                                <RemoveButton
-                                    issueId={issueId}
-                                    remove={this.props.actions.remove}
-                                />
+                                <Button
+                                    emphasis='primary'
+                                    size='xsmall'
+                                    icon={<CompassIcon icon='check'/>}
+                                    disabled={this.state.submitting}
+                                    onClick={() => this.handleAccept(issueId)}
+                                >
+                                    {t('todo.button.accept')}
+                                </Button>
+                                <Button
+                                    emphasis='tertiary'
+                                    size='xsmall'
+                                    icon={<CompassIcon icon='close'/>}
+                                    disabled={this.state.submitting}
+                                    onClick={() => this.handleDecline(issueId)}
+                                >
+                                    {t('todo.button.wont_do')}
+                                </Button>
+                            </div>
+                        )}
+                        {responseStatus && (
+                            <div style={style.responseStatus}>
+                                {responseStatus === 'accepted' ?
+                                    '回答済み：自分のリストに追加しました' :
+                                    '回答済み：お断りしました'}
                             </div>
                         )}
                     </div>
@@ -176,6 +231,12 @@ const getStyle = makeStyleFromTheme((theme) => {
             flexWrap: 'wrap',
             gap: '8px',
             marginTop: '6px',
+        },
+        responseStatus: {
+            marginTop: '6px',
+            fontSize: '12px',
+            fontWeight: 600,
+            color: changeOpacity(theme.centerChannelColor, 0.72),
         },
     };
 });
