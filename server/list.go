@@ -56,20 +56,6 @@ func NewListManager(api plugin.API) ListManager {
 	}
 }
 
-func (l *listManager) getUserLocale(userID string) string {
-	if userID == "" || l.api == nil {
-		return localeEN
-	}
-	user, err := l.api.GetUser(userID)
-	if err != nil || user == nil {
-		return localeEN
-	}
-	if user.Locale == localeJA {
-		return localeJA
-	}
-	return localeEN
-}
-
 func (l *listManager) AddIssue(userID, message, postPermalink, description, postID string) (*Issue, error) {
 	issue := newIssue(message, postPermalink, description, postID)
 
