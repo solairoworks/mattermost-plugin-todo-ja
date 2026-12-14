@@ -169,7 +169,7 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
 
 	postPermalink := ""
-	p.PostBotCustomDM(receiver.Id, receiverMessage, message, postPermalink, receiverIssueID)
+	p.PostBotCustomDM(receiver.Id, receiverMessage, message, "", postPermalink, receiverIssueID)
 	p.postCommandResponse(extra, responseMessage)
 	return false, nil
 }

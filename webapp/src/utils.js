@@ -1,6 +1,5 @@
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
-import {getProfiles} from './client';
 import {getPluginServerRoute} from './selectors';
 
 const PostUtils = window.PostUtils;
@@ -107,18 +106,6 @@ export function formatAssigneeName(user) {
         return `${fullName} (@${user.username})`;
     }
     return `@${user.username}`;
-}
-
-export async function searchUsers(term, siteURL) {
-    try {
-        const users = await getProfiles(term, siteURL);
-        if (!Array.isArray(users)) {
-            return [];
-        }
-        return users;
-    } catch (e) {
-        return [];
-    }
 }
 
 export function getCurrentUser(state) {
