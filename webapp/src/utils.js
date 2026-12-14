@@ -1,5 +1,6 @@
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {Client4} from 'mattermost-redux/client';
+import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
 import {getPluginServerRoute} from './selectors';
 
@@ -24,9 +25,12 @@ export function generateClassName(classes) {
 
 export function getColorStyles(theme) {
     const t = theme || {};
+    const baseColor = t.centerChannelColor || '#3d3c40';
     return {
         color: t.centerChannelColor,
         backgroundColor: t.centerChannelBg,
+        neutral30: changeOpacity(baseColor, 0.3),
+        neutral90: changeOpacity(baseColor, 0.9),
     };
 }
 
