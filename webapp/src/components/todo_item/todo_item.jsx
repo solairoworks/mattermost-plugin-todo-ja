@@ -173,7 +173,8 @@ function TodoItem(props) {
             const confirmMsg = locale === 'ja' ?
                 '他のユーザーから依頼されたタスクです。本当に削除しますか？（削除すると送信者に通知されます）' :
                 'This task was requested by another user. Are you sure you want to delete it? The sender will be notified.';
-            if (!window.confirm(confirmMsg)) {
+            const confirmFn = typeof window !== 'undefined' ? window['confirm'] : null;
+            if (typeof confirmFn === 'function' && !confirmFn(confirmMsg)) {
                 return;
             }
         }
@@ -215,7 +216,7 @@ function TodoItem(props) {
                                     style={style.textareaResizeMessage}
                                     placeholder={t('todo.form.title_placeholder')}
                                     value={message}
-                                    autoFocus={true}
+                                    autoFocus
                                     onKeyDown={(e) => onKeyDown(e)}
                                     onChange={(e) => setMessage(e.target.value)}
                                 />

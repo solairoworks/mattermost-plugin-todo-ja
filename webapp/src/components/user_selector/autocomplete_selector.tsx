@@ -2,7 +2,6 @@ import React, {Component} from 'react';
 import PropTypes from 'prop-types';
 import AsyncSelect from 'react-select/async';
 import {components} from 'react-select';
-import {UserProfile} from '@mattermost/types/users';
 
 import {
     getColorStyles,
@@ -10,66 +9,75 @@ import {
     getProfilePicture,
 } from '../../utils';
 
+export type UserOption = {
+    id: string;
+    username: string;
+    first_name?: string;
+    last_name?: string;
+    position?: string;
+    last_picture_update?: number;
+};
+
 export type Props = {
-    value: UserProfile | null;
-    onChange: (user: UserProfile | null) => void;
+    value: UserOption | null;
+    onChange: (user: UserOption | null) => void;
     placeholder: string;
-    loadOptions: (inputValue: string, callback: (options: UserProfile[]) => void) => void;
+    loadOptions: (inputValue: string, callback: (options: UserOption[]) => void) => void;
     theme: any;
     siteURL?: string;
     isDisabled?: boolean;
 };
 
 type OptionRowProps = {
-    user: UserProfile;
+    user: UserOption;
     siteURL?: string;
     isSelected?: boolean;
     colorStyles: ReturnType<typeof getColorStyles>;
 };
 
-const AvatarBadge = ({user, siteURL, colorStyles}: {user: UserProfile; siteURL?: string; colorStyles: ReturnType<typeof getColorStyles>}) => {
+const AvatarBadge = ({user, siteURL, colorStyles}: {user: UserOption; siteURL?: string; colorStyles: ReturnType<typeof getColorStyles>}) => {
     const [imgFailed, setImgFailed] = React.useState(false);
     const pictureUrl = getProfilePicture(user, siteURL);
     const initial = (user?.username || user?.first_name || '?').charAt(0).toUpperCase();
 
-    if (!pictureUrl || imgFailed) {
+    if (pictureUrl && !imgFailed) {
         return (
-            <span
+            <img
+                className='more-modal__image'
+                width='22'
+                height='22'
+                src={pictureUrl}
+                alt={user.username}
+                onError={() => setImgFailed(true)}
                 style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: '22px',
-                    height: '22px',
                     borderRadius: '50%',
                     marginRight: '8px',
-                    fontSize: '11px',
-                    fontWeight: 700,
+                    objectFit: 'cover',
                     flexShrink: 0,
-                    backgroundColor: colorStyles.neutral30,
-                    color: colorStyles.neutral90,
                 }}
-            >
-                {initial}
-            </span>
+            />
         );
     }
 
     return (
-        <img
-            className='more-modal__image'
-            width='22'
-            height='22'
-            src={pictureUrl}
-            alt={user.username}
-            onError={() => setImgFailed(true)}
+        <span
             style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '22px',
+                height: '22px',
                 borderRadius: '50%',
                 marginRight: '8px',
-                objectFit: 'cover',
+                fontSize: '11px',
+                fontWeight: 700,
                 flexShrink: 0,
+                backgroundColor: colorStyles.neutral30,
+                color: colorStyles.neutral90,
             }}
-        />
+        >
+            {initial}
+        </span>
     );
 };
 
@@ -121,11 +129,11 @@ export default class AutocompleteSelector extends Component<Props> {
         isDisabled: PropTypes.bool,
     };
 
-    getOptionValue = (option: UserProfile) => option.id;
+    getOptionValue = (option: UserOption) => option.id;
 
-    getOptionLabel = (option: UserProfile) => `@${option.username}`;
+    getOptionLabel = (option: UserOption) => `@${option.username}`;
 
-    formatOptionLabel = (option: UserProfile, {context}: {context: string}) => {
+    formatOptionLabel = (option: UserOption, {context}: {context: string}) => {
         const colorStyles = getColorStyles(this.props.theme);
         if (context === 'value') {
             return (
