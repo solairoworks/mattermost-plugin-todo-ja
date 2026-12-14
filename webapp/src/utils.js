@@ -1,8 +1,58 @@
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
+import {Client4} from 'mattermost-redux/client';
 
 import {getPluginServerRoute} from './selectors';
 
 const PostUtils = window.PostUtils;
+
+export function isKeyPressed(e, keyCode) {
+    if (!e) {
+        return false;
+    }
+    return e.keyCode === keyCode || e.which === keyCode;
+}
+
+export function generateClassName(classes) {
+    if (!classes || typeof classes !== 'object') {
+        return '';
+    }
+    return Object.entries(classes).
+        filter(([, enabled]) => Boolean(enabled)).
+        map(([className]) => className).
+        join(' ');
+}
+
+export function getColorStyles(theme) {
+    const t = theme || {};
+    return {
+        color: t.centerChannelColor,
+        backgroundColor: t.centerChannelBg,
+    };
+}
+
+export function getDescription(user) {
+    if (!user) {
+        return '';
+    }
+    const parts = [];
+    if (user.position) {
+        parts.push(user.position);
+    }
+    if (user.username) {
+        parts.push(`@${user.username}`);
+    }
+    return parts.join(' - ');
+}
+
+export function getProfilePicture(user) {
+    if (!user || !user.id) {
+        return '';
+    }
+    if (Client4 && typeof Client4.getProfilePictureUrl === 'function') {
+        return Client4.getProfilePictureUrl(user.id, user.last_picture_update || 0);
+    }
+    return `/api/v4/users/${user.id}/image?_=${user.last_picture_update || 0}`;
+}
 
 export function getUserErrorMessage(error, locale = 'en') {
     const isJa = locale === 'ja';
