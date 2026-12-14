@@ -4,9 +4,8 @@
 import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
-import {fetchAllIssueLists, updateRhsState, telemetry} from '../../actions';
-
-import {getMyIssues, getInIssues, getOutIssues} from '../../selectors';
+import {fetchAllIssueLists, updateRhsState, telemetry, openAddCard} from '../../actions';
+import {getMyIssues, getInIssues, getOutIssues, getShowRHSAction, isRhsVisible} from '../../selectors';
 
 import SidebarButtons from './sidebar_buttons.jsx';
 
@@ -15,7 +14,9 @@ function mapStateToProps(state) {
         myIssues: getMyIssues(state),
         inIssues: getInIssues(state),
         outIssues: getOutIssues(state),
-        showRHSPlugin: state['plugins-com.mattermost.plugin-todo'].rhsPluginAction,
+        isRhsVisible: isRhsVisible(state),
+        rhsState: state['plugins-com.mattermost.plugin-todo']?.rhsState,
+        showRHSAction: getShowRHSAction(state),
     };
 }
 
@@ -25,8 +26,25 @@ function mapDispatchToProps(dispatch) {
             fetchAllIssueLists,
             updateRhsState,
             telemetry,
+            openAddCard,
         }, dispatch),
     };
 }
 
-export default connect(mapStateToProps, mapDispatchToProps)(SidebarButtons);
+function mergeProps(stateProps, dispatchProps, ownProps) {
+    const {showRHSAction, ...restStateProps} = stateProps;
+    return {
+        ...ownProps,
+        ...restStateProps,
+        actions: {
+            ...dispatchProps.actions,
+            showRHSPlugin: () => {
+                if (showRHSAction) {
+                    showRHSAction();
+                }
+            },
+        },
+    };
+}
+
+export default connect(mapStateToProps, mapDispatchToProps, mergeProps)(SidebarButtons);
