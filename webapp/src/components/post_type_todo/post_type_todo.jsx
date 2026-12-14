@@ -32,7 +32,8 @@ class PostTypeTodo extends React.PureComponent {
         const props = post.props || {};
         const issueId = props.issueId;
 
-        const isIssueInInbox = Array.isArray(inIssues) && inIssues.some((issue) => issue.id === issueId);
+        const matchedInInbox = Array.isArray(inIssues) && inIssues.some((issue) => issue.id === issueId);
+        const isIncomingRequest = Boolean(issueId) && (matchedInInbox || (typeof props.message === 'string' && props.message.includes('から新しいタスク')));
 
         const htmlFormattedMessage = PostUtils.formatText(props.message || '', {
             siteURL,
@@ -49,6 +50,11 @@ class PostTypeTodo extends React.PureComponent {
             siteURL,
         }) : '';
         const description = hasDescription ? PostUtils.messageHtmlToComponent(htmlFormattedDescription) : null;
+
+        const rawDescriptionLabel = t('todo.common.description');
+        const descriptionLabel = (!rawDescriptionLabel || rawDescriptionLabel === 'todo.common.description') ?
+            (t('todo.form.description_placeholder') || 'Description') :
+            rawDescriptionLabel;
 
         return (
             <div style={style.wrapper}>
@@ -68,7 +74,7 @@ class PostTypeTodo extends React.PureComponent {
                         {hasDescription && (
                             <div style={style.descriptionBox}>
                                 <div style={style.descriptionLabel}>
-                                    {t('todo.common.description')}
+                                    {descriptionLabel}
                                 </div>
                                 <div style={style.descriptionText}>
                                     {description}
@@ -80,7 +86,7 @@ class PostTypeTodo extends React.PureComponent {
                                 <PostPermalink postPermalink={props.postPermalink}/>
                             </div>
                         )}
-                        {isIssueInInbox && (
+                        {isIncomingRequest && (
                             <div style={style.buttons}>
                                 <AcceptButton
                                     issueId={issueId}

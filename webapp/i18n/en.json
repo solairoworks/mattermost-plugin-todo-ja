@@ -2,6 +2,7 @@
     "todo.common.cancel": "Cancel",
     "todo.common.save": "Save",
     "todo.common.permalink": "Permalink",
+    "todo.common.description": "Description",
     "todo.rhs.title": "Todo List",
     "todo.rhs.my_todos": "My Todos",
     "todo.rhs.sent_todos": "Sent Todos",

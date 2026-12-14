@@ -2,6 +2,7 @@
     "todo.common.cancel": "キャンセル",
     "todo.common.save": "保存",
     "todo.common.permalink": "投稿へのリンク",
+    "todo.common.description": "説明",
     "todo.rhs.title": "タスクリスト",
     "todo.rhs.my_todos": "自分のタスク",
     "todo.rhs.sent_todos": "依頼したタスク",
