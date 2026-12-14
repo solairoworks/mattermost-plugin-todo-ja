@@ -35,7 +35,8 @@ class PostTypeTodo extends React.PureComponent {
         const matchedInInbox = Array.isArray(inIssues) && inIssues.some((issue) => issue.id === issueId);
         const isIncomingRequest = Boolean(issueId) && (matchedInInbox || (typeof props.message === 'string' && props.message.includes('から新しいタスク')));
 
-        const htmlFormattedMessage = PostUtils.formatText(props.message || '', {
+        const rawMessage = typeof props.message === 'string' ? props.message.replace(/\s*%![a-zA-Z]+\([^)]*\)/g, '') : '';
+        const htmlFormattedMessage = PostUtils.formatText(rawMessage, {
             siteURL,
         });
         const message = PostUtils.messageHtmlToComponent(htmlFormattedMessage);

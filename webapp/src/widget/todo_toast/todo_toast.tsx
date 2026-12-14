@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react';
+import React, {useEffect, useRef, useCallback} from 'react';
 
 import CompassIcon from '../../components/icons/compassIcons';
 import {useTranslate} from '../../i18n';
@@ -19,37 +19,62 @@ const TOAST_DURATION_MS = 5000;
 
 const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
     const t = useTranslate();
+    const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const clearTimer = useCallback(() => {
+        if (timerRef.current) {
+            clearTimeout(timerRef.current);
+            timerRef.current = null;
+        }
+    }, []);
 
     useEffect(() => {
-        let clear: (() => void) | null = null;
-        if (todoToast) {
-            const timer = setTimeout(() => {
-                closeTodoToast();
+        clearTimer();
+        if (todoToast && todoToast.message) {
+            timerRef.current = setTimeout(() => {
+                timerRef.current = null;
+                if (typeof closeTodoToast === 'function') {
+                    closeTodoToast();
+                }
             }, TOAST_DURATION_MS);
-
-            clear = () => clearTimeout(timer);
         }
 
         return () => {
-            if (clear) {
-                clear();
-            }
+            clearTimer();
         };
-    }, [todoToast, closeTodoToast]);
+    }, [todoToast, closeTodoToast, clearTimer]);
+
+    const handleClose = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        clearTimer();
+        if (typeof closeTodoToast === 'function') {
+            closeTodoToast();
+        }
+    }, [clearTimer, closeTodoToast]);
+
+    const handleUndo = useCallback((e: React.MouseEvent<HTMLElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        clearTimer();
+        if (todoToast && typeof todoToast.undo === 'function') {
+            todoToast.undo();
+        }
+        if (typeof closeTodoToast === 'function') {
+            closeTodoToast();
+        }
+    }, [clearTimer, todoToast, closeTodoToast]);
 
     if (!todoToast || !todoToast.message) {
         return null;
     }
 
-    const handleUndo = () => {
-        if (todoToast.undo) {
-            todoToast.undo();
-        }
-        closeTodoToast();
-    };
-
     return (
-        <div className='TodoToast'>
+        <div
+            className='TodoToast'
+            role='status'
+            aria-live='polite'
+        >
             <div className='TodoToast__content'>
                 {todoToast.icon && (
                     <CompassIcon
@@ -74,7 +99,8 @@ const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
             <button
                 type='button'
                 className='TodoToast__close style--none'
-                onClick={closeTodoToast}
+                aria-label='Close'
+                onClick={handleClose}
             >
                 <CompassIcon icon='close'/>
             </button>

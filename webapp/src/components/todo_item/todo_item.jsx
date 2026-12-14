@@ -13,6 +13,7 @@ import {
     canAccept,
     canBump,
     canAssign,
+    isRequestedTodo,
     handleFormattedTextClick,
 } from '../../utils';
 import CompassIcon from '../icons/compassIcons';
@@ -168,6 +169,15 @@ function TodoItem(props) {
     );
 
     const removeTodo = useCallback(() => {
+        if (isRequestedTodo(list, issue)) {
+            const confirmMsg = locale === 'ja' ?
+                '他のユーザーから依頼されたタスクです。本当に削除しますか？（削除すると送信者に通知されます）' :
+                'This task was requested by another user. Are you sure you want to delete it? The sender will be notified.';
+            if (!window.confirm(confirmMsg)) {
+                return;
+            }
+        }
+
         if (removeTimeout.current) {
             clearTimeout(removeTimeout.current);
         }
@@ -178,7 +188,7 @@ function TodoItem(props) {
             removeTimeout.current = null;
             remove(targetIssueId);
         }, 5000);
-    }, [remove, issue.id, openTodoToast, t, undoRemoveTodo]);
+    }, [list, issue, locale, remove, openTodoToast, t, undoRemoveTodo]);
 
     const saveEditedTodo = () => {
         setEditTodo(false);

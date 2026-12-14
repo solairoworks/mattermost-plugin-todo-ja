@@ -1,5 +1,4 @@
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
-import {Client4} from 'mattermost-redux/client';
 import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
 import {getPluginServerRoute} from './selectors';
@@ -48,14 +47,15 @@ export function getDescription(user) {
     return parts.join(' - ');
 }
 
-export function getProfilePicture(user) {
+export function getProfilePicture(user, siteURL = '') {
     if (!user || !user.id) {
         return '';
     }
-    if (Client4 && typeof Client4.getProfilePictureUrl === 'function') {
-        return Client4.getProfilePictureUrl(user.id, user.last_picture_update || 0);
-    }
-    return `/api/v4/users/${user.id}/image?_=${user.last_picture_update || 0}`;
+    const lastUpdate = user.last_picture_update || 0;
+    const rawBase = siteURL || (typeof window !== 'undefined' ? window.location.origin : '');
+    const normalizedBase = rawBase ? rawBase.replace(/\/+$/, '') : '';
+    const query = lastUpdate ? `?_=${lastUpdate}` : '';
+    return `${normalizedBase}/api/v4/users/${user.id}/image${query}`;
 }
 
 export function getUserErrorMessage(error, locale = 'en') {
@@ -88,13 +88,23 @@ export function getUserErrorMessage(error, locale = 'en') {
     return isJa ? '操作に失敗しました。' : 'Operation failed.';
 }
 
+export function isRequestedTodo(list, issue) {
+    if (list === 'in') {
+        return true;
+    }
+    if (issue && (issue.list === 'in' || issue.list === 'out' || Boolean(issue.user))) {
+        return true;
+    }
+    return false;
+}
+
 export function canRemove(myList, issueList) {
     if (myList === 'out') {
         return true;
     }
 
     if (issueList === 'out') {
-        return false;
+        return true;
     }
 
     return true;

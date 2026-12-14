@@ -67,7 +67,7 @@
     "dm.daily_reminder": "Daily Reminder:\n\n%s",
     "dm.modified_todo": "@%s modified a Todo from:\n%s\nTo:\n%s",
     "dm.removed_from_todo": "@%s removed you from Todo:\n%s",
-    "dm.accepted_todo": "@%s accepted a Todo you sent: %s",
+    "dm.accepted_todo": "@%s accepted the Todo you requested",
     "dm.completed_todo": "@%s completed a Todo you sent: %s",
     "dm.removed_received_todo": "@%s removed a Todo you received: %s",
     "dm.declined_sent_todo": "@%s declined a Todo you sent: %s",

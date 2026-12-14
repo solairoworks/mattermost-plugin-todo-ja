@@ -67,7 +67,7 @@
     "dm.daily_reminder": "デイリーリマインダー:\n\n%s",
     "dm.modified_todo": "@%s さん がタスクの内容を変更しました:\n変更前:\n%s\n変更後:\n%s",
     "dm.removed_from_todo": "@%s さん があなたを次のタスクの担当から外しました:\n%s",
-    "dm.accepted_todo": "@%s さん があなたが依頼したタスクを承認しました: %s",
+    "dm.accepted_todo": "@%s さん があなたが依頼したタスクを承認しました",
     "dm.completed_todo": "@%s さん があなたが依頼したタスクを完了しました: %s",
     "dm.removed_received_todo": "@%s さん があなたに依頼したタスクを削除しました: %s",
     "dm.declined_sent_todo": "@%s さん があなたが依頼したタスクを拒否しました: %s",

@@ -1,148 +1,223 @@
-// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
-// See LICENSE.txt for license information.
-
-import React from 'react';
-
-import {components, FormatOptionLabelMeta, InputProps, OptionsOrGroups, GroupBase, SingleValue, StylesConfig, ThemeConfig, Theme as ComponentTheme} from 'react-select';
+import React, {Component} from 'react';
+import PropTypes from 'prop-types';
 import AsyncSelect from 'react-select/async';
+import {components} from 'react-select';
+import {UserProfile} from '@mattermost/types/users';
 
-import {Theme} from 'mattermost-redux/types/preferences';
-import {UserProfile} from 'mattermost-redux/types/users';
+import {
+    getColorStyles,
+    getDescription,
+    getProfilePicture,
+} from '../../utils';
 
-import {getColorStyles, getDescription, getProfilePicture} from '../../utils';
-
-import './autocomplete_selector.scss';
-
-type Props = {
-    loadOptions: (inputValue: string, callback: ((options: OptionsOrGroups<UserProfile, GroupBase<UserProfile>>) => void)) => Promise<OptionsOrGroups<UserProfile, GroupBase<UserProfile>>> | void,
-    autoFocus?: boolean,
-    label?: string,
-    labelClassName?: string,
-    helpText?: string,
-    inputClassName?: string,
-    placeholder?: string,
-    disabled?: boolean,
-    onSelected?: (value: SingleValue<UserProfile>) => void,
-    theme: Theme,
-}
-
-const useTheme = (mattermostTheme: Theme): [StylesConfig<UserProfile, false>, ThemeConfig] => {
-    const mmColors = getColorStyles(mattermostTheme);
-
-    const styles: StylesConfig<UserProfile, false> = {
-        option: (provided, state) => ({
-            ...provided,
-            color: state.isDisabled ? mmColors.neutral30 : mmColors.neutral90,
-        }),
-    };
-
-    const compTheme: ThemeConfig = (componentTheme: ComponentTheme) => ({
-        ...componentTheme,
-        colors: {
-            ...componentTheme.colors,
-            ...mmColors,
-        },
-    });
-
-    return [styles, compTheme];
+export type Props = {
+    value: UserProfile | null;
+    onChange: (user: UserProfile | null) => void;
+    placeholder: string;
+    loadOptions: (inputValue: string, callback: (options: UserProfile[]) => void) => void;
+    theme: any;
+    siteURL?: string;
+    isDisabled?: boolean;
 };
 
-const renderOption = (option: UserProfile, {context}: FormatOptionLabelMeta<UserProfile>) => {
-    const {username} = option;
-    const name = `@${username}`;
-    const description = getDescription(option);
+type OptionRowProps = {
+    user: UserProfile;
+    siteURL?: string;
+    isSelected?: boolean;
+    colorStyles: ReturnType<typeof getColorStyles>;
+};
 
-    if (context === 'menu') {
+const AvatarBadge = ({user, siteURL, colorStyles}: {user: UserProfile; siteURL?: string; colorStyles: ReturnType<typeof getColorStyles>}) => {
+    const [imgFailed, setImgFailed] = React.useState(false);
+    const pictureUrl = getProfilePicture(user, siteURL);
+    const initial = (user?.username || user?.first_name || '?').charAt(0).toUpperCase();
+
+    if (!pictureUrl || imgFailed) {
         return (
-            <div>
-                <img
-                    className={'option-image'}
-                    src={getProfilePicture(option.id)}
-                    alt={option.username}
-                />
-                <span className={'option-username'}>{name}</span>
-                {description !== '' && (
-                    <span className={'option-nickname'}>{description}</span>
-                )}
-            </div>
+            <span
+                style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '22px',
+                    height: '22px',
+                    borderRadius: '50%',
+                    marginRight: '8px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    flexShrink: 0,
+                    backgroundColor: colorStyles.neutral30,
+                    color: colorStyles.neutral90,
+                }}
+            >
+                {initial}
+            </span>
         );
     }
 
-    return <div>{name}</div>;
+    return (
+        <img
+            className='more-modal__image'
+            width='22'
+            height='22'
+            src={pictureUrl}
+            alt={user.username}
+            onError={() => setImgFailed(true)}
+            style={{
+                borderRadius: '50%',
+                marginRight: '8px',
+                objectFit: 'cover',
+                flexShrink: 0,
+            }}
+        />
+    );
 };
 
-export default function AutocompleteSelector(props: Props) {
-    const {
-        loadOptions,
-        label,
-        labelClassName,
-        helpText,
-        inputClassName,
-        placeholder,
-        disabled,
-        onSelected,
-        theme,
-    } = props;
-
-    const [styles, componentTheme] = useTheme(theme);
-
-    const handleSelected = (selected: SingleValue<UserProfile>) => {
-        if (onSelected) {
-            onSelected(selected);
-        }
-    };
-
-    let labelContent;
-    if (label) {
-        labelContent = (
-            <label
-                className={'control-label ' + labelClassName}
-            >
-                {label}
-            </label>
-        );
-    }
-
-    let helpTextContent;
-    if (helpText) {
-        helpTextContent = (
-            <div className='help-text'>
-                {helpText}
-            </div>
-        );
-    }
-
-    const Input = (inputProps: InputProps<UserProfile, false>) => (
-        <components.Input
-            {...inputProps}
-            maxLength={22}
-        />);
+const OptionRow = ({user, siteURL, isSelected, colorStyles}: OptionRowProps) => {
+    const description = getDescription(user);
 
     return (
         <div
-            data-testid='autoCompleteSelector'
-            className='form-group todo-select'
+            style={{
+                display: 'flex',
+                alignItems: 'center',
+                padding: '4px 8px',
+                color: isSelected ? colorStyles.color : colorStyles.neutral90,
+            }}
         >
-            {labelContent}
-            <div className={inputClassName}>
-                <AsyncSelect
-                    components={{Input}}
-                    autoFocus={Boolean(props.autoFocus)}
-                    cacheOptions={true}
-                    loadOptions={loadOptions}
-                    defaultOptions={true}
-                    isClearable={true}
-                    isDisabled={disabled}
-                    placeholder={placeholder}
-                    getOptionLabel={(option: UserProfile) => option.username}
-                    getOptionValue={(option: UserProfile) => option.id}
-                    formatOptionLabel={renderOption}
-                    onChange={handleSelected}
-                    styles={styles}
-                    theme={componentTheme}
-                />
-                {helpTextContent}
-            </div>
+            <AvatarBadge
+                user={user}
+                siteURL={siteURL}
+                colorStyles={colorStyles}
+            />
+            <span style={{fontWeight: 600, marginRight: '6px'}}>
+                {`@${user.username}`}
+            </span>
+            {description && (
+                <span
+                    style={{
+                        fontSize: '12px',
+                        color: colorStyles.neutral30,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    {description}
+                </span>
+            )}
         </div>
     );
+};
+
+export default class AutocompleteSelector extends Component<Props> {
+    static propTypes = {
+        value: PropTypes.object,
+        onChange: PropTypes.func.isRequired,
+        placeholder: PropTypes.string.isRequired,
+        loadOptions: PropTypes.func.isRequired,
+        theme: PropTypes.object.isRequired,
+        siteURL: PropTypes.string,
+        isDisabled: PropTypes.bool,
+    };
+
+    getOptionValue = (option: UserProfile) => option.id;
+
+    getOptionLabel = (option: UserProfile) => `@${option.username}`;
+
+    formatOptionLabel = (option: UserProfile, {context}: {context: string}) => {
+        const colorStyles = getColorStyles(this.props.theme);
+        if (context === 'value') {
+            return (
+                <div style={{display: 'flex', alignItems: 'center'}}>
+                    <AvatarBadge
+                        user={option}
+                        siteURL={this.props.siteURL}
+                        colorStyles={colorStyles}
+                    />
+                    <span>{`@${option.username}`}</span>
+                </div>
+            );
+        }
+
+        return (
+            <OptionRow
+                user={option}
+                siteURL={this.props.siteURL}
+                colorStyles={colorStyles}
+            />
+        );
+    };
+
+    renderOption = (optionProps: any) => {
+        const colorStyles = getColorStyles(this.props.theme);
+        return (
+            <components.Option
+                {...optionProps}
+                styles={{
+                    option: (base: any, state: any) => ({
+                        ...base,
+                        backgroundColor: state.isFocused ? colorStyles.neutral30 : 'transparent',
+                        color: colorStyles.neutral90,
+                        cursor: 'pointer',
+                    }),
+                }}
+            >
+                <OptionRow
+                    user={optionProps.data}
+                    siteURL={this.props.siteURL}
+                    isSelected={optionProps.isSelected}
+                    colorStyles={colorStyles}
+                />
+            </components.Option>
+        );
+    };
+
+    render() {
+        const {value, onChange, placeholder, loadOptions, theme, isDisabled} = this.props;
+        const colorStyles = getColorStyles(theme);
+
+        return (
+            <AsyncSelect
+                cacheOptions
+                defaultOptions
+                isClearable
+                isDisabled={isDisabled}
+                value={value}
+                onChange={(selected: any) => onChange(selected || null)}
+                loadOptions={loadOptions}
+                getOptionValue={this.getOptionValue}
+                getOptionLabel={this.getOptionLabel}
+                formatOptionLabel={this.formatOptionLabel}
+                components={{Option: this.renderOption}}
+                placeholder={placeholder}
+                styles={{
+                    control: (base: any, state: any) => ({
+                        ...base,
+                        backgroundColor: theme.centerChannelBg,
+                        color: theme.centerChannelColor,
+                        borderColor: state.isFocused ? theme.buttonBg : colorStyles.neutral30,
+                        boxShadow: state.isFocused ? `0 0 0 1px ${theme.buttonBg}` : 'none',
+                        '&:hover': {
+                            borderColor: theme.buttonBg,
+                        },
+                    }),
+                    menu: (base: any) => ({
+                        ...base,
+                        backgroundColor: theme.centerChannelBg,
+                        color: theme.centerChannelColor,
+                        zIndex: 9999,
+                    }),
+                    singleValue: (base: any) => ({
+                        ...base,
+                        color: theme.centerChannelColor,
+                    }),
+                    input: (base: any) => ({
+                        ...base,
+                        color: theme.centerChannelColor,
+                    }),
+                }}
+            />
+        );
+    }
 }
