@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useCallback} from 'react';
+import React, {useEffect, useRef, useCallback, useState} from 'react';
 
 import CompassIcon from '../../components/icons/compassIcons';
 import {useTranslate} from '../../i18n';
@@ -20,6 +20,7 @@ const TOAST_DURATION_MS = 5000;
 const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
     const t = useTranslate();
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const [dismissed, setDismissed] = useState(false);
 
     const clearTimer = useCallback(() => {
         if (timerRef.current) {
@@ -28,11 +29,22 @@ const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
         }
     }, []);
 
+    const dismissNow = useCallback(() => {
+        clearTimer();
+        setDismissed(true);
+        if (typeof closeTodoToast === 'function') {
+            closeTodoToast();
+        }
+    }, [clearTimer, closeTodoToast]);
+
     useEffect(() => {
         clearTimer();
+        setDismissed(false);
+
         if (todoToast && todoToast.message) {
             timerRef.current = setTimeout(() => {
                 timerRef.current = null;
+                setDismissed(true);
                 if (typeof closeTodoToast === 'function') {
                     closeTodoToast();
                 }
@@ -47,11 +59,8 @@ const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
     const handleClose = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
         e.stopPropagation();
-        clearTimer();
-        if (typeof closeTodoToast === 'function') {
-            closeTodoToast();
-        }
-    }, [clearTimer, closeTodoToast]);
+        dismissNow();
+    }, [dismissNow]);
 
     const handleUndo = useCallback((e: React.MouseEvent<HTMLElement>) => {
         e.preventDefault();
@@ -60,12 +69,10 @@ const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
         if (todoToast && typeof todoToast.undo === 'function') {
             todoToast.undo();
         }
-        if (typeof closeTodoToast === 'function') {
-            closeTodoToast();
-        }
-    }, [clearTimer, todoToast, closeTodoToast]);
+        dismissNow();
+    }, [clearTimer, todoToast, dismissNow]);
 
-    if (!todoToast || !todoToast.message) {
+    if (dismissed || !todoToast || !todoToast.message) {
         return null;
     }
 

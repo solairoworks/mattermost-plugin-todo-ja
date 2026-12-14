@@ -54,6 +54,7 @@ const AvatarBadge = ({user, siteURL, colorStyles}: {user: UserOption; siteURL?: 
                     marginRight: '8px',
                     objectFit: 'cover',
                     flexShrink: 0,
+                    pointerEvents: 'none',
                 }}
             />
         );
@@ -72,6 +73,7 @@ const AvatarBadge = ({user, siteURL, colorStyles}: {user: UserOption; siteURL?: 
                 fontSize: '11px',
                 fontWeight: 700,
                 flexShrink: 0,
+                pointerEvents: 'none',
                 backgroundColor: colorStyles.neutral30,
                 color: colorStyles.neutral90,
             }}
@@ -90,6 +92,7 @@ const OptionRow = ({user, siteURL, isSelected, colorStyles}: OptionRowProps) => 
                 display: 'flex',
                 alignItems: 'center',
                 padding: '4px 8px',
+                pointerEvents: 'none',
                 color: isSelected ? colorStyles.color : colorStyles.neutral90,
             }}
         >
@@ -129,15 +132,15 @@ export default class AutocompleteSelector extends Component<Props> {
         isDisabled: PropTypes.bool,
     };
 
-    getOptionValue = (option: UserOption) => option.id;
+    getOptionValue = (option: UserOption) => (option ? option.id : '');
 
-    getOptionLabel = (option: UserOption) => `@${option.username}`;
+    getOptionLabel = (option: UserOption) => (option && option.username ? `@${option.username}` : '');
 
     formatOptionLabel = (option: UserOption, {context}: {context: string}) => {
         const colorStyles = getColorStyles(this.props.theme);
         if (context === 'value') {
             return (
-                <div style={{display: 'flex', alignItems: 'center'}}>
+                <div style={{display: 'flex', alignItems: 'center', pointerEvents: 'none'}}>
                     <AvatarBadge
                         user={option}
                         siteURL={this.props.siteURL}
@@ -181,8 +184,14 @@ export default class AutocompleteSelector extends Component<Props> {
         );
     };
 
+    handleSelectChange = (selected: any) => {
+        if (typeof this.props.onChange === 'function') {
+            this.props.onChange(selected || null);
+        }
+    };
+
     render() {
-        const {value, onChange, placeholder, loadOptions, theme, isDisabled} = this.props;
+        const {value, placeholder, loadOptions, theme, isDisabled} = this.props;
         const colorStyles = getColorStyles(theme);
 
         return (
@@ -191,8 +200,8 @@ export default class AutocompleteSelector extends Component<Props> {
                 defaultOptions={true}
                 isClearable={true}
                 isDisabled={isDisabled}
-                value={value}
-                onChange={(selected: any) => onChange(selected || null)}
+                value={value || null}
+                onChange={this.handleSelectChange}
                 loadOptions={loadOptions}
                 getOptionValue={this.getOptionValue}
                 getOptionLabel={this.getOptionLabel}
