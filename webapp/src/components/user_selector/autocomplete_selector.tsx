@@ -187,9 +187,9 @@ export default class AutocompleteSelector extends Component<Props> {
 
         return (
             <AsyncSelect
-                cacheOptions
-                defaultOptions
-                isClearable
+                cacheOptions={true}
+                defaultOptions={true}
+                isClearable={true}
                 isDisabled={isDisabled}
                 value={value}
                 onChange={(selected: any) => onChange(selected || null)}

@@ -50,7 +50,7 @@ export function getDescription(user) {
 export function getProfilePicture(user, siteURL = '') {
     if (user && user.id) {
         const lastUpdate = user.last_picture_update || 0;
-        const rawBase = siteURL || (typeof window !== 'undefined' ? window.location.origin : '');
+        const rawBase = siteURL || (typeof window === 'undefined' ? '' : window.location.origin);
         const normalizedBase = rawBase ? rawBase.replace(/\/+$/, '') : '';
         const query = lastUpdate ? `?_=${lastUpdate}` : '';
         return `${normalizedBase}/api/v4/users/${user.id}/image${query}`;
