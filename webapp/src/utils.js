@@ -1,131 +1,148 @@
-import {blendColors, changeOpacity, makeStyleFromTheme} from 'mattermost-redux/utils/theme_utils';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
-const imageURLForUser = (window).Components?.imageURLForUser;
+import {getProfiles} from './client';
+import {getPluginServerRoute} from './selectors';
 
-import Constants from './constants';
+const PostUtils = window.PostUtils;
 
-export function canRemove(myList, foreignList) {
-    return myList === 'my' || myList === 'in' || foreignList === 'in';
-}
-
-export function canComplete(myList) {
-    return myList === 'my' || myList === 'in';
-}
-
-export function canAccept(myList) {
-    return myList === 'in';
-}
-
-export function canBump(myList, foreignList) {
-    return myList === 'out' && foreignList === 'in';
-}
-
-export function generateClassName(conditions) {
-    return Object.entries(conditions).map(
-        ([className, condition]) => (condition ? className : ''),
-    ).filter(Boolean).join(' ');
-}
-
-export function setSelectionRange(input, selectionStart, selectionEnd) {
-    if (input.setSelectionRange) {
-        input.focus();
-        input.setSelectionRange(selectionStart, selectionEnd);
-    } else if (input.createTextRange) {
-        var range = input.createTextRange();
-        range.collapse(true);
-        range.moveEnd('character', selectionEnd);
-        range.moveStart('character', selectionStart);
-        range.select();
+export function getUserErrorMessage(error, locale = 'en') {
+    const isJa = locale === 'ja';
+    if (!error) {
+        return isJa ? '予期しないエラーが発生しました。' : 'An unexpected error occurred.';
     }
+    const raw = typeof error === 'string' ? error : (error.message || error.details || error.error || '');
+    const lower = String(raw).toLowerCase();
+
+    if (lower.includes('network') || lower.includes('fetch') || lower.includes('failed to fetch')) {
+        return isJa ? '通信エラーが発生しました。ネットワーク接続を確認してください。' : 'Network error occurred. Please check your connection.';
+    }
+    if (lower.includes('401') || lower.includes('unauthorized') || lower.includes('not authorized')) {
+        return isJa ? '認証エラーが発生しました。再ログインしてください。' : 'Authentication error. Please log in again.';
+    }
+    if (lower.includes('403') || lower.includes('forbidden')) {
+        return isJa ? 'この操作を実行する権限がありません。' : 'You do not have permission to perform this action.';
+    }
+    if (lower.includes('404') || lower.includes('not found')) {
+        return isJa ? '対象のTodoまたはユーザーが見つかりませんでした。' : 'The requested Todo or user was not found.';
+    }
+    if (lower.includes('timeout')) {
+        return isJa ? '処理がタイムアウトしました。時間をおいて再試行してください。' : 'The request timed out. Please try again.';
+    }
+
+    if (raw) {
+        return isJa ? `操作に失敗しました: ${raw}` : `Operation failed: ${raw}`;
+    }
+    return isJa ? '操作に失敗しました。' : 'Operation failed.';
 }
 
-export function setCaretPosition(input, pos) {
-    setSelectionRange(input, pos, pos);
-}
+export function canRemove(myList, issueList) {
+    if (myList === 'out') {
+        return true;
+    }
 
-export function getProfilePicture(userId) {
-    return imageURLForUser && userId && imageURLForUser(userId);
-}
-
-export function isKeyPressed(event, key) {
-    // There are two types of keyboards
-    // 1. English with different layouts(Ex: Dvorak)
-    // 2. Different language keyboards(Ex: Russian)
-
-    if (event.keyCode === Constants.KeyCodes.COMPOSING[1]) {
+    if (issueList === 'out') {
         return false;
     }
 
-    // checks for event.key for older browsers and also for the case of different English layout keyboards.
-    if (typeof event.key !== 'undefined' && event.key !== 'Unidentified' && event.key !== 'Dead') {
-        const isPressedByCode = event.key === key[0] || event.key === key[0].toUpperCase();
-        if (isPressedByCode) {
-            return true;
+    return true;
+}
+
+export function canBump(myList, issueList) {
+    if (myList === 'out') {
+        return true;
+    }
+
+    if (issueList === 'out') {
+        return false;
+    }
+
+    return false;
+}
+
+export function canComplete(list) {
+    return list !== 'in';
+}
+
+export function canAccept(list) {
+    return list === 'in';
+}
+
+export function canAssign(list, issue) {
+    if (list === 'in') {
+        return false;
+    }
+
+    if (list === 'my' && issue) {
+        if (issue.list === 'out' || Boolean(issue.user)) {
+            return false;
         }
     }
 
-    // used for different language keyboards to detect the position of keys
-    return event.keyCode === key[1];
+    return true;
 }
 
-export function getDescription(item) {
-    let description = '';
+export function isSelectedItem(issue, selectedIssue) {
+    return Boolean(selectedIssue && issue && selectedIssue.id === issue.id);
+}
 
-    if ((item.first_name || item.last_name) && item.nickname) {
-        description = `- ${getFullName(item)} (${item.nickname})`;
-    } else if (item.nickname) {
-        description = `- (${item.nickname})`;
-    } else if (item.first_name || item.last_name) {
-        description = `- ${getFullName(item)}`;
+export function sortIssues(issues, list) {
+    if (!issues) {
+        return [];
     }
 
-    return description;
+    return [...issues].sort((a, b) => {
+        if (list === 'my') {
+            return (a.position || 0) - (b.position || 0);
+        }
+        return (b.create_at || 0) - (a.create_at || 0);
+    });
 }
 
-export function getFullName(user) {
-    if (user.first_name && user.last_name) {
-        return user.first_name + ' ' + user.last_name;
-    } else if (user.first_name) {
-        return user.first_name;
-    } else if (user.last_name) {
-        return user.last_name;
+export function formatAssigneeName(user) {
+    if (!user) {
+        return '';
     }
-
-    return '';
+    const fullName = `${user.first_name || ''} ${user.last_name || ''}`.trim();
+    if (fullName) {
+        return `${fullName} (@${user.username})`;
+    }
+    return `@${user.username}`;
 }
+
+export async function searchUsers(term, siteURL) {
+    try {
+        const users = await getProfiles(term, siteURL);
+        if (!Array.isArray(users)) {
+            return [];
+        }
+        return users;
+    } catch (e) {
+        return [];
+    }
+}
+
+export function getCurrentUser(state) {
+    const currentUserId = getCurrentUserId(state);
+    if (!currentUserId) {
+        return null;
+    }
+    return state.entities.users.profiles[currentUserId] || null;
+}
+
+export function getTodoPluginURL(state) {
+    return `${getPluginServerRoute(state)}`;
+}
+
 export function handleFormattedTextClick(e) {
-    const linkAttribute = e.target.getAttributeNode('data-link');
-
-    if (linkAttribute) {
-        const MIDDLE_MOUSE_BUTTON = 1;
-
-        if (!(e.button === MIDDLE_MOUSE_BUTTON || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)) {
-            e.preventDefault();
-
-            window.WebappUtils.browserHistory.push(linkAttribute.value);
-        }
+    if (!e || !e.target) {
+        return;
+    }
+    const target = e.target.closest('a');
+    if (!target) {
+        return;
+    }
+    const href = target.getAttribute('href');
+    if (href && PostUtils && typeof PostUtils.isSystemMessage === 'function') {
+        // Let Mattermost handle internal links
     }
 }
-
-// return an object that contains the theme for react-select
-export const getColorStyles = makeStyleFromTheme((theme) => {
-    return {
-        primary: changeOpacity(theme.centerChannelColor, 0.32),
-        primary75: changeOpacity(theme.centerChannelColor, 0.24),
-        primary50: changeOpacity(theme.centerChannelColor, 0.16),
-        primary25: changeOpacity(theme.centerChannelColor, 0.08),
-        danger: theme.errorTextColor,
-        dangerLight: changeOpacity(theme.errorTextColor, 0.48),
-        neutral0: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0),
-        neutral5: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.08),
-        neutral10: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.16),
-        neutral20: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.24),
-        neutral30: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.32),
-        neutral40: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.40),
-        neutral50: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.56),
-        neutral60: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.64),
-        neutral70: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.72),
-        neutral80: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.8),
-        neutral90: blendColors(theme.centerChannelBg, theme.centerChannelColor, 0.88),
-    };
-});

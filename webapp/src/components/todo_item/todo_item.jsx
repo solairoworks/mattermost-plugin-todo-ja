@@ -12,6 +12,7 @@ import {
     canRemove,
     canAccept,
     canBump,
+    canAssign,
     handleFormattedTextClick,
 } from '../../utils';
 import CompassIcon from '../icons/compassIcons';
@@ -268,11 +269,13 @@ function TodoItem(props) {
                                 icon='pencil-outline'
                                 action={() => setEditTodo(true)}
                             />
-                            <MenuItem
-                                text={t('todo.item.menu.assign')}
-                                icon='account-plus-outline'
-                                action={editAssignee}
-                            />
+                            {canAssign(list, issue) && (
+                                <MenuItem
+                                    text={t('todo.item.menu.assign')}
+                                    icon='account-plus-outline'
+                                    action={editAssignee}
+                                />
+                            )}
                             {canRemove(list, issue.list) && (
                                 <MenuItem
                                     action={removeTodo}

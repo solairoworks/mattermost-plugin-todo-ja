@@ -249,7 +249,6 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 	}
 
 	if ir.ForeignUserID != "" {
-		// Remove reference from foreign user
 		foreignList, foreignIR, _ := l.store.GetIssueListAndReference(ir.ForeignUserID, ir.ForeignIssueID)
 		if foreignIR == nil {
 			return nil, "", errors.New("reference not found")
@@ -299,23 +298,23 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 	return issue, ir.ForeignUserID, nil
 }
 
-func (l *listManager) AcceptIssue(userID, issueID string) (todoMessage string, foreignUserID string, outErr error) {
+func (l *listManager) AcceptIssue(userID, issueID string) (acceptedIssue *Issue, foreignUserID string, foreignIssueID string, outErr error) {
 	issue, err := l.store.GetIssue(issueID)
 	if err != nil {
-		return "", "", err
+		return nil, "", "", err
 	}
 
 	ir, _, err := l.store.GetIssueReference(userID, issueID, InListKey)
 	if err != nil {
-		return "", "", err
+		return nil, "", "", err
 	}
 	if ir == nil {
-		return "", "", fmt.Errorf("element reference not found")
+		return nil, "", "", fmt.Errorf("element reference not found")
 	}
 
 	err = l.store.AddReference(userID, issueID, MyListKey, ir.ForeignUserID, ir.ForeignIssueID)
 	if err != nil {
-		return "", "", err
+		return nil, "", "", err
 	}
 
 	err = l.store.RemoveReference(userID, issueID, InListKey)
@@ -323,16 +322,10 @@ func (l *listManager) AcceptIssue(userID, issueID string) (todoMessage string, f
 		if rollbackError := l.store.RemoveReference(userID, issueID, MyListKey); rollbackError != nil {
 			l.api.LogError("cannot rollback accept operation, Err=", rollbackError.Error())
 		}
-		return "", "", err
+		return nil, "", "", err
 	}
 
-	if issue.PostPermalink != "" {
-		senderLocale := l.getUserLocale(ir.ForeignUserID)
-		permalinkLabel := translate(senderLocale, "common.permalink")
-		issue.Message = fmt.Sprintf("%s\n[%s](%s)", issue.Message, permalinkLabel, issue.PostPermalink)
-	}
-
-	return issue.Message, ir.ForeignUserID, nil
+	return issue, ir.ForeignUserID, ir.ForeignIssueID, nil
 }
 
 func (l *listManager) RemoveIssue(userID, issueID string) (outIssue *Issue, foreignID string, isSender bool, listToUpdate string, outErr error) {

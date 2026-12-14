@@ -39,8 +39,8 @@ type ListManager interface {
 	GetAllList(userID string) (*ListsIssue, error)
 	// CompleteIssue completes the todo issueID for userID, and returns the issue and the foreign ID if any
 	CompleteIssue(userID, issueID string) (issue *Issue, foreignID string, listToUpdate string, err error)
-	// AcceptIssue moves one the todo issueID of userID from inbox to myList, and returns the message and the foreignUserID if any
-	AcceptIssue(userID, issueID string) (todoMessage string, foreignUserID string, err error)
+	// AcceptIssue moves one the todo issueID of userID from inbox to myList, and returns the issue, foreignUserID, and foreignIssueID if any
+	AcceptIssue(userID, issueID string) (acceptedIssue *Issue, foreignUserID string, foreignIssueID string, err error)
 	// RemoveIssue removes the todo issueID for userID and returns the issue, the foreign ID if any and whether the user sent the todo to someone else
 	RemoveIssue(userID, issueID string) (issue *Issue, foreignID string, isSender bool, listToUpdate string, err error)
 	// PopIssue the first element of myList for userID and returns the issue and the foreign ID if any
@@ -240,7 +240,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if receiver.Id == userID {
-		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.Description, addRequest.PostID, addRequest.PostPermalink)
+		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID)
 		if err != nil {
 			p.API.LogError(ErrorMsgAddIssue, "err", err.Error())
 			p.handleErrorWithCode(w, http.StatusInternalServerError, ErrorMsgAddIssue, err)
@@ -281,7 +281,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 	p.sendRefreshEvent(receiver.Id, []string{InListKey})
 
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
-	p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.PostPermalink, issueID)
+	p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID)
 
 	replyMessage := translate(executorLocale, "thread.sent_todo", senderName, addRequest.SendTo)
 	p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink, executorLocale)
@@ -432,7 +432,7 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 	if receiver.Id != userID {
 		p.sendRefreshEvent(receiver.Id, []string{InListKey})
 		receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", userName)
-		p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.PostPermalink, changeRequest.ID)
+		p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, changeRequest.ID)
 	}
 	if oldOwner != "" {
 		p.sendRefreshEvent(oldOwner, []string{InListKey, MyListKey})
@@ -457,7 +457,7 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	todoMessage, sender, err := p.listManager.AcceptIssue(userID, acceptRequest.ID)
+	acceptedIssue, sender, senderIssueID, err := p.listManager.AcceptIssue(userID, acceptRequest.ID)
 	if err != nil {
 		msg := "Unable to accept issue"
 		p.API.LogError(msg, "err", err.Error())
@@ -468,11 +468,21 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 	p.trackAcceptIssue(userID)
 
 	p.sendRefreshEvent(userID, []string{MyListKey, InListKey})
-	p.sendRefreshEvent(sender, []string{OutListKey})
+	if sender != "" {
+		p.sendRefreshEvent(sender, []string{OutListKey})
 
-	userName := p.listManager.GetUserName(userID)
-	message := p.localizeForUser(sender, "dm.accepted_todo", userName, todoMessage)
-	p.PostBotDM(sender, message)
+		userName := p.listManager.GetUserName(userID)
+		senderMessage := p.localizeForUser(sender, "dm.accepted_todo", userName)
+		todoText := ""
+		descriptionText := ""
+		postPermalink := ""
+		if acceptedIssue != nil {
+			todoText = acceptedIssue.Message
+			descriptionText = acceptedIssue.Description
+			postPermalink = acceptedIssue.PostPermalink
+		}
+		p.PostBotCustomDM(sender, senderMessage, todoText, descriptionText, postPermalink, senderIssueID)
+	}
 }
 
 func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
@@ -613,7 +623,7 @@ func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
 
 	userName := p.listManager.GetUserName(userID)
 	message := p.localizeForUser(foreignUser, "dm.bumped_todo", userName)
-	p.PostBotCustomDM(foreignUser, message, todo.Message, todo.PostPermalink, foreignIssueID)
+	p.PostBotCustomDM(foreignUser, message, todo.Message, todo.Description, todo.PostPermalink, foreignIssueID)
 }
 
 // API endpoint to retrieve plugin configurations

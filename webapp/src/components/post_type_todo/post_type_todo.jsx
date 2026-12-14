@@ -44,19 +44,35 @@ class PostTypeTodo extends React.PureComponent {
         });
         const todo = PostUtils.messageHtmlToComponent(htmlFormattedTodo);
 
+        const hasDescription = typeof props.description === 'string' && props.description.trim().length > 0;
+        const htmlFormattedDescription = hasDescription ? PostUtils.formatText(props.description, {
+            siteURL,
+        }) : '';
+        const description = hasDescription ? PostUtils.messageHtmlToComponent(htmlFormattedDescription) : null;
+
         return (
-            <div>
+            <div style={style.wrapper}>
                 <div style={style.pretext}>
                     {t('todo.custom_post.pretext')}
                 </div>
                 <div style={style.attachment}>
                     <div style={style.content}>
-                        <div style={style.message}>
+                        <div style={style.heading}>
                             {message}
                         </div>
                         {props.todo && (
-                            <div style={style.todo}>
+                            <div style={style.todoTitle}>
                                 {todo}
+                            </div>
+                        )}
+                        {hasDescription && (
+                            <div style={style.descriptionBox}>
+                                <div style={style.descriptionLabel}>
+                                    {t('todo.common.description')}
+                                </div>
+                                <div style={style.descriptionText}>
+                                    {description}
+                                </div>
                             </div>
                         )}
                         {props.postPermalink && (
@@ -84,39 +100,75 @@ class PostTypeTodo extends React.PureComponent {
 }
 
 const getStyle = makeStyleFromTheme((theme) => {
+    const accentColor = theme.buttonBg || theme.linkColor || '#2389d7';
+
     return {
+        wrapper: {
+            marginTop: '2px',
+            marginBottom: '2px',
+        },
         pretext: {
             color: changeOpacity(theme.centerChannelColor, 0.64),
             fontSize: '12px',
+            lineHeight: '16px',
             marginBottom: '4px',
         },
         attachment: {
-            borderLeft: `4px solid ${changeOpacity(theme.buttonBg, 0.56)}`,
-            paddingLeft: '12px',
-            paddingTop: '2px',
-            paddingBottom: '2px',
-            marginTop: '4px',
+            borderLeft: `4px solid ${accentColor}`,
+            backgroundColor: changeOpacity(theme.centerChannelColor, 0.03),
+            borderRadius: '0 4px 4px 0',
+            padding: '8px 12px',
+            marginTop: '2px',
         },
         content: {
             display: 'flex',
             flexDirection: 'column',
-            gap: '4px',
+            gap: '6px',
         },
-        message: {
+        heading: {
+            fontWeight: 700,
+            fontSize: '14px',
+            lineHeight: '20px',
+            color: theme.centerChannelColor,
+        },
+        todoTitle: {
             fontWeight: 600,
-        },
-        todo: {
+            fontSize: '14px',
+            lineHeight: '20px',
             whiteSpace: 'pre-wrap',
             overflowWrap: 'break-word',
-            color: changeOpacity(theme.centerChannelColor, 0.84),
+            color: changeOpacity(theme.centerChannelColor, 0.92),
+        },
+        descriptionBox: {
+            marginTop: '2px',
+            padding: '6px 10px',
+            borderRadius: '4px',
+            backgroundColor: changeOpacity(theme.centerChannelColor, 0.04),
+            borderLeft: `2px solid ${changeOpacity(theme.centerChannelColor, 0.24)}`,
+        },
+        descriptionLabel: {
+            fontSize: '11px',
+            fontWeight: 600,
+            lineHeight: '14px',
+            color: changeOpacity(theme.centerChannelColor, 0.64),
+            marginBottom: '2px',
+        },
+        descriptionText: {
+            fontSize: '13px',
+            lineHeight: '18px',
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'break-word',
+            color: changeOpacity(theme.centerChannelColor, 0.86),
         },
         permalink: {
             marginTop: '2px',
+            fontSize: '13px',
         },
         buttons: {
             display: 'flex',
+            flexWrap: 'wrap',
             gap: '8px',
-            marginTop: '8px',
+            marginTop: '6px',
         },
     };
 });

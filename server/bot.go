@@ -16,13 +16,23 @@ func (p *Plugin) PostBotDM(userID string, message string) {
 	}, userID)
 }
 
+func appendQuotedLines(lines []string, text string) []string {
+	if strings.TrimSpace(text) == "" {
+		return lines
+	}
+	for _, line := range strings.Split(text, "\n") {
+		lines = append(lines, "> "+line)
+	}
+	return lines
+}
+
 // PostBotCustomDM posts a DM as the cloud bot user using custom post with action buttons.
-func (p *Plugin) PostBotCustomDM(userID, message, todo, postPermalink, issueID string) {
+func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermalink, issueID string) {
 	quotedLines := []string{fmt.Sprintf("> **%s**", message)}
-	if todo != "" {
-		for _, line := range strings.Split(todo, "\n") {
-			quotedLines = append(quotedLines, "> "+line)
-		}
+	quotedLines = appendQuotedLines(quotedLines, todo)
+	if strings.TrimSpace(description) != "" {
+		quotedLines = append(quotedLines, ">")
+		quotedLines = appendQuotedLines(quotedLines, description)
 	}
 	formattedMessage := strings.Join(quotedLines, "\n")
 
@@ -34,6 +44,7 @@ func (p *Plugin) PostBotCustomDM(userID, message, todo, postPermalink, issueID s
 			"type":          "custom_todo",
 			"message":       message,
 			"todo":          todo,
+			"description":   description,
 			"postPermalink": postPermalink,
 			"issueId":       issueID,
 		},
