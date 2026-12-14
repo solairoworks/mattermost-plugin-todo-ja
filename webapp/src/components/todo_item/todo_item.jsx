@@ -13,7 +13,6 @@ import {
     canAccept,
     canBump,
     canAssign,
-    isRequestedTodo,
     handleFormattedTextClick,
 } from '../../utils';
 import CompassIcon from '../icons/compassIcons';
@@ -169,8 +168,10 @@ function TodoItem(props) {
     );
 
     const removeTodo = useCallback(() => {
-        const isSentByMe = list === 'out' || issue?.list === 'out';
-        const isReceivedFromOther = list === 'in' || issue?.list === 'in';
+        const currentList = String(list || '');
+        const itemList = String(issue?.list || '');
+        const isSentByMe = currentList === 'out' || itemList === 'out';
+        const isReceivedFromOther = currentList === 'in' || itemList === 'in';
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;
 
         if (isSentByMe) {
@@ -182,7 +183,7 @@ function TodoItem(props) {
             if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
                 return;
             }
-        } else if (isReceivedFromOther || isRequestedTodo(list, issue)) {
+        } else if (isReceivedFromOther) {
             const confirmMsg = locale === 'ja' ?
                 '他のユーザーから依頼されたタスクです。本当に削除しますか？（削除すると送信者に通知されます）' :
                 'This task was requested by another user. Are you sure you want to delete it? The sender will be notified.';
@@ -203,7 +204,7 @@ function TodoItem(props) {
             removeTimeout.current = null;
             remove(targetIssueId);
         }, 5000);
-    }, [list, issue, locale, remove, openTodoToast, t, undoRemoveTodo]);
+    }, [list, issue?.id, issue?.list, locale, remove, openTodoToast, t, undoRemoveTodo]);
 
     const saveEditedTodo = () => {
         setEditTodo(false);
