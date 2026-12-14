@@ -54,9 +54,11 @@ class PostTypeTodo extends React.PureComponent {
                         <div style={style.message}>
                             {message}
                         </div>
-                        <div style={style.todo}>
-                            {todo}
-                        </div>
+                        {props.todo && (
+                            <div style={style.todo}>
+                                {todo}
+                            </div>
+                        )}
                         {props.postPermalink && (
                             <div style={style.permalink}>
                                 <PostPermalink postPermalink={props.postPermalink}/>
@@ -89,8 +91,10 @@ const getStyle = makeStyleFromTheme((theme) => {
             marginBottom: '4px',
         },
         attachment: {
-            borderLeft: `4px solid ${changeOpacity(theme.centerChannelColor, 0.24)}`,
+            borderLeft: `4px solid ${changeOpacity(theme.buttonBg, 0.56)}`,
             paddingLeft: '12px',
+            paddingTop: '2px',
+            paddingBottom: '2px',
             marginTop: '4px',
         },
         content: {
@@ -104,6 +108,7 @@ const getStyle = makeStyleFromTheme((theme) => {
         todo: {
             whiteSpace: 'pre-wrap',
             overflowWrap: 'break-word',
+            color: changeOpacity(theme.centerChannelColor, 0.84),
         },
         permalink: {
             marginTop: '2px',

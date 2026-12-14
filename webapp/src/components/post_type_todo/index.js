@@ -10,10 +10,14 @@ import {getInIssues, getSiteURL} from '../../selectors';
 import PostTypeTodo from './post_type_todo';
 
 function mapStateToProps(state, ownProps) {
+    const inIssues = getInIssues(state) || [];
+    const issueId = ownProps.post?.props?.issueId;
+
     return {
         ...ownProps,
+        inIssues,
         siteURL: getSiteURL(state),
-        pendingAnswer: getInIssues(state).some((issue) => issue.id === ownProps.post.props.issueId),
+        pendingAnswer: inIssues.some((issue) => issue.id === issueId),
     };
 }
 

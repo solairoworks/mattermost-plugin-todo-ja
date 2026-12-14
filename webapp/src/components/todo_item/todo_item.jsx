@@ -267,20 +267,17 @@ function TodoItem(props) {
                                 text={t('todo.item.menu.edit')}
                                 icon='pencil-outline'
                                 action={() => setEditTodo(true)}
-                                shortcut='e'
                             />
                             <MenuItem
                                 text={t('todo.item.menu.assign')}
                                 icon='account-plus-outline'
                                 action={editAssignee}
-                                shortcut='a'
                             />
                             {canRemove(list, issue.list) && (
                                 <MenuItem
                                     action={removeTodo}
                                     text={t('todo.item.menu.delete')}
                                     icon='trash-can-outline'
-                                    shortcut='d'
                                 />
                             )}
                         </Menu>

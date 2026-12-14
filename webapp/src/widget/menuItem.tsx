@@ -23,13 +23,13 @@ const MenuItem = (props: Props) => {
 
     useEffect(() => {
         function handleKeypress(e: KeyboardEvent) {
-            if (e.key === shortcut && e.target) {
+            if (shortcut && e.key.toLowerCase() === shortcut.toLowerCase() && e.target) {
                 e.preventDefault();
                 e.target.dispatchEvent(new Event('menuItemClicked'));
                 action();
             }
 
-            if (!isKeyPressed(e, Constants.KeyCodes.TAB)) {
+            if (!isKeyPressed(e, Constants.KeyCodes.TAB) && e.key !== 'Escape') {
                 e.preventDefault();
             }
         }
@@ -39,10 +39,11 @@ const MenuItem = (props: Props) => {
         return () => {
             document.removeEventListener('keydown', handleKeypress);
         };
-    }, []);
+    }, [shortcut, action]);
 
     return (
         <button
+            type='button'
             className='menu-option'
             onClick={() => action()}
         >
@@ -53,9 +54,8 @@ const MenuItem = (props: Props) => {
                         className='MenuItemIcon'
                     />
                 )}
-                <span>{text}</span>
+                <span className='menu-name'>{text}</span>
             </div>
-            <div className='menu-option__shortcut'>{shortcut}</div>
         </button>
     );
 };
@@ -64,6 +64,7 @@ MenuItem.propTypes = {
     icon: PropTypes.node,
     text: PropTypes.string.isRequired,
     action: PropTypes.func.isRequired,
+    shortcut: PropTypes.string,
 };
 
 export default MenuItem;

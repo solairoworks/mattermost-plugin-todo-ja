@@ -18,9 +18,17 @@ func (p *Plugin) PostBotDM(userID string, message string) {
 
 // PostBotCustomDM posts a DM as the cloud bot user using custom post with action buttons.
 func (p *Plugin) PostBotCustomDM(userID, message, todo, postPermalink, issueID string) {
+	quotedLines := []string{fmt.Sprintf("> **%s**", message)}
+	if todo != "" {
+		for _, line := range strings.Split(todo, "\n") {
+			quotedLines = append(quotedLines, "> "+line)
+		}
+	}
+	formattedMessage := strings.Join(quotedLines, "\n")
+
 	p.createBotPostDM(&model.Post{
 		UserId:  p.BotUserID,
-		Message: message + ": " + todo,
+		Message: formattedMessage,
 		Type:    "custom_todo",
 		Props: map[string]interface{}{
 			"type":          "custom_todo",

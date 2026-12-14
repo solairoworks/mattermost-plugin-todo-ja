@@ -24,7 +24,7 @@
     > ul {
         display: flex;
         flex-direction: column;
-        padding: 8px 0;
+        padding: 6px 0;
         min-width: 180px;
         list-style: none;
         margin: 0;
@@ -41,9 +41,11 @@
         color: rgba(var(--center-channel-color-rgb), 1);
 
         .CompassIcon {
-            font-size: 18px;
-            opacity: 0.56;
+            font-size: 16px;
+            opacity: 0.64;
             width: 18px;
+            height: 18px;
+            flex-shrink: 0;
 
             &::before {
                 margin: 0;
@@ -54,30 +56,25 @@
             display: flex;
             flex-direction: row;
             align-items: center;
-            justify-content: space-between;
+            justify-content: flex-start;
             background: transparent;
             border: none;
             font-size: 14px;
-            line-height: 24px;
+            line-height: 20px;
             font-weight: 400;
-            height: 32px;
-            padding: 4px 20px;
+            min-height: 34px;
+            padding: 6px 16px;
             cursor: pointer;
+            text-align: left;
+            width: 100%;
 
             &:hover {
                 background: rgba(var(--button-bg-rgb), 0.08);
             }
 
-            > * {
-                margin-left: 16px;
-            }
-
-            > *:first-child {
-                margin-left: 0;
-            }
-
             > .menu-name {
                 display: flex;
+                align-items: center;
                 flex-grow: 1;
                 white-space: nowrap;
             }
@@ -91,19 +88,20 @@
             }
         }
 
-        .menu-option__shortcut {
-            opacity: 0.56;
-        }
-
         .menu-option__left {
             display: flex;
             align-items: center;
+            justify-content: flex-start;
+            gap: 10px;
+            width: 100%;
 
-            > .Icon {
-                opacity: 0.56;
+            > .Icon,
+            > .CompassIcon {
+                opacity: 0.64;
                 width: 18px;
                 height: 18px;
-                margin-right: 8px;
+                margin-right: 0;
+                flex-shrink: 0;
             }
         }
 
@@ -117,16 +115,16 @@
         display: flex;
         flex-direction: row;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-start;
         width: 100%;
         background: transparent;
         border: none;
         color: inherit;
         font-size: 14px;
-        line-height: 24px;
+        line-height: 20px;
         font-weight: 400;
-        min-height: 32px;
-        padding: 4px 16px;
+        min-height: 34px;
+        padding: 6px 16px;
         text-align: left;
         cursor: pointer;
         white-space: nowrap;
@@ -231,13 +229,24 @@
             display: flex;
             flex-direction: row;
             align-items: center;
-            justify-content: space-between;
-            gap: 8px;
+            justify-content: flex-start;
+            gap: 10px;
             white-space: nowrap;
+            text-align: left;
+        }
+
+        .menu-option__left {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 10px;
+            width: 100%;
         }
 
         .MenuItem__icon,
         .Icon,
+        .CompassIcon,
         i,
         svg {
             flex-shrink: 0;
@@ -245,6 +254,7 @@
         }
 
         .MenuItem__label,
+        .menu-name,
         span {
             flex: 1 1 auto;
             text-align: left;
