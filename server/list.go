@@ -395,11 +395,12 @@ func (l *listManager) RemoveIssue(userID, issueID string) (outIssue *Issue, fore
 	_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, MyListKey)
 
 	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
-	if foreignErr != nil {
+	switch {
+	case foreignErr != nil:
 		l.api.LogError("cannot clean foreigner issue after remove, Err=", foreignErr.Error())
-	} else if issue == nil {
+	case issue == nil:
 		issue = foreignIssue
-	} else if issue.BotPostID == "" && foreignIssue != nil && foreignIssue.BotPostID != "" {
+	case issue.BotPostID == "" && foreignIssue != nil && foreignIssue.BotPostID != "":
 		issue.BotPostID = foreignIssue.BotPostID
 	}
 
