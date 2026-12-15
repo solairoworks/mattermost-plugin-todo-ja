@@ -120,7 +120,8 @@ func (c *ChangeAssignmentAPIRequest) IsValid() error {
 }
 
 type AcceptAPIRequest struct {
-	ID string `json:"id"`
+	ID     string `json:"id"`
+	PostID string `json:"post_id,omitempty"`
 }
 
 func GetAcceptRequestPayloadFromJSON(data io.Reader) (*AcceptAPIRequest, error) {
@@ -170,7 +171,8 @@ func (c *CompleteAPIRequest) IsValid() error {
 }
 
 type RemoveAPIRequest struct {
-	ID string `json:"id"`
+	ID     string `json:"id"`
+	PostID string `json:"post_id,omitempty"`
 }
 
 func GetRemoveIssuePayloadFromJSON(data io.Reader) (*RemoveAPIRequest, error) {

@@ -158,11 +158,16 @@ export const fetchAllIssueLists = (reminder = false) => async (dispatch, getStat
     return {data};
 };
 
-export const remove = (id) => async (dispatch, getState) => {
-    await fetch(getPluginServerRoute(getState()) + '/remove', Client4.getOptions({
+export const remove = (id, postId = '') => async (dispatch, getState) => {
+    const body = postId ? {id, post_id: postId} : {id};
+    const resp = await fetch(getPluginServerRoute(getState()) + '/remove', Client4.getOptions({
         method: 'post',
-        body: JSON.stringify({id}),
+        body: JSON.stringify(body),
     }));
+    if (!resp.ok) {
+        throw new Error(`Failed to remove issue: ${resp.status}`);
+    }
+    await dispatch(fetchAllIssueLists());
 };
 
 export const complete = (id) => async (dispatch, getState) => {
@@ -172,11 +177,16 @@ export const complete = (id) => async (dispatch, getState) => {
     }));
 };
 
-export const accept = (id) => async (dispatch, getState) => {
-    await fetch(getPluginServerRoute(getState()) + '/accept', Client4.getOptions({
+export const accept = (id, postId = '') => async (dispatch, getState) => {
+    const body = postId ? {id, post_id: postId} : {id};
+    const resp = await fetch(getPluginServerRoute(getState()) + '/accept', Client4.getOptions({
         method: 'post',
-        body: JSON.stringify({id}),
+        body: JSON.stringify(body),
     }));
+    if (!resp.ok) {
+        throw new Error(`Failed to accept issue: ${resp.status}`);
+    }
+    await dispatch(fetchAllIssueLists());
 };
 
 export const bump = (id) => async (dispatch, getState) => {

@@ -25,6 +25,9 @@ const (
 	WSEventConfigUpdate = "config_update"
 
 	ErrorMsgAddIssue = "Unable to add issue"
+
+	threadAcceptedTodoKey = "thread.accepted_todo"
+	threadDeclinedTodoKey = "thread.declined_todo"
 )
 
 // ListManager represents the logic on the lists
@@ -296,6 +299,29 @@ func (p *Plugin) postReplyIfNeeded(postID, message, todo, postPermalink, locale 
 	}
 }
 
+func (p *Plugin) updateBotPostResponseStatus(postID, status string) {
+	if postID == "" || status == "" {
+		return
+	}
+
+	post, appErr := p.API.GetPost(postID)
+	if appErr != nil || post == nil {
+		if appErr != nil {
+			p.API.LogWarn("Unable to get bot post to update response status", "post_id", postID, "err", appErr.Error())
+		}
+		return
+	}
+
+	if post.Props == nil {
+		post.Props = model.StringInterface{}
+	}
+	post.Props["respondedStatus"] = status
+
+	if _, appErr = p.API.UpdatePost(post); appErr != nil {
+		p.API.LogWarn("Unable to update bot post response status", "post_id", postID, "err", appErr.Error())
+	}
+}
+
 func (p *Plugin) handleLists(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("Mattermost-User-ID")
 
@@ -443,6 +469,7 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 
 func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 	userID := r.Header.Get("Mattermost-User-ID")
+	executorLocale := p.getUserLocale(userID)
 
 	acceptRequest, err := GetAcceptRequestPayloadFromJSON(r.Body)
 	if err != nil {
@@ -465,13 +492,27 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	p.updateBotPostResponseStatus(acceptRequest.PostID, "accepted")
+
 	p.trackAcceptIssue(userID)
+
+	userName := p.listManager.GetUserName(userID)
+	if acceptedIssue != nil && acceptedIssue.PostID != "" {
+		replyMessage := translate(executorLocale, threadAcceptedTodoKey, userName)
+		if replyMessage == threadAcceptedTodoKey {
+			if executorLocale == localeJA {
+				replyMessage = fmt.Sprintf("%s がこのTodoを自分のリストに追加しました", userName)
+			} else {
+				replyMessage = fmt.Sprintf("%s accepted this Todo", userName)
+			}
+		}
+		p.postReplyIfNeeded(acceptedIssue.PostID, replyMessage, acceptedIssue.Message, acceptedIssue.PostPermalink, executorLocale)
+	}
 
 	p.sendRefreshEvent(userID, []string{MyListKey, InListKey})
 	if sender != "" {
 		p.sendRefreshEvent(sender, []string{OutListKey})
 
-		userName := p.listManager.GetUserName(userID)
 		senderMessage := p.localizeForUser(sender, "dm.accepted_todo", userName)
 		todoText := ""
 		descriptionText := ""
@@ -515,8 +556,10 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 	p.trackCompleteIssue(userID)
 
 	userName := p.listManager.GetUserName(userID)
-	replyMessage := translate(executorLocale, "thread.completed_todo", userName)
-	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+	if issue != nil {
+		replyMessage := translate(executorLocale, "thread.completed_todo", userName)
+		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+	}
 
 	if foreignID == "" {
 		return
@@ -525,12 +568,16 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 	p.sendRefreshEvent(foreignID, []string{OutListKey})
 
 	foreignLocale := p.getUserLocale(foreignID)
-	if issue.PostPermalink != "" {
+	if issue != nil && issue.PostPermalink != "" {
 		permalinkLabel := translate(foreignLocale, "common.permalink")
 		issue.Message = fmt.Sprintf("%s\n[%s](%s)", issue.Message, permalinkLabel, issue.PostPermalink)
 	}
 
-	message := translate(foreignLocale, "dm.completed_todo", userName, issue.Message)
+	issueMessage := ""
+	if issue != nil {
+		issueMessage = issue.Message
+	}
+	message := translate(foreignLocale, "dm.completed_todo", userName, issueMessage)
 	p.PostBotDM(foreignID, message)
 }
 
@@ -558,13 +605,31 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		p.handleErrorWithCode(w, http.StatusInternalServerError, msg, err)
 		return
 	}
+
+	if isSender {
+		p.updateBotPostResponseStatus(removeRequest.PostID, "declined")
+	}
+
 	p.sendRefreshEvent(userID, []string{listToUpdate})
 
 	p.trackRemoveIssue(userID)
 
 	userName := p.listManager.GetUserName(userID)
-	replyMessage := translate(executorLocale, "thread.removed_todo", userName)
-	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+	if issue != nil {
+		replyKey := "thread.removed_todo"
+		if isSender {
+			replyKey = threadDeclinedTodoKey
+		}
+		replyMessage := translate(executorLocale, replyKey, userName)
+		if replyMessage == threadDeclinedTodoKey {
+			if executorLocale == localeJA {
+				replyMessage = fmt.Sprintf("%s がこのTodoをお断りしました", userName)
+			} else {
+				replyMessage = fmt.Sprintf("%s declined this Todo", userName)
+			}
+		}
+		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+	}
 
 	if foreignID == "" {
 		return
@@ -573,13 +638,18 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	foreignLocale := p.getUserLocale(foreignID)
 	list := InListKey
 
-	message := translate(foreignLocale, "dm.removed_received_todo", userName, issue.Message)
+	issueMessage := ""
+	if issue != nil {
+		issueMessage = issue.Message
+	}
+
+	message := translate(foreignLocale, "dm.removed_received_todo", userName, issueMessage)
 	if isSender {
-		message = translate(foreignLocale, "dm.declined_sent_todo", userName, issue.Message)
+		message = translate(foreignLocale, "dm.declined_sent_todo", userName, issueMessage)
 		list = OutListKey
 	}
 
-	if issue.PostPermalink != "" {
+	if issue != nil && issue.PostPermalink != "" {
 		permalinkLabel := translate(foreignLocale, "common.permalink")
 		message = fmt.Sprintf("%s\n[%s](%s)", message, permalinkLabel, issue.PostPermalink)
 	}
