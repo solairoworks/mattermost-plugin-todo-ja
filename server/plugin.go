@@ -25,6 +25,9 @@ const (
 	WSEventConfigUpdate = "config_update"
 
 	ErrorMsgAddIssue = "Unable to add issue"
+
+	threadAcceptedTodoKey = "thread.accepted_todo"
+	threadDeclinedTodoKey = "thread.declined_todo"
 )
 
 // ListManager represents the logic on the lists
@@ -495,8 +498,8 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 
 	userName := p.listManager.GetUserName(userID)
 	if acceptedIssue != nil && acceptedIssue.PostID != "" {
-		replyMessage := translate(executorLocale, "thread.accepted_todo", userName)
-		if replyMessage == "thread.accepted_todo" {
+		replyMessage := translate(executorLocale, threadAcceptedTodoKey, userName)
+		if replyMessage == threadAcceptedTodoKey {
 			if executorLocale == localeJA {
 				replyMessage = fmt.Sprintf("%s がこのTodoを自分のリストに追加しました", userName)
 			} else {
@@ -615,10 +618,10 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	if issue != nil {
 		replyKey := "thread.removed_todo"
 		if isSender {
-			replyKey = "thread.declined_todo"
+			replyKey = threadDeclinedTodoKey
 		}
 		replyMessage := translate(executorLocale, replyKey, userName)
-		if replyMessage == "thread.declined_todo" {
+		if replyMessage == threadDeclinedTodoKey {
 			if executorLocale == localeJA {
 				replyMessage = fmt.Sprintf("%s がこのTodoをお断りしました", userName)
 			} else {
