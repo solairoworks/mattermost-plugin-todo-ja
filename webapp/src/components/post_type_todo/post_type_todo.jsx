@@ -1,8 +1,9 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import {FormattedMessage} from 'react-intl';
 
 import {makeStyleFromTheme, changeOpacity} from 'mattermost-redux/utils/theme_utils';
+
+import {t} from '../../i18n';
 
 export default class PostTypeTodo extends React.PureComponent {
     static propTypes = {
@@ -22,15 +23,6 @@ export default class PostTypeTodo extends React.PureComponent {
             isSubmitting: false,
             respondedStatus: propsData.respondedStatus || '',
         };
-    }
-
-    componentDidUpdate(prevProps) {
-        const prevStatus = (prevProps.post && prevProps.post.props && prevProps.post.props.respondedStatus) || '';
-        const currentStatus = (this.props.post && this.props.post.props && this.props.post.props.respondedStatus) || '';
-
-        if (currentStatus && currentStatus !== prevStatus && currentStatus !== this.state.respondedStatus) {
-            this.setState({respondedStatus: currentStatus});
-        }
     }
 
     getRespondedStatus = () => {
@@ -91,19 +83,13 @@ export default class PostTypeTodo extends React.PureComponent {
         if (respondedStatus === 'accepted') {
             actionArea = (
                 <div style={style.statusAccepted}>
-                    <FormattedMessage
-                        id='todo.post.accepted'
-                        defaultMessage='Added to your list'
-                    />
+                    {t('todo.post.accepted')}
                 </div>
             );
         } else if (respondedStatus === 'declined') {
             actionArea = (
                 <div style={style.statusDeclined}>
-                    <FormattedMessage
-                        id='todo.post.declined'
-                        defaultMessage='Declined'
-                    />
+                    {t('todo.post.declined')}
                 </div>
             );
         } else if (propsData.issueID) {
@@ -116,10 +102,7 @@ export default class PostTypeTodo extends React.PureComponent {
                         disabled={isSubmitting}
                         onClick={this.handleAccept}
                     >
-                        <FormattedMessage
-                            id='todo.post.accept'
-                            defaultMessage='Add to my list'
-                        />
+                        {t('todo.post.accept')}
                     </button>
                     <button
                         type='button'
@@ -128,10 +111,7 @@ export default class PostTypeTodo extends React.PureComponent {
                         disabled={isSubmitting}
                         onClick={this.handleDecline}
                     >
-                        <FormattedMessage
-                            id='todo.post.decline'
-                            defaultMessage='Decline'
-                        />
+                        {t('todo.post.decline')}
                     </button>
                 </div>
             );
@@ -160,10 +140,7 @@ export default class PostTypeTodo extends React.PureComponent {
                                 target='_blank'
                                 rel='noopener noreferrer'
                             >
-                                <FormattedMessage
-                                    id='todo.post.permalink'
-                                    defaultMessage='View original message'
-                                />
+                                {t('todo.post.permalink')}
                             </a>
                         </div>
                     )}
