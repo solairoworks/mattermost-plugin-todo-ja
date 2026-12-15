@@ -1,6 +1,6 @@
 import React, {useState, useRef, useCallback, useEffect} from 'react';
 import PropTypes from 'prop-types';
-import {useSelector} from 'react-redux';
+import {useSelector, useDispatch} from 'react-redux';
 
 import {changeOpacity, makeStyleFromTheme} from 'mattermost-redux/utils/theme_utils';
 import TextareaAutosize from 'react-textarea-autosize';
@@ -15,6 +15,10 @@ import {
     canAssign,
     handleFormattedTextClick,
 } from '../../utils';
+import {
+    decline as declineAction,
+    requestHelp as requestHelpAction,
+} from '../../actions';
 import CompassIcon from '../icons/compassIcons';
 import Menu from '../../widget/menu';
 import MenuItem from '../../widget/menuItem';
@@ -27,8 +31,9 @@ import PostPermalink from './post_permalink';
 const PostUtils = window.PostUtils; // import the post utilities
 
 function TodoItem(props) {
-    const {issue, theme, siteURL, accept, complete, list, remove, bump, openTodoToast, openAssigneeModal, setEditingTodo, editIssue} = props;
+    const {issue, theme, siteURL, accept, decline, complete, list, remove, bump, requestHelp, openTodoToast, openAssigneeModal, setEditingTodo, editIssue} = props;
     const t = useTranslate();
+    const dispatch = useDispatch();
     const locale = useSelector(getLocaleFromState);
 
     const [done, setDone] = useState(false);
@@ -47,6 +52,11 @@ function TodoItem(props) {
     const formattedTime = hours + ':' + minutes.substr(-2) + ':' + seconds.substr(-2);
     const formattedDate = locale === 'ja' ? `${year}年${date.getMonth() + 1}月${day}日` : `${month} ${day}, ${year}`;
 
+    useEffect(() => {
+        setMessage(issue.message);
+        setDescription(issue.description);
+    }, [issue.message, issue.description]);
+
     const style = getStyle(theme);
 
     const handleClick = (e) => handleFormattedTextClick(e);
@@ -61,6 +71,13 @@ function TodoItem(props) {
 
     const issueMessage = PostUtils.messageHtmlToComponent(htmlFormattedMessage);
     const issueDescription = PostUtils.messageHtmlToComponent(htmlFormattedDescription);
+
+    const isReceivedTask = Boolean(issue.user) && (list === 'in' || issue.list === 'out');
+    const isSentTask = Boolean(issue.user) && (list === 'out' || issue.list === '' || issue.list === 'in');
+    const showAcceptControls = canAccept(list) && !issue.accepted;
+    const showDeclineControls = isReceivedTask && !issue.accepted;
+    const showHelpControl = isReceivedTask;
+    const allowAssignControl = !isReceivedTask && canAssign(list, issue);
 
     let listPositionMessage = '';
     let metaMessage = '';
@@ -107,7 +124,7 @@ function TodoItem(props) {
 
     const actionButtons = (
         <div className='todo-action-buttons'>
-            {canAccept(list) && acceptButton}
+            {showAcceptControls && acceptButton}
         </div>
     );
 
@@ -167,31 +184,58 @@ function TodoItem(props) {
         />
     );
 
-    const removeTodo = useCallback(() => {
-        const currentList = String(list || '');
-        const itemList = String(issue?.list || '');
-        const isSentByMe = currentList === 'out' || itemList === 'out';
-        const isReceivedFromOther = currentList === 'in' || itemList === 'in';
+    const declineTodo = useCallback(async () => {
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;
+        const confirmMsg = t('todo.confirm.decline.message');
 
-        if (isSentByMe) {
-            const confirmMsg = locale === 'ja' ?
-                '他の人に依頼したタスクですが、削除してよろしいですか？' :
-                'This task was assigned to another user. Are you sure you want to delete it?';
+        // eslint-disable-next-line no-alert
+        if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
+            return;
+        }
 
-            // eslint-disable-next-line no-alert
-            if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
-                return;
+        try {
+            if (typeof decline === 'function') {
+                await decline(issue.id);
+            } else {
+                await dispatch(declineAction(issue.id));
             }
-        } else if (isReceivedFromOther) {
-            const confirmMsg = locale === 'ja' ?
-                '他のユーザーから依頼されたタスクです。本当に削除しますか？（削除すると送信者に通知されます）' :
-                'This task was requested by another user. Are you sure you want to delete it? The sender will be notified.';
+            openTodoToast({icon: 'close-circle-outline', message: t('todo.toast.declined')});
+        } catch (error) {
+            // Keep item visible if decline fails
+        }
+    }, [decline, dispatch, issue.id, openTodoToast, t]);
 
-            // eslint-disable-next-line no-alert
-            if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
-                return;
+    const handleRequestHelp = useCallback(async () => {
+        const requesterName = issue.user || '';
+        const confirmFn = typeof window === 'undefined' ? null : window.confirm;
+        const confirmMsg = t('todo.confirm.help.message', {user: requesterName});
+
+        // eslint-disable-next-line no-alert
+        if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
+            return;
+        }
+
+        try {
+            if (typeof requestHelp === 'function') {
+                await requestHelp(issue.id);
+            } else {
+                await dispatch(requestHelpAction(issue.id));
             }
+            openTodoToast({icon: 'help-circle-outline', message: t('todo.toast.help_sent', {user: requesterName})});
+        } catch (error) {
+            // Keep current state if help request fails
+        }
+    }, [dispatch, issue.id, issue.user, openTodoToast, requestHelp, t]);
+
+    const removeTodo = useCallback(() => {
+        const confirmFn = typeof window === 'undefined' ? null : window.confirm;
+        const confirmMsg = isSentTask ?
+            t('todo.confirm.delete.message_sent') :
+            t('todo.confirm.delete.message');
+
+        // eslint-disable-next-line no-alert
+        if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
+            return;
         }
 
         if (removeTimeout.current) {
@@ -204,7 +248,7 @@ function TodoItem(props) {
             removeTimeout.current = null;
             remove(targetIssueId);
         }, 5000);
-    }, [list, issue?.id, issue?.list, locale, remove, openTodoToast, t, undoRemoveTodo]);
+    }, [isSentTask, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
 
     const saveEditedTodo = () => {
         setEditTodo(false);
@@ -250,12 +294,17 @@ function TodoItem(props) {
                                 className='todo-text'
                                 onClick={handleClick}
                             >
+                                {issue.edited_by_requester && (
+                                    <div style={style.editedBadge}>
+                                        {t('todo.item.edited_by_requester')}
+                                    </div>
+                                )}
                                 {issueMessage}
                                 {issue.postPermalink && <PostPermalink postPermalink={issue.postPermalink}/>}
                                 <div style={style.description}>{issueDescription}</div>
                                 {(canRemove(list, issue.list) ||
                                 canComplete(list) ||
-                                canAccept(list)) &&
+                                showAcceptControls) &&
                                 actionButtons}
                                 {(issue.user) && (
                                     <div
@@ -276,11 +325,18 @@ function TodoItem(props) {
                             <CompassIcon icon='dots-vertical'/>
                         </button>
                         <Menu position='left'>
-                            {canAccept(list) && (
+                            {showAcceptControls && (
                                 <MenuItem
                                     action={() => accept(issue.id)}
                                     text={t('todo.item.menu.accept')}
                                     icon='check'
+                                />
+                            )}
+                            {showDeclineControls && (
+                                <MenuItem
+                                    action={declineTodo}
+                                    text={t('todo.item.menu.decline')}
+                                    icon='close-circle-outline'
                                 />
                             )}
                             {canBump(list, issue.list) && (
@@ -295,11 +351,18 @@ function TodoItem(props) {
                                 icon='pencil-outline'
                                 action={() => setEditTodo(true)}
                             />
-                            {canAssign(list, issue) && (
+                            {allowAssignControl && (
                                 <MenuItem
                                     text={t('todo.item.menu.assign')}
                                     icon='account-plus-outline'
                                     action={editAssignee}
+                                />
+                            )}
+                            {showHelpControl && (
+                                <MenuItem
+                                    text={t('todo.item.menu.help')}
+                                    icon='help-circle-outline'
+                                    action={handleRequestHelp}
                                 />
                             )}
                             {canRemove(list, issue.list) && (
@@ -366,6 +429,16 @@ const getStyle = makeStyleFromTheme((theme) => {
             fontStyle: 'italic',
             fontSize: '13px',
         },
+        editedBadge: {
+            display: 'inline-block',
+            marginBottom: '4px',
+            padding: '1px 7px',
+            fontSize: '11px',
+            fontWeight: 600,
+            borderRadius: '10px',
+            backgroundColor: changeOpacity(theme.buttonBg, 0.14),
+            color: theme.buttonBg,
+        },
         message: {
             width: '100%',
             overflowWrap: 'break-word',
@@ -409,7 +482,9 @@ TodoItem.propTypes = {
     siteURL: PropTypes.string.isRequired,
     complete: PropTypes.func.isRequired,
     accept: PropTypes.func.isRequired,
+    decline: PropTypes.func,
     bump: PropTypes.func.isRequired,
+    requestHelp: PropTypes.func,
     list: PropTypes.string.isRequired,
     editIssue: PropTypes.func.isRequired,
     openAssigneeModal: PropTypes.func.isRequired,

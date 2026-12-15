@@ -16,7 +16,7 @@ import {useTranslate} from '../../i18n';
 function ToDoIssues(props) {
     const t = useTranslate();
     const style = getStyle(props.theme);
-    const {theme, siteURL, accept, complete, list, remove, bump, addVisible, issues} = props;
+    const {theme, siteURL, accept, decline, complete, list, remove, bump, requestHelp, addVisible, issues} = props;
 
     let emptyState = (
         <div style={style.completed.container}>
@@ -42,10 +42,12 @@ function ToDoIssues(props) {
             theme={theme}
             siteURL={siteURL}
             accept={accept}
+            decline={decline}
             complete={complete}
             list={list}
             remove={remove}
             bump={bump}
+            requestHelp={requestHelp}
             key={issue.id}
         />
     ));
@@ -59,7 +61,9 @@ ToDoIssues.propTypes = {
     siteURL: PropTypes.string.isRequired,
     complete: PropTypes.func.isRequired,
     accept: PropTypes.func.isRequired,
+    decline: PropTypes.func,
     bump: PropTypes.func.isRequired,
+    requestHelp: PropTypes.func,
     list: PropTypes.string.isRequired,
 };
 

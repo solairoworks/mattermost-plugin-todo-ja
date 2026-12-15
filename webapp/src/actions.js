@@ -170,6 +170,18 @@ export const remove = (id, postId = '') => async (dispatch, getState) => {
     await dispatch(fetchAllIssueLists());
 };
 
+export const decline = (id, postId = '') => async (dispatch, getState) => {
+    const body = postId ? {id, post_id: postId} : {id};
+    const resp = await fetch(getPluginServerRoute(getState()) + '/decline', Client4.getOptions({
+        method: 'post',
+        body: JSON.stringify(body),
+    }));
+    if (!resp.ok) {
+        throw new Error(`Failed to decline issue: ${resp.status}`);
+    }
+    await dispatch(fetchAllIssueLists());
+};
+
 export const complete = (id) => async (dispatch, getState) => {
     await fetch(getPluginServerRoute(getState()) + '/complete', Client4.getOptions({
         method: 'post',
@@ -194,6 +206,16 @@ export const bump = (id) => async (dispatch, getState) => {
         method: 'post',
         body: JSON.stringify({id}),
     }));
+};
+
+export const requestHelp = (id) => async (dispatch, getState) => {
+    const resp = await fetch(getPluginServerRoute(getState()) + '/help', Client4.getOptions({
+        method: 'post',
+        body: JSON.stringify({id}),
+    }));
+    if (!resp.ok) {
+        throw new Error(`Failed to request help: ${resp.status}`);
+    }
 };
 
 export function autocompleteUsers(username) {

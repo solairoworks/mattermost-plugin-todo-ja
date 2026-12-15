@@ -4,14 +4,14 @@
 import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
-import {remove, complete, accept, telemetry} from '../../actions';
+import {remove, complete, accept, decline, telemetry} from '../../actions';
 import {getInIssues, getSiteURL} from '../../selectors';
 
 import PostTypeTodo from './post_type_todo';
 
 function mapStateToProps(state, ownProps) {
     const inIssues = getInIssues(state) || [];
-    const issueId = ownProps.post?.props?.issueId;
+    const issueId = ownProps.post?.props?.issueID || ownProps.post?.props?.issueId;
 
     return {
         ...ownProps,
@@ -27,6 +27,7 @@ function mapDispatchToProps(dispatch) {
             remove,
             complete,
             accept,
+            decline,
             telemetry,
         }, dispatch),
     };

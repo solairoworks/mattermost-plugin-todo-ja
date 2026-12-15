@@ -145,6 +145,32 @@ func (a *AcceptAPIRequest) IsValid() error {
 	return nil
 }
 
+type DeclineAPIRequest struct {
+	ID     string `json:"id"`
+	PostID string `json:"post_id,omitempty"`
+}
+
+func GetDeclineRequestPayloadFromJSON(data io.Reader) (*DeclineAPIRequest, error) {
+	body := &DeclineAPIRequest{}
+	if err := json.NewDecoder(data).Decode(&body); err != nil {
+		return nil, err
+	}
+
+	return body, nil
+}
+
+func (d *DeclineAPIRequest) IsValid() error {
+	if d == nil {
+		return errors.New("invalid request body")
+	}
+
+	if d.ID == "" {
+		return errors.New("id is required")
+	}
+
+	return nil
+}
+
 type CompleteAPIRequest struct {
 	ID string `json:"id"`
 }
@@ -215,6 +241,31 @@ func (b *BumpAPIRequest) IsValid() error {
 	}
 
 	if b.ID == "" {
+		return errors.New("id is required")
+	}
+
+	return nil
+}
+
+type HelpAPIRequest struct {
+	ID string `json:"id"`
+}
+
+func GetHelpIssuePayloadFromJSON(data io.Reader) (*HelpAPIRequest, error) {
+	body := &HelpAPIRequest{}
+	if err := json.NewDecoder(data).Decode(&body); err != nil {
+		return nil, err
+	}
+
+	return body, nil
+}
+
+func (h *HelpAPIRequest) IsValid() error {
+	if h == nil {
+		return errors.New("invalid request body")
+	}
+
+	if h.ID == "" {
 		return errors.New("id is required")
 	}
 

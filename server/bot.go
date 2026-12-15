@@ -8,6 +8,30 @@ import (
 	"github.com/pkg/errors"
 )
 
+const (
+	CardTypeRequest   = "request"
+	CardTypeAccepted  = "accepted"
+	CardTypeDeclined  = "declined"
+	CardTypeCompleted = "completed"
+	CardTypeDeleted   = "deleted"
+	CardTypeEdited    = "edited"
+	CardTypeHelp      = "help"
+	CardTypeBumped    = "bumped"
+)
+
+// CardNotification represents structured data for a card-style Bot DM post.
+type CardNotification struct {
+	CardType       string
+	HeaderMessage  string
+	Todo           string
+	Description    string
+	OldTodo        string
+	OldDescription string
+	PostPermalink  string
+	IssueID        string
+	ActorName      string
+}
+
 // PostBotDM posts a DM as the cloud bot user.
 func (p *Plugin) PostBotDM(userID string, message string) {
 	p.createBotPostDM(&model.Post{
@@ -26,49 +50,89 @@ func appendQuotedLines(lines []string, text string) []string {
 	return lines
 }
 
-// PostBotCustomDM posts a DM as the cloud bot user using custom post with action buttons.
-func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermalink, issueID string) {
-	quotedLines := []string{fmt.Sprintf("> **%s**", message)}
-	quotedLines = appendQuotedLines(quotedLines, todo)
-	if strings.TrimSpace(description) != "" {
-		quotedLines = append(quotedLines, ">")
-		quotedLines = appendQuotedLines(quotedLines, description)
+// PostBotCardDM posts a card-style custom DM post as the Todo bot and returns the created post.
+func (p *Plugin) PostBotCardDM(userID string, card *CardNotification) *model.Post {
+	if card == nil {
+		return nil
+	}
+
+	quotedLines := []string{fmt.Sprintf("> **%s**", card.HeaderMessage)}
+	if card.CardType == CardTypeEdited {
+		quotedLines = appendQuotedLines(quotedLines, card.OldTodo)
+		if strings.TrimSpace(card.OldDescription) != "" {
+			quotedLines = appendQuotedLines(quotedLines, card.OldDescription)
+		}
+		quotedLines = append(quotedLines, "> ↓")
+		quotedLines = appendQuotedLines(quotedLines, card.Todo)
+		if strings.TrimSpace(card.Description) != "" {
+			quotedLines = appendQuotedLines(quotedLines, card.Description)
+		}
+	} else {
+		quotedLines = appendQuotedLines(quotedLines, card.Todo)
+		if strings.TrimSpace(card.Description) != "" {
+			quotedLines = append(quotedLines, ">")
+			quotedLines = appendQuotedLines(quotedLines, card.Description)
+		}
 	}
 	formattedMessage := strings.Join(quotedLines, "\n")
 
-	p.createBotPostDM(&model.Post{
+	props := model.StringInterface{
+		"type":           "custom_todo",
+		"cardType":       card.CardType,
+		"message":        card.HeaderMessage,
+		"todo":           card.Todo,
+		"description":    card.Description,
+		"oldTodo":        card.OldTodo,
+		"oldDescription": card.OldDescription,
+		"postPermalink":  card.PostPermalink,
+		"actorName":      card.ActorName,
+	}
+	if card.IssueID != "" {
+		props["issueId"] = card.IssueID
+		props["issueID"] = card.IssueID
+	}
+
+	return p.createBotPostDM(&model.Post{
 		UserId:  p.BotUserID,
 		Message: formattedMessage,
 		Type:    "custom_todo",
-		Props: map[string]interface{}{
-			"type":          "custom_todo",
-			"message":       message,
-			"todo":          todo,
-			"description":   description,
-			"postPermalink": postPermalink,
-			"issueId":       issueID,
-		},
+		Props:   props,
 	}, userID)
 }
 
-func (p *Plugin) createBotPostDM(post *model.Post, userID string) {
+// PostBotCustomDM posts a DM as the cloud bot user using custom post with action buttons.
+func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermalink, issueID string) *model.Post {
+	return p.PostBotCardDM(userID, &CardNotification{
+		CardType:      CardTypeRequest,
+		HeaderMessage: message,
+		Todo:          todo,
+		Description:   description,
+		PostPermalink: postPermalink,
+		IssueID:       issueID,
+	})
+}
+
+func (p *Plugin) createBotPostDM(post *model.Post, userID string) *model.Post {
 	channel, appError := p.API.GetDirectChannel(userID, p.BotUserID)
 
 	if appError != nil {
 		p.API.LogError("Unable to get direct channel for bot err=" + appError.Error())
-		return
+		return nil
 	}
 	if channel == nil {
 		p.API.LogError("Could not get direct channel for bot and user_id=%s", userID)
-		return
+		return nil
 	}
 
 	post.ChannelId = channel.Id
-	_, appError = p.API.CreatePost(post)
+	createdPost, appError := p.API.CreatePost(post)
 
 	if appError != nil {
 		p.API.LogError("Unable to create bot post DM err=" + appError.Error())
+		return nil
 	}
+
+	return createdPost
 }
 
 // ReplyPostBot post a message and a todo in the same thread as the post postID

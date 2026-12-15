@@ -28,6 +28,11 @@ const (
 
 	threadAcceptedTodoKey = "thread.accepted_todo"
 	threadDeclinedTodoKey = "thread.declined_todo"
+
+	statusAccepted  = "accepted"
+	statusDeclined  = "declined"
+	statusCompleted = "completed"
+	statusDeleted   = "deleted"
 )
 
 // ListManager represents the logic on the lists
@@ -36,13 +41,15 @@ type ListManager interface {
 	AddIssue(userID, message, postPermalink, description, postID string) (*Issue, error)
 	// SendIssue sends the todo with the message from senderID to receiverID and returns the receiver's issueID
 	SendIssue(senderID, receiverID, message, postPermalink, description, postID string) (string, error)
+	// SetIssueBotPostID stores the Bot DM post ID associated with an issue
+	SetIssueBotPostID(issueID, botPostID string) error
 	// GetIssueList gets the todos on listID for userID
 	GetIssueList(userID, listID string) ([]*ExtendedIssue, error)
 	// GetAllList get all issues
 	GetAllList(userID string) (*ListsIssue, error)
 	// CompleteIssue completes the todo issueID for userID, and returns the issue and the foreign ID if any
 	CompleteIssue(userID, issueID string) (issue *Issue, foreignID string, listToUpdate string, err error)
-	// AcceptIssue moves one the todo issueID of userID from inbox to myList, and returns the issue, foreignUserID, and foreignIssueID if any
+	// AcceptIssue adds the todo issueID of userID to myList while keeping it in inbox, and returns the issue, foreignUserID, and foreignIssueID if any
 	AcceptIssue(userID, issueID string) (acceptedIssue *Issue, foreignUserID string, foreignIssueID string, err error)
 	// RemoveIssue removes the todo issueID for userID and returns the issue, the foreign ID if any and whether the user sent the todo to someone else
 	RemoveIssue(userID, issueID string) (issue *Issue, foreignID string, isSender bool, listToUpdate string, err error)
@@ -50,10 +57,12 @@ type ListManager interface {
 	PopIssue(userID string) (issue *Issue, foreignID string, err error)
 	// BumpIssue moves a issueID sent by userID to the top of its receiver inbox list
 	BumpIssue(userID string, issueID string) (todo *Issue, receiver string, foreignIssueID string, err error)
-	// EditIssue updates the message on an issue
-	EditIssue(userID string, issueID string, newMessage string, newDescription string) (foreignUserID string, list string, oldMessage string, err error)
+	// EditIssue updates the message and description on an issue
+	EditIssue(userID string, issueID string, newMessage string, newDescription string) (foreignUserID string, list string, oldMessage string, oldDescription string, postPermalink string, err error)
 	// ChangeAssignment updates an issue to assign a different person
-	ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, err error)
+	ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, err error)
+	// GetIssueForHelp retrieves the issue and requester userID for a help request
+	GetIssueForHelp(userID string, issueID string) (issue *Issue, requesterID string, err error)
 	// GetUserName returns the readable username from userID
 	GetUserName(userID string) string
 }
@@ -132,11 +141,13 @@ func (p *Plugin) initializeAPI() {
 	p.router.HandleFunc("/remove", p.checkAuth(p.handleRemove)).Methods(http.MethodPost)
 	p.router.HandleFunc("/complete", p.checkAuth(p.handleComplete)).Methods(http.MethodPost)
 	p.router.HandleFunc("/accept", p.checkAuth(p.handleAccept)).Methods(http.MethodPost)
+	p.router.HandleFunc("/decline", p.checkAuth(p.handleDecline)).Methods(http.MethodPost)
 	p.router.HandleFunc("/bump", p.checkAuth(p.handleBump)).Methods(http.MethodPost)
 	p.router.HandleFunc("/telemetry", p.checkAuth(p.handleTelemetry)).Methods(http.MethodPost)
 	p.router.HandleFunc("/config", p.checkAuth(p.handleConfig)).Methods(http.MethodGet)
-	p.router.HandleFunc("/edit", p.checkAuth(p.handleEdit)).Methods(http.MethodPut)
+	p.router.HandleFunc("/edit", p.checkAuth(p.handleEdit)).Methods(http.MethodPut, http.MethodPost)
 	p.router.HandleFunc("/change_assignment", p.checkAuth(p.handleChangeAssignment)).Methods(http.MethodPost)
+	p.router.HandleFunc("/help", p.checkAuth(p.handleHelp)).Methods(http.MethodPost)
 
 	// 404 handler
 	p.router.Handle("{anything:.*}", http.NotFoundHandler())
@@ -284,7 +295,10 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 	p.sendRefreshEvent(receiver.Id, []string{InListKey})
 
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
-	p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID)
+	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID)
+	if botPost != nil {
+		_ = p.listManager.SetIssueBotPostID(issueID, botPost.Id)
+	}
 
 	replyMessage := translate(executorLocale, "thread.sent_todo", senderName, addRequest.SendTo)
 	p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink, executorLocale)
@@ -392,7 +406,7 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	foreignUserID, list, oldMessage, err := p.listManager.EditIssue(userID, editRequest.ID, editRequest.Message, editRequest.Description)
+	foreignUserID, list, oldMessage, oldDescription, postPermalink, err := p.listManager.EditIssue(userID, editRequest.ID, editRequest.Message, editRequest.Description)
 	if err != nil {
 		msg := "Unable to edit message"
 		p.API.LogError(msg, "err", err.Error())
@@ -401,7 +415,7 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	p.trackEditIssue(userID)
-	p.sendRefreshEvent(userID, []string{list})
+	p.sendRefreshEvent(userID, []string{list, MyListKey, InListKey, OutListKey})
 
 	if foreignUserID != "" {
 		var lists []string
@@ -413,8 +427,17 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 		p.sendRefreshEvent(foreignUserID, lists)
 
 		userName := p.listManager.GetUserName(userID)
-		message := p.localizeForUser(foreignUserID, "dm.modified_todo", userName, oldMessage, editRequest.Message)
-		p.PostBotDM(foreignUserID, message)
+		headerMessage := p.localizeForUser(foreignUserID, "dm.edited_todo_card", userName)
+		p.PostBotCardDM(foreignUserID, &CardNotification{
+			CardType:       CardTypeEdited,
+			HeaderMessage:  headerMessage,
+			Todo:           editRequest.Message,
+			Description:    editRequest.Description,
+			OldTodo:        oldMessage,
+			OldDescription: oldDescription,
+			PostPermalink:  postPermalink,
+			ActorName:      userName,
+		})
 	}
 }
 
@@ -442,11 +465,11 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	issue, oldOwner, err := p.listManager.ChangeAssignment(changeRequest.ID, userID, receiver.Id)
+	issue, oldOwner, receiverIssueID, err := p.listManager.ChangeAssignment(changeRequest.ID, userID, receiver.Id)
 	if err != nil {
 		msg := "Unable to change the assignment of an issue"
-		p.API.LogError(msg, "err", err.Error())
-		p.handleErrorWithCode(w, http.StatusInternalServerError, msg, err)
+		p.API.LogWarn(msg, "err", err.Error())
+		p.handleErrorWithCode(w, http.StatusBadRequest, msg, err)
 		return
 	}
 
@@ -455,15 +478,29 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 	p.sendRefreshEvent(userID, []string{MyListKey, OutListKey})
 
 	userName := p.listManager.GetUserName(userID)
-	if receiver.Id != userID {
+	if receiver.Id != userID && issue != nil {
 		p.sendRefreshEvent(receiver.Id, []string{InListKey})
 		receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", userName)
-		p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, changeRequest.ID)
+		targetIssueID := receiverIssueID
+		if targetIssueID == "" {
+			targetIssueID = changeRequest.ID
+		}
+		botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, targetIssueID)
+		if botPost != nil {
+			_ = p.listManager.SetIssueBotPostID(targetIssueID, botPost.Id)
+		}
 	}
-	if oldOwner != "" {
+	if oldOwner != "" && issue != nil {
 		p.sendRefreshEvent(oldOwner, []string{InListKey, MyListKey})
-		oldOwnerMessage := p.localizeForUser(oldOwner, "dm.removed_from_todo", userName, issue.Message)
-		p.PostBotDM(oldOwner, oldOwnerMessage)
+		oldOwnerHeader := p.localizeForUser(oldOwner, "dm.removed_from_todo_card", userName)
+		p.PostBotCardDM(oldOwner, &CardNotification{
+			CardType:      CardTypeDeleted,
+			HeaderMessage: oldOwnerHeader,
+			Todo:          issue.Message,
+			Description:   issue.Description,
+			PostPermalink: issue.PostPermalink,
+			ActorName:     userName,
+		})
 	}
 }
 
@@ -484,7 +521,7 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	acceptedIssue, sender, senderIssueID, err := p.listManager.AcceptIssue(userID, acceptRequest.ID)
+	acceptedIssue, sender, _, err := p.listManager.AcceptIssue(userID, acceptRequest.ID)
 	if err != nil {
 		msg := "Unable to accept issue"
 		p.API.LogError(msg, "err", err.Error())
@@ -492,7 +529,11 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p.updateBotPostResponseStatus(acceptRequest.PostID, "accepted")
+	botPostID := acceptRequest.PostID
+	if botPostID == "" && acceptedIssue != nil {
+		botPostID = acceptedIssue.BotPostID
+	}
+	p.updateBotPostResponseStatus(botPostID, statusAccepted)
 
 	p.trackAcceptIssue(userID)
 
@@ -510,19 +551,79 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 	}
 
 	p.sendRefreshEvent(userID, []string{MyListKey, InListKey})
-	if sender != "" {
+	if sender != "" && acceptedIssue != nil {
 		p.sendRefreshEvent(sender, []string{OutListKey})
 
 		senderMessage := p.localizeForUser(sender, "dm.accepted_todo", userName)
-		todoText := ""
-		descriptionText := ""
-		postPermalink := ""
-		if acceptedIssue != nil {
-			todoText = acceptedIssue.Message
-			descriptionText = acceptedIssue.Description
-			postPermalink = acceptedIssue.PostPermalink
+		p.PostBotCardDM(sender, &CardNotification{
+			CardType:      CardTypeAccepted,
+			HeaderMessage: senderMessage,
+			Todo:          acceptedIssue.Message,
+			Description:   acceptedIssue.Description,
+			PostPermalink: acceptedIssue.PostPermalink,
+			ActorName:     userName,
+		})
+	}
+}
+
+func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
+	userID := r.Header.Get("Mattermost-User-ID")
+	executorLocale := p.getUserLocale(userID)
+
+	declineRequest, err := GetDeclineRequestPayloadFromJSON(r.Body)
+	if err != nil {
+		msg := "Unable to get decline request payload from JSON"
+		p.API.LogError(msg, "err", err.Error())
+		p.handleErrorWithCode(w, http.StatusBadRequest, msg, err)
+		return
+	}
+
+	if err = declineRequest.IsValid(); err != nil {
+		p.handleErrorWithCode(w, http.StatusBadRequest, "Unable to validate decline request payload.", err)
+		return
+	}
+
+	issue, foreignID, _, listToUpdate, err := p.listManager.RemoveIssue(userID, declineRequest.ID)
+	if err != nil {
+		msg := "Unable to decline issue"
+		p.API.LogError(msg, "err", err.Error())
+		p.handleErrorWithCode(w, http.StatusInternalServerError, msg, err)
+		return
+	}
+
+	botPostID := declineRequest.PostID
+	if botPostID == "" && issue != nil {
+		botPostID = issue.BotPostID
+	}
+	p.updateBotPostResponseStatus(botPostID, statusDeclined)
+
+	p.sendRefreshEvent(userID, []string{listToUpdate, InListKey, MyListKey})
+	p.trackRemoveIssue(userID)
+
+	userName := p.listManager.GetUserName(userID)
+	if issue != nil && issue.PostID != "" {
+		replyMessage := translate(executorLocale, threadDeclinedTodoKey, userName)
+		if replyMessage == threadDeclinedTodoKey {
+			if executorLocale == localeJA {
+				replyMessage = fmt.Sprintf("%s がこのTodoをお断りしました", userName)
+			} else {
+				replyMessage = fmt.Sprintf("%s declined this Todo", userName)
+			}
 		}
-		p.PostBotCustomDM(sender, senderMessage, todoText, descriptionText, postPermalink, senderIssueID)
+		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+	}
+
+	if foreignID != "" && issue != nil {
+		p.sendRefreshEvent(foreignID, []string{OutListKey})
+		headerMessage := p.localizeForUser(foreignID, "dm.declined_todo_card", userName)
+		p.PostBotCardDM(foreignID, &CardNotification{
+			CardType:      CardTypeDeclined,
+			HeaderMessage: headerMessage,
+			Todo:          issue.Message,
+			Description:   issue.Description,
+			PostPermalink: issue.PostPermalink,
+			ActorName:     userName,
+		})
 	}
 }
 
@@ -551,7 +652,11 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p.sendRefreshEvent(userID, []string{listToUpdate})
+	if issue != nil && issue.BotPostID != "" {
+		p.updateBotPostResponseStatus(issue.BotPostID, statusCompleted)
+	}
+
+	p.sendRefreshEvent(userID, []string{listToUpdate, MyListKey, InListKey})
 
 	p.trackCompleteIssue(userID)
 
@@ -561,24 +666,21 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
 	}
 
-	if foreignID == "" {
+	if foreignID == "" || issue == nil {
 		return
 	}
 
 	p.sendRefreshEvent(foreignID, []string{OutListKey})
 
-	foreignLocale := p.getUserLocale(foreignID)
-	if issue != nil && issue.PostPermalink != "" {
-		permalinkLabel := translate(foreignLocale, "common.permalink")
-		issue.Message = fmt.Sprintf("%s\n[%s](%s)", issue.Message, permalinkLabel, issue.PostPermalink)
-	}
-
-	issueMessage := ""
-	if issue != nil {
-		issueMessage = issue.Message
-	}
-	message := translate(foreignLocale, "dm.completed_todo", userName, issueMessage)
-	p.PostBotDM(foreignID, message)
+	headerMessage := p.localizeForUser(foreignID, "dm.completed_todo_card", userName)
+	p.PostBotCardDM(foreignID, &CardNotification{
+		CardType:      CardTypeCompleted,
+		HeaderMessage: headerMessage,
+		Todo:          issue.Message,
+		Description:   issue.Description,
+		PostPermalink: issue.PostPermalink,
+		ActorName:     userName,
+	})
 }
 
 func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
@@ -606,11 +708,17 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	botPostID := removeRequest.PostID
+	if botPostID == "" && issue != nil {
+		botPostID = issue.BotPostID
+	}
 	if isSender {
-		p.updateBotPostResponseStatus(removeRequest.PostID, "declined")
+		p.updateBotPostResponseStatus(botPostID, statusDeclined)
+	} else {
+		p.updateBotPostResponseStatus(botPostID, statusDeleted)
 	}
 
-	p.sendRefreshEvent(userID, []string{listToUpdate})
+	p.sendRefreshEvent(userID, []string{listToUpdate, MyListKey, InListKey, OutListKey})
 
 	p.trackRemoveIssue(userID)
 
@@ -631,32 +739,30 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
 	}
 
-	if foreignID == "" {
+	if foreignID == "" || issue == nil {
 		return
 	}
 
-	foreignLocale := p.getUserLocale(foreignID)
 	list := InListKey
-
-	issueMessage := ""
-	if issue != nil {
-		issueMessage = issue.Message
-	}
-
-	message := translate(foreignLocale, "dm.removed_received_todo", userName, issueMessage)
+	cardType := CardTypeDeleted
+	headerKey := "dm.deleted_todo_card"
 	if isSender {
-		message = translate(foreignLocale, "dm.declined_sent_todo", userName, issueMessage)
 		list = OutListKey
-	}
-
-	if issue != nil && issue.PostPermalink != "" {
-		permalinkLabel := translate(foreignLocale, "common.permalink")
-		message = fmt.Sprintf("%s\n[%s](%s)", message, permalinkLabel, issue.PostPermalink)
+		cardType = CardTypeDeclined
+		headerKey = "dm.declined_todo_card"
 	}
 
 	p.sendRefreshEvent(foreignID, []string{list})
 
-	p.PostBotDM(foreignID, message)
+	headerMessage := p.localizeForUser(foreignID, headerKey, userName)
+	p.PostBotCardDM(foreignID, &CardNotification{
+		CardType:      cardType,
+		HeaderMessage: headerMessage,
+		Todo:          issue.Message,
+		Description:   issue.Description,
+		PostPermalink: issue.PostPermalink,
+		ActorName:     userName,
+	})
 }
 
 func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
@@ -675,7 +781,7 @@ func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	todo, foreignUser, foreignIssueID, err := p.listManager.BumpIssue(userID, bumpRequest.ID)
+	todo, foreignUser, _, err := p.listManager.BumpIssue(userID, bumpRequest.ID)
 	if err != nil {
 		msg := "Unable to bump issue"
 		p.API.LogError(msg, "err", err.Error())
@@ -685,7 +791,7 @@ func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
 
 	p.trackBumpIssue(userID)
 
-	if foreignUser == "" {
+	if foreignUser == "" || todo == nil {
 		return
 	}
 
@@ -693,7 +799,50 @@ func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
 
 	userName := p.listManager.GetUserName(userID)
 	message := p.localizeForUser(foreignUser, "dm.bumped_todo", userName)
-	p.PostBotCustomDM(foreignUser, message, todo.Message, todo.Description, todo.PostPermalink, foreignIssueID)
+	p.PostBotCardDM(foreignUser, &CardNotification{
+		CardType:      CardTypeBumped,
+		HeaderMessage: message,
+		Todo:          todo.Message,
+		Description:   todo.Description,
+		PostPermalink: todo.PostPermalink,
+		ActorName:     userName,
+	})
+}
+
+func (p *Plugin) handleHelp(w http.ResponseWriter, r *http.Request) {
+	userID := r.Header.Get("Mattermost-User-ID")
+
+	helpRequest, err := GetHelpIssuePayloadFromJSON(r.Body)
+	if err != nil {
+		msg := "Unable to get help issue payload from JSON"
+		p.API.LogError(msg, "err", err.Error())
+		p.handleErrorWithCode(w, http.StatusBadRequest, msg, err)
+		return
+	}
+
+	if err = helpRequest.IsValid(); err != nil {
+		p.handleErrorWithCode(w, http.StatusBadRequest, "Unable to validate help request payload.", err)
+		return
+	}
+
+	issue, requesterID, err := p.listManager.GetIssueForHelp(userID, helpRequest.ID)
+	if err != nil || issue == nil || requesterID == "" {
+		msg := "Unable to get issue for help request"
+		p.API.LogError(msg, "err", fmt.Sprintf("%v", err))
+		p.handleErrorWithCode(w, http.StatusBadRequest, msg, errors.New(msg))
+		return
+	}
+
+	userName := p.listManager.GetUserName(userID)
+	headerMessage := p.localizeForUser(requesterID, "dm.help_todo_card", userName)
+	p.PostBotCardDM(requesterID, &CardNotification{
+		CardType:      CardTypeHelp,
+		HeaderMessage: headerMessage,
+		Todo:          issue.Message,
+		Description:   issue.Description,
+		PostPermalink: issue.PostPermalink,
+		ActorName:     userName,
+	})
 }
 
 // API endpoint to retrieve plugin configurations

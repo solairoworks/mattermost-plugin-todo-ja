@@ -113,6 +113,18 @@ func (l *listManager) SendIssue(senderID, receiverID, message, postPermalink, de
 	return receiverIssue.ID, nil
 }
 
+func (l *listManager) SetIssueBotPostID(issueID, botPostID string) error {
+	if issueID == "" || botPostID == "" {
+		return nil
+	}
+	issue, err := l.store.GetIssue(issueID)
+	if err != nil {
+		return err
+	}
+	issue.BotPostID = botPostID
+	return l.store.SaveIssue(issue)
+}
+
 func (l *listManager) GetIssueList(userID, listID string) ([]*ExtendedIssue, error) {
 	irs, err := l.store.GetList(userID, listID)
 	if err != nil {
@@ -159,8 +171,18 @@ func (l *listManager) CompleteIssue(userID, issueID string) (issue *Issue, forei
 		return nil, "", issueList, fmt.Errorf("cannot find element")
 	}
 
-	if err = l.store.RemoveReference(userID, issueID, issueList); err != nil {
-		return nil, "", issueList, err
+	// Remove from both MyListKey and InListKey if present (for accepted received tasks)
+	removedPrimary := false
+	if err = l.store.RemoveReference(userID, issueID, MyListKey); err == nil {
+		removedPrimary = true
+	}
+	if err = l.store.RemoveReference(userID, issueID, InListKey); err == nil {
+		removedPrimary = true
+	}
+	if !removedPrimary {
+		if err = l.store.RemoveReference(userID, issueID, issueList); err != nil {
+			return nil, "", issueList, err
+		}
 	}
 
 	issue, err = l.store.GetAndRemoveIssue(issueID)
@@ -177,31 +199,49 @@ func (l *listManager) CompleteIssue(userID, issueID string) (issue *Issue, forei
 		l.api.LogError("cannot clean foreigner list after complete, Err=", err.Error())
 	}
 
-	issue, err = l.store.GetAndRemoveIssue(ir.ForeignIssueID)
-	if err != nil {
-		l.api.LogError("cannot clean foreigner issue after complete, Err=", err.Error())
+	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
+	if foreignErr != nil {
+		l.api.LogError("cannot clean foreigner issue after complete, Err=", foreignErr.Error())
+	} else if foreignIssue != nil {
+		if issue != nil && issue.BotPostID != "" && foreignIssue.BotPostID == "" {
+			foreignIssue.BotPostID = issue.BotPostID
+		}
+		issue = foreignIssue
 	}
 
 	return issue, ir.ForeignUserID, issueList, nil
 }
 
-func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription string) (foreignUserID, list, oldMessage string, err error) {
+func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription string) (foreignUserID, list, oldMessage, oldDescription, postPermalink string, err error) {
 	issue, err := l.store.GetIssue(issueID)
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", "", "", err
 	}
 
 	list, ir, _ := l.store.GetIssueListAndReference(userID, issueID)
 	if ir == nil {
-		return "", "", "", errors.New("reference not found")
+		return "", "", "", "", "", errors.New("reference not found")
 	}
+
+	oldMessage = issue.Message
+	oldDescription = issue.Description
+	postPermalink = issue.PostPermalink
+
+	isEditedByReceiver := list == InListKey || (list == MyListKey && ir.ForeignUserID != "")
 
 	if ir.ForeignIssueID != "" {
 		foreignIssue, foreignErr := l.store.GetIssue(ir.ForeignIssueID)
 		if foreignErr == nil {
 			oldMessage = foreignIssue.Message
+			oldDescription = foreignIssue.Description
+			if postPermalink == "" {
+				postPermalink = foreignIssue.PostPermalink
+			}
 			foreignIssue.Message = newMessage
 			foreignIssue.Description = newDescription
+			if isEditedByReceiver {
+				foreignIssue.EditedByReceiver = true
+			}
 			foreignErr = l.store.SaveIssue(foreignIssue)
 			if foreignErr != nil {
 				l.api.LogError("cannot edit foreign issue after edit", "error", foreignErr.Error())
@@ -213,36 +253,30 @@ func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription stri
 	issue.Description = newDescription
 	err = l.store.SaveIssue(issue)
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", "", "", err
 	}
 
-	return ir.ForeignUserID, list, oldMessage, nil
+	return ir.ForeignUserID, list, oldMessage, oldDescription, postPermalink, nil
 }
 
-func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, err error) {
+func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, err error) {
 	issue, err = l.store.GetIssue(issueID)
 	if err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
 
 	list, ir, _ := l.store.GetIssueListAndReference(userID, issueID)
 	if ir == nil {
-		return nil, "", errors.New("reference not found")
+		return nil, "", "", errors.New("reference not found")
 	}
 
 	if (list == InListKey) || (ir.ForeignIssueID != "" && list == MyListKey) {
-		return nil, "", errors.New("trying to change the assignment of a todo not owned")
+		return nil, "", "", errors.New("trying to change the assignment of a todo not owned")
 	}
 
 	if ir.ForeignUserID != "" {
-		foreignList, foreignIR, _ := l.store.GetIssueListAndReference(ir.ForeignUserID, ir.ForeignIssueID)
-		if foreignIR == nil {
-			return nil, "", errors.New("reference not found")
-		}
-
-		if err := l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, foreignList); err != nil {
-			return nil, "", err
-		}
+		_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, InListKey)
+		_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, MyListKey)
 
 		_, err := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
 		if err != nil {
@@ -252,36 +286,36 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 
 	if userID == sendTo && list == OutListKey {
 		if err := l.store.RemoveReference(userID, issueID, OutListKey); err != nil {
-			return nil, "", err
+			return nil, "", "", err
 		}
 
 		if err := l.store.AddReference(userID, issueID, MyListKey, "", ""); err != nil {
-			return nil, "", err
+			return nil, "", "", err
 		}
 
-		return issue, ir.ForeignUserID, nil
+		return issue, ir.ForeignUserID, "", nil
 	}
 
 	if userID != sendTo {
 		if err := l.store.RemoveReference(userID, issueID, list); err != nil {
-			return nil, "", err
+			return nil, "", "", err
 		}
 	}
 
 	receiverIssue := newIssue(issue.Message, issue.PostPermalink, issue.Description, issue.PostID)
 	if err := l.store.SaveIssue(receiverIssue); err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
 
 	if err := l.store.AddReference(userID, issueID, OutListKey, sendTo, receiverIssue.ID); err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
 
 	if err := l.store.AddReference(sendTo, receiverIssue.ID, InListKey, userID, issue.ID); err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
 
-	return issue, ir.ForeignUserID, nil
+	return issue, ir.ForeignUserID, receiverIssue.ID, nil
 }
 
 func (l *listManager) AcceptIssue(userID, issueID string) (acceptedIssue *Issue, foreignUserID string, foreignIssueID string, outErr error) {
@@ -298,17 +332,25 @@ func (l *listManager) AcceptIssue(userID, issueID string) (acceptedIssue *Issue,
 		return nil, "", "", fmt.Errorf("element reference not found")
 	}
 
-	err = l.store.AddReference(userID, issueID, MyListKey, ir.ForeignUserID, ir.ForeignIssueID)
-	if err != nil {
-		return nil, "", "", err
+	// Keep the reference in InListKey AND add to MyListKey so it appears in both lists after acceptance
+	if _, _, myErr := l.store.GetIssueReference(userID, issueID, MyListKey); myErr != nil {
+		if addErr := l.store.AddReference(userID, issueID, MyListKey, ir.ForeignUserID, ir.ForeignIssueID); addErr != nil {
+			return nil, "", "", addErr
+		}
 	}
 
-	err = l.store.RemoveReference(userID, issueID, InListKey)
-	if err != nil {
-		if rollbackError := l.store.RemoveReference(userID, issueID, MyListKey); rollbackError != nil {
-			l.api.LogError("cannot rollback accept operation, Err=", rollbackError.Error())
+	issue.Accepted = true
+	if saveErr := l.store.SaveIssue(issue); saveErr != nil {
+		l.api.LogError("cannot mark receiver issue as accepted", "error", saveErr.Error())
+	}
+
+	if ir.ForeignIssueID != "" {
+		if foreignIssue, foreignErr := l.store.GetIssue(ir.ForeignIssueID); foreignErr == nil && foreignIssue != nil {
+			foreignIssue.Accepted = true
+			if saveErr := l.store.SaveIssue(foreignIssue); saveErr != nil {
+				l.api.LogError("cannot mark sender issue as accepted", "error", saveErr.Error())
+			}
 		}
-		return nil, "", "", err
 	}
 
 	return issue, ir.ForeignUserID, ir.ForeignIssueID, nil
@@ -320,8 +362,21 @@ func (l *listManager) RemoveIssue(userID, issueID string) (outIssue *Issue, fore
 		return nil, "", false, issueList, fmt.Errorf("cannot find element")
 	}
 
-	if err := l.store.RemoveReference(userID, issueID, issueList); err != nil {
-		return nil, "", false, issueList, err
+	// Remove from all lists of userID (both MyListKey and InListKey if accepted)
+	removedAny := false
+	if err := l.store.RemoveReference(userID, issueID, MyListKey); err == nil {
+		removedAny = true
+	}
+	if err := l.store.RemoveReference(userID, issueID, InListKey); err == nil {
+		removedAny = true
+	}
+	if err := l.store.RemoveReference(userID, issueID, OutListKey); err == nil {
+		removedAny = true
+	}
+	if !removedAny {
+		if err := l.store.RemoveReference(userID, issueID, issueList); err != nil {
+			return nil, "", false, issueList, err
+		}
 	}
 
 	issue, err := l.store.GetAndRemoveIssue(issueID)
@@ -333,19 +388,22 @@ func (l *listManager) RemoveIssue(userID, issueID string) (outIssue *Issue, fore
 		return issue, "", false, issueList, nil
 	}
 
-	list, _, _ := l.store.GetIssueListAndReference(ir.ForeignUserID, ir.ForeignIssueID)
+	foreignList, _, _ := l.store.GetIssueListAndReference(ir.ForeignUserID, ir.ForeignIssueID)
 
-	err = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, list)
-	if err != nil {
-		l.api.LogError("cannot clean foreigner list after remove, Err=", err.Error())
+	_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, OutListKey)
+	_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, InListKey)
+	_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, MyListKey)
+
+	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
+	if foreignErr != nil {
+		l.api.LogError("cannot clean foreigner issue after remove, Err=", foreignErr.Error())
+	} else if issue == nil {
+		issue = foreignIssue
+	} else if issue.BotPostID == "" && foreignIssue != nil && foreignIssue.BotPostID != "" {
+		issue.BotPostID = foreignIssue.BotPostID
 	}
 
-	issue, err = l.store.GetAndRemoveIssue(ir.ForeignIssueID)
-	if err != nil {
-		l.api.LogError("cannot clean foreigner issue after remove, Err=", err.Error())
-	}
-
-	return issue, ir.ForeignUserID, list == OutListKey, issueList, nil
+	return issue, ir.ForeignUserID, foreignList == OutListKey, issueList, nil
 }
 
 func (l *listManager) PopIssue(userID string) (issue *Issue, foreignID string, err error) {
@@ -357,6 +415,8 @@ func (l *listManager) PopIssue(userID string) (issue *Issue, foreignID string, e
 	if ir == nil {
 		return nil, "", errors.New("unexpected nil for issue reference")
 	}
+
+	_ = l.store.RemoveReference(userID, ir.IssueID, InListKey)
 
 	issue, err = l.store.GetAndRemoveIssue(ir.IssueID)
 	if err != nil {
@@ -371,9 +431,14 @@ func (l *listManager) PopIssue(userID string) (issue *Issue, foreignID string, e
 	if err != nil {
 		l.api.LogError("cannot clean foreigner list after pop, Err=", err.Error())
 	}
-	issue, err = l.store.GetAndRemoveIssue(ir.ForeignIssueID)
-	if err != nil {
-		l.api.LogError("cannot clean foreigner issue after pop, Err=", err.Error())
+	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
+	if foreignErr != nil {
+		l.api.LogError("cannot clean foreigner issue after pop, Err=", foreignErr.Error())
+	} else if foreignIssue != nil {
+		if issue != nil && issue.BotPostID != "" && foreignIssue.BotPostID == "" {
+			foreignIssue.BotPostID = issue.BotPostID
+		}
+		issue = foreignIssue
 	}
 
 	return issue, ir.ForeignUserID, nil
@@ -401,6 +466,23 @@ func (l *listManager) BumpIssue(userID, issueID string) (todo *Issue, receiver s
 	}
 
 	return issue, ir.ForeignUserID, ir.ForeignIssueID, nil
+}
+
+func (l *listManager) GetIssueForHelp(userID, issueID string) (issue *Issue, requesterID string, err error) {
+	issue, err = l.store.GetIssue(issueID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	ir, _, inErr := l.store.GetIssueReference(userID, issueID, InListKey)
+	if inErr != nil || ir == nil {
+		ir, _, _ = l.store.GetIssueReference(userID, issueID, MyListKey)
+	}
+	if ir == nil || ir.ForeignUserID == "" {
+		return nil, "", errors.New("requester not found for issue")
+	}
+
+	return issue, ir.ForeignUserID, nil
 }
 
 func (l *listManager) GetUserName(userID string) string {
