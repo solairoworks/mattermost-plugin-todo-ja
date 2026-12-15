@@ -1,25 +1,13 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import {FormattedMessage} from 'react-intl';
 
-import {
-    makeStyleFromTheme,
-    changeOpacity,
-} from 'mattermost-redux/utils/theme_utils';
+import {makeStyleFromTheme, changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
-import Button from '../../widget/buttons/button';
-import CompassIcon from '../icons/compassIcons';
-import PostPermalink from '../todo_item/post_permalink';
-import {withI18n} from '../../i18n';
-
-const PostUtils = window.PostUtils;
-
-class PostTypeTodo extends React.PureComponent {
+export default class PostTypeTodo extends React.PureComponent {
     static propTypes = {
         post: PropTypes.object.isRequired,
         theme: PropTypes.object.isRequired,
-        siteURL: PropTypes.string.isRequired,
-        inIssues: PropTypes.array.isRequired,
-        t: PropTypes.func.isRequired,
         actions: PropTypes.shape({
             accept: PropTypes.func.isRequired,
             remove: PropTypes.func.isRequired,
@@ -29,132 +17,157 @@ class PostTypeTodo extends React.PureComponent {
     constructor(props) {
         super(props);
 
+        const propsData = (props.post && props.post.props) || {};
         this.state = {
-            submitting: false,
-            respondedAction: null, // 'accepted' | 'declined' | null
+            isSubmitting: false,
+            respondedStatus: propsData.respondedStatus || '',
         };
     }
 
-    handleAccept = async (issueId) => {
-        if (this.state.submitting || this.state.respondedAction) {
+    componentDidUpdate(prevProps) {
+        const prevStatus = (prevProps.post && prevProps.post.props && prevProps.post.props.respondedStatus) || '';
+        const currentStatus = (this.props.post && this.props.post.props && this.props.post.props.respondedStatus) || '';
+
+        if (currentStatus && currentStatus !== prevStatus && currentStatus !== this.state.respondedStatus) {
+            this.setState({respondedStatus: currentStatus});
+        }
+    }
+
+    getRespondedStatus = () => {
+        const propsData = (this.props.post && this.props.post.props) || {};
+        return propsData.respondedStatus || this.state.respondedStatus || '';
+    };
+
+    handleAccept = async () => {
+        const {post, actions} = this.props;
+        const propsData = (post && post.props) || {};
+        const issueID = propsData.issueID;
+
+        if (!issueID || this.state.isSubmitting || this.getRespondedStatus()) {
             return;
         }
-        this.setState({submitting: true});
+
+        this.setState({isSubmitting: true});
         try {
-            await this.props.actions.accept(issueId);
-            this.setState({submitting: false, respondedAction: 'accepted'});
-        } catch (e) {
-            this.setState({submitting: false});
+            await actions.accept(issueID, post.id);
+            this.setState({
+                isSubmitting: false,
+                respondedStatus: 'accepted',
+            });
+        } catch (error) {
+            this.setState({isSubmitting: false});
         }
     };
 
-    handleDecline = async (issueId) => {
-        if (this.state.submitting || this.state.respondedAction) {
+    handleDecline = async () => {
+        const {post, actions} = this.props;
+        const propsData = (post && post.props) || {};
+        const issueID = propsData.issueID;
+
+        if (!issueID || this.state.isSubmitting || this.getRespondedStatus()) {
             return;
         }
-        this.setState({submitting: true});
+
+        this.setState({isSubmitting: true});
         try {
-            await this.props.actions.remove(issueId);
-            this.setState({submitting: false, respondedAction: 'declined'});
-        } catch (e) {
-            this.setState({submitting: false});
+            await actions.remove(issueID, post.id);
+            this.setState({
+                isSubmitting: false,
+                respondedStatus: 'declined',
+            });
+        } catch (error) {
+            this.setState({isSubmitting: false});
         }
     };
 
     render() {
-        const {post, theme, siteURL, inIssues, t} = this.props;
+        const {post, theme} = this.props;
+        const propsData = (post && post.props) || {};
         const style = getStyle(theme);
-        const props = post.props || {};
-        const issueId = props.issueId;
+        const respondedStatus = this.getRespondedStatus();
+        const {isSubmitting} = this.state;
 
-        const matchedInInbox = Array.isArray(inIssues) && inIssues.some((issue) => issue.id === issueId);
-        const isIncomingRequest = Boolean(issueId) && (matchedInInbox || (typeof props.message === 'string' && props.message.includes('から新しいタスク')));
-
-        const responseStatus = this.state.respondedAction || props.respondedStatus || null;
-        const canRespond = isIncomingRequest && !responseStatus;
-
-        const rawMessage = typeof props.message === 'string' ? props.message.replace(/\s*%![a-zA-Z]+\([^)]*\)/g, '') : '';
-        const htmlFormattedMessage = PostUtils.formatText(rawMessage, {
-            siteURL,
-        });
-        const message = PostUtils.messageHtmlToComponent(htmlFormattedMessage);
-
-        const htmlFormattedTodo = PostUtils.formatText(props.todo || '', {
-            siteURL,
-        });
-        const todo = PostUtils.messageHtmlToComponent(htmlFormattedTodo);
-
-        const hasDescription = typeof props.description === 'string' && props.description.trim().length > 0;
-        const htmlFormattedDescription = hasDescription ? PostUtils.formatText(props.description, {
-            siteURL,
-        }) : '';
-        const description = hasDescription ? PostUtils.messageHtmlToComponent(htmlFormattedDescription) : null;
-
-        const rawDescriptionLabel = t('todo.common.description');
-        const descriptionLabel = (!rawDescriptionLabel || rawDescriptionLabel === 'todo.common.description') ?
-            (t('todo.form.description_placeholder') || 'Description') :
-            rawDescriptionLabel;
+        let actionArea = null;
+        if (respondedStatus === 'accepted') {
+            actionArea = (
+                <div style={style.statusAccepted}>
+                    <FormattedMessage
+                        id='todo.post.accepted'
+                        defaultMessage='Added to your list'
+                    />
+                </div>
+            );
+        } else if (respondedStatus === 'declined') {
+            actionArea = (
+                <div style={style.statusDeclined}>
+                    <FormattedMessage
+                        id='todo.post.declined'
+                        defaultMessage='Declined'
+                    />
+                </div>
+            );
+        } else if (propsData.issueID) {
+            actionArea = (
+                <div style={style.buttonRow}>
+                    <button
+                        type='button'
+                        className='btn btn-primary btn-sm'
+                        style={style.acceptButton}
+                        disabled={isSubmitting}
+                        onClick={this.handleAccept}
+                    >
+                        <FormattedMessage
+                            id='todo.post.accept'
+                            defaultMessage='Add to my list'
+                        />
+                    </button>
+                    <button
+                        type='button'
+                        className='btn btn-tertiary btn-sm'
+                        style={style.declineButton}
+                        disabled={isSubmitting}
+                        onClick={this.handleDecline}
+                    >
+                        <FormattedMessage
+                            id='todo.post.decline'
+                            defaultMessage='Decline'
+                        />
+                    </button>
+                </div>
+            );
+        }
 
         return (
-            <div style={style.wrapper}>
-                <div style={style.pretext}>
-                    {t('todo.custom_post.pretext')}
-                </div>
-                <div style={style.attachment}>
-                    <div style={style.content}>
-                        <div style={style.heading}>
-                            {message}
-                        </div>
-                        {props.todo && (
-                            <div style={style.todoTitle}>
-                                {todo}
-                            </div>
-                        )}
-                        {hasDescription && (
-                            <div style={style.descriptionBox}>
-                                <div style={style.descriptionLabel}>
-                                    {descriptionLabel}
-                                </div>
-                                <div style={style.descriptionText}>
-                                    {description}
-                                </div>
-                            </div>
-                        )}
-                        {props.postPermalink && (
-                            <div style={style.permalink}>
-                                <PostPermalink postPermalink={props.postPermalink}/>
-                            </div>
-                        )}
-                        {canRespond && (
-                            <div style={style.buttons}>
-                                <Button
-                                    emphasis='primary'
-                                    size='xsmall'
-                                    icon={<CompassIcon icon='check'/>}
-                                    disabled={this.state.submitting}
-                                    onClick={() => this.handleAccept(issueId)}
-                                >
-                                    {t('todo.button.accept')}
-                                </Button>
-                                <Button
-                                    emphasis='tertiary'
-                                    size='xsmall'
-                                    icon={<CompassIcon icon='close'/>}
-                                    disabled={this.state.submitting}
-                                    onClick={() => this.handleDecline(issueId)}
-                                >
-                                    {t('todo.button.wont_do')}
-                                </Button>
-                            </div>
-                        )}
-                        {responseStatus && (
-                            <div style={style.responseStatus}>
-                                {responseStatus === 'accepted' ?
-                                    '回答済み：自分のリストに追加しました' :
-                                    '回答済み：お断りしました'}
-                            </div>
-                        )}
+            <div style={style.container}>
+                {post.message && (
+                    <div style={style.headerMessage}>
+                        {post.message}
                     </div>
+                )}
+                <div style={style.card}>
+                    <div style={style.todoTitle}>
+                        {propsData.todo}
+                    </div>
+                    {propsData.description && (
+                        <div style={style.description}>
+                            {propsData.description}
+                        </div>
+                    )}
+                    {propsData.postPermalink && (
+                        <div style={style.permalink}>
+                            <a
+                                href={propsData.postPermalink}
+                                target='_blank'
+                                rel='noopener noreferrer'
+                            >
+                                <FormattedMessage
+                                    id='todo.post.permalink'
+                                    defaultMessage='View original message'
+                                />
+                            </a>
+                        </div>
+                    )}
+                    {actionArea}
                 </div>
             </div>
         );
@@ -162,83 +175,58 @@ class PostTypeTodo extends React.PureComponent {
 }
 
 const getStyle = makeStyleFromTheme((theme) => {
-    const accentColor = theme.buttonBg || theme.linkColor || '#2389d7';
-
     return {
-        wrapper: {
-            marginTop: '2px',
-            marginBottom: '2px',
+        container: {
+            marginTop: '4px',
         },
-        pretext: {
-            color: changeOpacity(theme.centerChannelColor, 0.64),
-            fontSize: '12px',
-            lineHeight: '16px',
-            marginBottom: '4px',
+        headerMessage: {
+            marginBottom: '6px',
         },
-        attachment: {
-            borderLeft: `4px solid ${accentColor}`,
-            backgroundColor: changeOpacity(theme.centerChannelColor, 0.03),
-            borderRadius: '0 4px 4px 0',
-            padding: '8px 12px',
-            marginTop: '2px',
-        },
-        content: {
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '6px',
-        },
-        heading: {
-            fontWeight: 700,
-            fontSize: '14px',
-            lineHeight: '20px',
-            color: theme.centerChannelColor,
+        card: {
+            borderLeft: `4px solid ${theme.buttonBg}`,
+            backgroundColor: changeOpacity(theme.centerChannelColor, 0.04),
+            borderRadius: '4px',
+            padding: '10px 12px',
         },
         todoTitle: {
             fontWeight: 600,
-            fontSize: '14px',
-            lineHeight: '20px',
-            whiteSpace: 'pre-wrap',
-            overflowWrap: 'break-word',
-            color: changeOpacity(theme.centerChannelColor, 0.92),
+            color: theme.centerChannelColor,
+            wordBreak: 'break-word',
         },
-        descriptionBox: {
-            marginTop: '2px',
-            padding: '6px 10px',
-            borderRadius: '4px',
-            backgroundColor: changeOpacity(theme.centerChannelColor, 0.04),
-            borderLeft: `2px solid ${changeOpacity(theme.centerChannelColor, 0.24)}`,
-        },
-        descriptionLabel: {
-            fontSize: '11px',
-            fontWeight: 600,
-            lineHeight: '14px',
-            color: changeOpacity(theme.centerChannelColor, 0.64),
-            marginBottom: '2px',
-        },
-        descriptionText: {
+        description: {
+            marginTop: '4px',
             fontSize: '13px',
-            lineHeight: '18px',
+            color: changeOpacity(theme.centerChannelColor, 0.8),
             whiteSpace: 'pre-wrap',
-            overflowWrap: 'break-word',
-            color: changeOpacity(theme.centerChannelColor, 0.86),
+            wordBreak: 'break-word',
         },
         permalink: {
-            marginTop: '2px',
-            fontSize: '13px',
-        },
-        buttons: {
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '8px',
-            marginTop: '6px',
-        },
-        responseStatus: {
             marginTop: '6px',
             fontSize: '12px',
+        },
+        buttonRow: {
+            display: 'flex',
+            gap: '8px',
+            marginTop: '10px',
+        },
+        acceptButton: {
+            marginRight: '8px',
+        },
+        declineButton: {
+            backgroundColor: changeOpacity(theme.centerChannelColor, 0.08),
+            color: theme.centerChannelColor,
+        },
+        statusAccepted: {
+            marginTop: '10px',
+            fontSize: '13px',
             fontWeight: 600,
-            color: changeOpacity(theme.centerChannelColor, 0.72),
+            color: theme.onlineIndicator || '#3db887',
+        },
+        statusDeclined: {
+            marginTop: '10px',
+            fontSize: '13px',
+            fontWeight: 600,
+            color: changeOpacity(theme.centerChannelColor, 0.64),
         },
     };
 });
-
-export default withI18n(PostTypeTodo);

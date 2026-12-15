@@ -51,5 +51,10 @@
     "todo.button.accept": "自分のリストに追加",
     "todo.button.bump": "催促する",
     "todo.button.wont_do": "お断りする",
-    "todo.custom_post.pretext": "自動メッセージ"
+    "todo.custom_post.pretext": "自動メッセージ",
+    "todo.post.accept": "自分のリストに追加",
+    "todo.post.decline": "お断りする",
+    "todo.post.accepted": "自分のリストに追加済み",
+    "todo.post.declined": "お断り済み",
+    "todo.post.permalink": "元のメッセージを表示"
 }

@@ -51,5 +51,10 @@
     "todo.button.accept": "Add to my list",
     "todo.button.bump": "Bump",
     "todo.button.wont_do": "Won't do",
-    "todo.custom_post.pretext": "Automated message"
+    "todo.custom_post.pretext": "Automated message",
+    "todo.post.accept": "Add to my list",
+    "todo.post.decline": "Decline",
+    "todo.post.accepted": "Added to your list",
+    "todo.post.declined": "Declined",
+    "todo.post.permalink": "View original message"
 }
