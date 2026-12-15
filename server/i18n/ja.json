@@ -68,13 +68,21 @@
     "dm.modified_todo": "@%s さん がタスクの内容を変更しました:\n変更前:\n%s\n変更後:\n%s",
     "dm.removed_from_todo": "@%s さん があなたを次のタスクの担当から外しました:\n%s",
     "dm.accepted_todo": "@%s さん があなたが依頼したタスクを承認しました",
+    "dm.declined_todo_card": "@%s さん があなたが依頼したタスクをお断りしました",
     "dm.completed_todo": "@%s さん があなたが依頼したタスクを完了しました: %s",
+    "dm.completed_todo_card": "@%s さん があなたが依頼したタスクを完了しました",
     "dm.removed_received_todo": "@%s さん があなたに依頼したタスクを削除しました: %s",
+    "dm.deleted_todo_card": "@%s さん があなたに依頼したタスクを削除しました",
     "dm.declined_sent_todo": "@%s さん があなたが依頼したタスクを拒否しました: %s",
+    "dm.edited_todo_card": "@%s さん がタスクの内容を変更しました",
+    "dm.removed_from_todo_card": "@%s さん があなたをこのタスクの担当から外しました",
+    "dm.help_todo_card": "@%s さん がこのタスクについてヘルプを求めています",
     "dm.bumped_todo": "@%s さん があなたに依頼中のタスクについて、催促しました。",
     "thread.attached_todo": "@%s さん がこのスレッドにタスクを紐づけました",
     "thread.sent_todo": "@%s さん がこのスレッドに紐づいたタスクを @%s さん に送信しました",
     "thread.popped_todo": "@%s さん がこのスレッドに紐づいたタスクを先頭から削除しました",
     "thread.completed_todo": "@%s さん がこのスレッドに紐づいたタスクを完了させました",
-    "thread.removed_todo": "@%s さん がこのスレッドに紐づいたタスクを削除しました"
+    "thread.removed_todo": "@%s さん がこのスレッドに紐づいたタスクを削除しました",
+    "thread.accepted_todo": "@%s さん がこのスレッドに紐づいたタスクを承認しました",
+    "thread.declined_todo": "@%s さん がこのスレッドに紐づいたタスクをお断りしました"
 }

@@ -8,12 +8,15 @@ import (
 
 // Issue represents a Todo issue
 type Issue struct {
-	ID            string `json:"id"`
-	Message       string `json:"message"`
-	PostPermalink string `json:"postPermalink"`
-	Description   string `json:"description,omitempty"`
-	CreateAt      int64  `json:"create_at"`
-	PostID        string `json:"post_id"`
+	ID               string `json:"id"`
+	Message          string `json:"message"`
+	PostPermalink    string `json:"postPermalink"`
+	Description      string `json:"description,omitempty"`
+	CreateAt         int64  `json:"create_at"`
+	PostID           string `json:"post_id"`
+	BotPostID        string `json:"bot_post_id,omitempty"`
+	Accepted         bool   `json:"accepted,omitempty"`
+	EditedByReceiver bool   `json:"edited_by_receiver,omitempty"`
 }
 
 // ExtendedIssue extends the information on Issue to be used on the front-end

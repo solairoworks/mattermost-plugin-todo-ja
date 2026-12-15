@@ -65,7 +65,9 @@ class SidebarRight extends React.PureComponent {
             remove: PropTypes.func.isRequired,
             complete: PropTypes.func.isRequired,
             accept: PropTypes.func.isRequired,
+            decline: PropTypes.func,
             bump: PropTypes.func.isRequired,
+            requestHelp: PropTypes.func,
             fetchAllIssueLists: PropTypes.func.isRequired,
             openAddCard: PropTypes.func.isRequired,
             closeAddCard: PropTypes.func.isRequired,
@@ -169,7 +171,7 @@ class SidebarRight extends React.PureComponent {
         default:
             todos = this.props.myIssues;
             addButton = t('todo.rhs.add_todo');
-            inboxList = this.props.inIssues;
+            inboxList = (this.props.inIssues || []).filter((issue) => !issue.accepted);
             break;
         }
 
@@ -204,7 +206,9 @@ class SidebarRight extends React.PureComponent {
                             remove={this.props.actions.remove}
                             complete={this.props.actions.complete}
                             accept={this.props.actions.accept}
+                            decline={this.props.actions.decline}
                             bump={this.props.actions.bump}
+                            requestHelp={this.props.actions.requestHelp}
                             siteURL={this.props.siteURL}
                         /> : ''}
                 </div>
@@ -323,7 +327,9 @@ class SidebarRight extends React.PureComponent {
                                 remove={this.props.actions.remove}
                                 complete={this.props.actions.complete}
                                 accept={this.props.actions.accept}
+                                decline={this.props.actions.decline}
                                 bump={this.props.actions.bump}
+                                requestHelp={this.props.actions.requestHelp}
                                 siteURL={this.props.siteURL}
                             /> : ''}
                     </div>

@@ -169,7 +169,11 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
 
 	postPermalink := ""
-	p.PostBotCustomDM(receiver.Id, receiverMessage, message, "", postPermalink, receiverIssueID)
+	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, message, "", postPermalink, receiverIssueID)
+	if botPost != nil {
+		_ = p.listManager.SetIssueBotPostID(receiverIssueID, botPost.Id)
+	}
+
 	p.postCommandResponse(extra, responseMessage)
 	return false, nil
 }
@@ -269,21 +273,34 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 		return false, err
 	}
 
-	userName := p.listManager.GetUserName(extra.UserId)
-
-	if foreignID != "" {
-		p.sendRefreshEvent(foreignID, []string{OutListKey})
-
-		message := p.localizeForUser(foreignID, "dm.popped_sent_todo", userName, issue.Message)
-		p.PostBotDM(foreignID, message)
+	if issue != nil && issue.BotPostID != "" {
+		p.updateBotPostResponseStatus(issue.BotPostID, statusCompleted)
 	}
 
-	p.sendRefreshEvent(extra.UserId, []string{MyListKey})
+	userName := p.listManager.GetUserName(extra.UserId)
+
+	if foreignID != "" && issue != nil {
+		p.sendRefreshEvent(foreignID, []string{OutListKey})
+
+		headerMessage := p.localizeForUser(foreignID, "dm.completed_todo_card", userName)
+		p.PostBotCardDM(foreignID, &CardNotification{
+			CardType:      CardTypeCompleted,
+			HeaderMessage: headerMessage,
+			Todo:          issue.Message,
+			Description:   issue.Description,
+			PostPermalink: issue.PostPermalink,
+			ActorName:     userName,
+		})
+	}
+
+	p.sendRefreshEvent(extra.UserId, []string{MyListKey, InListKey})
 
 	responseMessage := translate(executorLocale, "command.pop.success")
 
-	replyMessage := translate(executorLocale, "thread.popped_todo", userName)
-	p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+	if issue != nil {
+		replyMessage := translate(executorLocale, "thread.popped_todo", userName)
+		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+	}
 
 	issues, err := p.listManager.GetIssueList(extra.UserId, MyListKey)
 	if err != nil {

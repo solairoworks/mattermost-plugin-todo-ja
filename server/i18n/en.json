@@ -68,13 +68,21 @@
     "dm.modified_todo": "@%s modified a Todo from:\n%s\nTo:\n%s",
     "dm.removed_from_todo": "@%s removed you from Todo:\n%s",
     "dm.accepted_todo": "@%s accepted the Todo you requested",
+    "dm.declined_todo_card": "@%s declined the Todo you requested",
     "dm.completed_todo": "@%s completed a Todo you sent: %s",
+    "dm.completed_todo_card": "@%s completed the Todo you requested",
     "dm.removed_received_todo": "@%s removed a Todo you received: %s",
+    "dm.deleted_todo_card": "@%s deleted the Todo you received",
     "dm.declined_sent_todo": "@%s declined a Todo you sent: %s",
+    "dm.edited_todo_card": "@%s edited a Todo",
+    "dm.removed_from_todo_card": "@%s removed you from this Todo",
+    "dm.help_todo_card": "@%s requested help with this Todo",
     "dm.bumped_todo": "@%s bumped a Todo you received.",
     "thread.attached_todo": "@%s attached a todo to this thread",
     "thread.sent_todo": "@%s sent @%s a todo attached to this thread",
     "thread.popped_todo": "@%s popped a todo attached to this thread",
     "thread.completed_todo": "@%s completed a todo attached to this thread",
-    "thread.removed_todo": "@%s removed a todo attached to this thread"
+    "thread.removed_todo": "@%s removed a todo attached to this thread",
+    "thread.accepted_todo": "@%s accepted a todo attached to this thread",
+    "thread.declined_todo": "@%s declined a todo attached to this thread"
 }
