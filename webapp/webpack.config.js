@@ -100,5 +100,8 @@ module.exports = {
     },
     devtool,
     mode,
+    performance: {
+        hints: false,
+    },
     plugins,
 };
