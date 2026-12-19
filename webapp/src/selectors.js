@@ -29,6 +29,7 @@ export const getMyIssues = (state) => getAllIssues(state).my;
 export const getInIssues = (state) => getAllIssues(state).in;
 export const getOutIssues = (state) => getAllIssues(state).out;
 export const getAllIssues = (state) => getPluginState(state).allIssues;
+export const getHistory = (state) => getPluginState(state).history || {retention_days: 0, entries: []};
 export const getCurrentTeamRoute = (state) => {
     const basePath = getSiteURL(state);
     const teamName = state.entities.teams.teams[state.entities.teams.currentTeamId].name;

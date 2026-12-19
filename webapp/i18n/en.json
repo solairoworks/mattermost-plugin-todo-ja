@@ -78,5 +78,19 @@
     "todo.post.bumped": "Reminder",
     "todo.post.before": "Before",
     "todo.post.after": "After",
-    "todo.post.permalink": "View original message"
+    "todo.post.permalink": "View original message",
+    "todo.rhs.view.active": "Active",
+    "todo.rhs.view.history": "History",
+    "todo.rhs.view.deleted": "Deleted",
+    "todo.history.retention": "Showing Todos from the last {days} days.",
+    "todo.history.disabled": "History is disabled. A system admin can set the retention period in the plugin settings.",
+    "todo.history.empty.history": "No completed Todos in this period.",
+    "todo.history.empty.deleted": "No deleted Todos in this period.",
+    "todo.history.status.completed": "Completed",
+    "todo.history.status.deleted": "Deleted",
+    "todo.history.status.declined": "Declined",
+    "todo.history.by": "by {user}",
+    "todo.history.sent_to": "Sent to {user}",
+    "todo.history.received_from": "Received from {user}",
+    "todo.history.created_at": "Created: {date} {time}"
 }

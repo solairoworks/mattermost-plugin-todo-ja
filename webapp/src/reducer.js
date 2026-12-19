@@ -12,6 +12,7 @@ import {
     SET_EDITING_TODO,
     REMOVE_EDITING_TODO,
     GET_ALL_ISSUES,
+    GET_HISTORY,
     RECEIVED_SHOW_RHS_ACTION,
     UPDATE_RHS_STATE,
     SET_RHS_VISIBLE,
@@ -93,6 +94,21 @@ const allIssues = (state = {my: [], in: [], out: []}, action) => {
     }
 };
 
+const history = (state = {retention_days: 0, entries: []}, action) => {
+    switch (action.type) {
+    case GET_HISTORY:
+        if (!action.data) {
+            return state;
+        }
+        return {
+            retention_days: action.data.retention_days || 0,
+            entries: action.data.entries || [],
+        };
+    default:
+        return state;
+    }
+};
+
 function rhsPluginAction(state = null, action) {
     switch (action.type) {
     case RECEIVED_SHOW_RHS_ACTION:
@@ -137,6 +153,7 @@ export default combineReducers({
     editingTodo,
     postID,
     allIssues,
+    history,
     rhsState,
     rhsPluginAction,
     isRhsVisible,

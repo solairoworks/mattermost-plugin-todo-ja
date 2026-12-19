@@ -46,6 +46,14 @@
                         "value": "ja"
                     }
                 ]
+            },
+            {
+                "key": "history_retention_days",
+                "display_name": "History retention period (days) / 履歴保持期間（日）:",
+                "type": "number",
+                "help_text": "Completed and deleted Todos are kept as history for this number of days and can be viewed from the Todo list. Set 0 to disable the history. (Max 3650) / 完了・削除したTodoを指定した日数だけ履歴として保持し、Todo一覧から確認できます。0 を指定すると履歴を保持しません。（最大 3650）",
+                "placeholder": "30",
+                "default": 30
             }
         ]
     }

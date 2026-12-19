@@ -14,6 +14,7 @@ export const SET_EDITING_TODO = pluginId + '_set_editing_todo';
 export const REMOVE_EDITING_TODO = pluginId + '_remove_editing_todo';
 export const REMOVE_ASSIGNEE = pluginId + '_remove_assignee';
 export const GET_ALL_ISSUES = pluginId + '_get_all_issues';
+export const GET_HISTORY = pluginId + '_get_history';
 export const RECEIVED_SHOW_RHS_ACTION = pluginId + '_show_rhs';
 export const UPDATE_RHS_STATE = pluginId + '_update_rhs_state';
 export const SET_RHS_VISIBLE = pluginId + '_set_rhs_visible';
