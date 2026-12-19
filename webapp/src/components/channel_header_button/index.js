@@ -2,11 +2,8 @@
 // See LICENSE.txt for license information.
 
 import {connect} from 'react-redux';
-import {bindActionCreators} from 'redux';
 
 import {isRhsVisible} from 'selectors';
-
-import {showRHSPlugin} from 'actions';
 
 import ChannelHeaderButton from './channel_header_button';
 
@@ -16,12 +13,4 @@ function mapStateToProps(state) {
     };
 }
 
-function mapDispatchToProp(dispatch) {
-    return {
-        actions: bindActionCreators({
-            showRHSPlugin,
-        }, dispatch),
-    };
-}
-
-export default connect(mapStateToProps, mapDispatchToProp)(ChannelHeaderButton);
+export default connect(mapStateToProps)(ChannelHeaderButton);

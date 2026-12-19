@@ -88,14 +88,26 @@ function TodoHistory({entries, retentionDays, list, view, theme, siteURL}) {
     const style = getStyle(theme);
 
     if (!retentionDays) {
-        return <div style={style.notice}>{t('todo.history.disabled')}</div>;
+        return (
+            <div
+                className='todo-history-notice'
+                style={style.notice}
+            >
+                {t('todo.history.disabled')}
+            </div>
+        );
     }
 
     const filtered = filterHistoryEntries(entries, list, view);
 
     return (
         <div>
-            <div style={style.notice}>{t('todo.history.retention', {days: retentionDays})}</div>
+            <div
+                className='todo-history-notice'
+                style={style.notice}
+            >
+                {t('todo.history.retention', {days: retentionDays})}
+            </div>
             {filtered.length === 0 ? (
                 <div style={style.empty}>
                     {t(view === HistoryViewName ? 'todo.history.empty.history' : 'todo.history.empty.deleted')}
@@ -163,7 +175,6 @@ const getStyle = makeStyleFromTheme((theme) => {
             color: theme.errorTextColor || '#d24b4e',
         },
         notice: {
-            padding: '4px 20px 8px',
             fontSize: '12px',
             color: changeOpacity(theme.centerChannelColor, 0.64),
         },

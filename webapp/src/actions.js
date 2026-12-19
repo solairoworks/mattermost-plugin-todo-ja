@@ -3,6 +3,7 @@ import * as TeamSelector from 'mattermost-redux/selectors/entities/teams';
 import * as UserActions from 'mattermost-redux/actions/users';
 
 import {
+    CLOSE_ROOT_MODAL,
     OPEN_ASSIGNEE_MODAL,
     CLOSE_ASSIGNEE_MODAL,
     OPEN_TODO_TOAST,
@@ -86,6 +87,12 @@ export const closeAssigneeModal = () => (dispatch) => {
         type: CLOSE_ASSIGNEE_MODAL,
     });
 };
+
+export function closeRootModal() {
+    return {
+        type: CLOSE_ROOT_MODAL,
+    };
+}
 
 /**
  * Stores`showRHSPlugin` action returned by
