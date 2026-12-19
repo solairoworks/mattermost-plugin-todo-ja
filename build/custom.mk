@@ -1,9 +1,9 @@
 # Include custom targets and environment variables here
 
-# If there's no MM_RUDDER_PLUGINS_PROD, add DEV data
-RUDDER_WRITE_KEY = 1d5bMvdrfWClLxgK1FvV3s4U1tg
-ifdef MM_RUDDER_PLUGINS_PROD
-	RUDDER_WRITE_KEY = $(MM_RUDDER_PLUGINS_PROD)
-endif
+# Telemetry (RudderStack) is disabled unless both values are given at build time, e.g.
+#   make dist RUDDER_WRITE_KEY=<your key> RUDDER_DATA_PLANE_URL=https://<your data plane>
+# The upstream project's key is intentionally not used, so no usage data is sent to Mattermost, Inc.
+RUDDER_WRITE_KEY ?=
+RUDDER_DATA_PLANE_URL ?=
 
-GO_BUILD_FLAGS += -ldflags '-X "github.com/mattermost/mattermost/server/public/pluginapi/experimental/telemetry.rudderWriteKey=$(RUDDER_WRITE_KEY)"'
+GO_BUILD_FLAGS += -ldflags '-X "main.rudderWriteKey=$(RUDDER_WRITE_KEY)" -X "main.rudderDataPlaneURL=$(RUDDER_DATA_PLANE_URL)"'

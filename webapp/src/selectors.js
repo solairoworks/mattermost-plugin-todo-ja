@@ -14,6 +14,7 @@ export const getAssignee = (state) => getPluginState(state).currentAssignee;
 export const getEditingTodo = (state) => getPluginState(state).editingTodo;
 export const getTodoToast = (state) => getPluginState(state).todoToast;
 export const getShowRHSAction = (state) => getPluginState(state).rhsPluginAction;
+export const getRhsState = (state) => getPluginState(state).rhsState;
 export const getMessage = (state) => {
     const postID = getPluginState(state).postID;
     if (!postID) {
