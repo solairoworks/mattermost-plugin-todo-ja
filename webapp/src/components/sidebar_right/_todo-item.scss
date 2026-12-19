@@ -1,8 +1,10 @@
+// Left padding keeps item content away from the RHS resize handle.
+$todo-item-padding-left: 36px;
+
 .todo-item {
     transition: all 0.15s ease;
     cursor: pointer;
-    // Extra left padding keeps the checkbox away from the RHS resize handle.
-    padding: 8px 16px 8px 28px;
+    padding: 8px 16px 8px $todo-item-padding-left;
 
     &.todo-item--hidden {
         height: 0;
@@ -156,4 +158,8 @@
     blockquote {
         padding-bottom: 4px;
     }
+}
+
+.todo-history-notice {
+    padding: 4px 16px 8px $todo-item-padding-left;
 }
