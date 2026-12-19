@@ -5,6 +5,8 @@ import {makeStyleFromTheme, changeOpacity} from 'mattermost-redux/utils/theme_ut
 
 import {t} from '../../i18n';
 
+import MentionText from './mention_text';
+
 export default class PostTypeTodo extends React.PureComponent {
     static propTypes = {
         post: PropTypes.object.isRequired,
@@ -355,7 +357,7 @@ export default class PostTypeTodo extends React.PureComponent {
                     <div style={style.headerRow}>
                         {this.renderCardIcon(effectiveType, visualMeta.accentColor)}
                         <span style={style.headerMessage}>
-                            {headerText}
+                            <MentionText text={headerText}/>
                         </span>
                         {visualMeta.badgeText && cardType !== 'request' && (
                             <span
