@@ -4,7 +4,7 @@
 import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
-import {getSiteURL, getTodoToast, getMyIssues, getInIssues, getOutIssues, getHistory} from '../../selectors';
+import {getSiteURL, getTodoToast, getMyIssues, getInIssues, getOutIssues, getHistory, getRhsState} from '../../selectors';
 import {remove, fetchAllIssueLists, fetchHistory, openAssigneeModal, openAddCard, closeAddCard, complete, bump, accept, decline, requestHelp, telemetry, setRhsVisible} from '../../actions';
 
 import SidebarRight from './sidebar_right.jsx';
@@ -17,7 +17,7 @@ function mapStateToProps(state) {
         history: getHistory(state),
         todoToast: getTodoToast(state),
         siteURL: getSiteURL(state),
-        rhsState: state['plugins-com.mattermost.plugin-todo'].rhsState,
+        rhsState: getRhsState(state),
     };
 }
 

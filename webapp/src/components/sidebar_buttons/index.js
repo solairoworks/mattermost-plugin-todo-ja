@@ -5,7 +5,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
 import {fetchAllIssueLists, updateRhsState, telemetry, openAddCard} from '../../actions';
-import {getMyIssues, getInIssues, getOutIssues, getShowRHSAction, isRhsVisible} from '../../selectors';
+import {getMyIssues, getInIssues, getOutIssues, getShowRHSAction, isRhsVisible, getRhsState} from '../../selectors';
 
 import SidebarButtons from './sidebar_buttons.jsx';
 
@@ -15,7 +15,7 @@ function mapStateToProps(state) {
         inIssues: getInIssues(state),
         outIssues: getOutIssues(state),
         isRhsVisible: isRhsVisible(state),
-        rhsState: state['plugins-com.mattermost.plugin-todo']?.rhsState,
+        rhsState: getRhsState(state),
         showRHSAction: getShowRHSAction(state),
     };
 }
