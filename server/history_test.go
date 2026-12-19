@@ -93,7 +93,7 @@ func getHistory(t *testing.T, lm ListManager, userID string) []*HistoryEntry {
 }
 
 func TestPruneHistory(t *testing.T) {
-	now := int64(100 * millisPerDay)
+	now := 100 * millisPerDay
 	entries := []*HistoryEntry{
 		{ID: "old", ClosedAt: now - 31*millisPerDay},
 		{ID: "edge", ClosedAt: now - 30*millisPerDay},
