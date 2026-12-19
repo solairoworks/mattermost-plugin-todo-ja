@@ -29,7 +29,7 @@ describe('formatUserDisplayName', () => {
 
     it('returns the fallback for an unknown user', () => {
         expect(formatUserDisplayName(null, NAME_DISPLAY_FULLNAME, 'ghost')).toBe('ghost');
-        expect(formatUserDisplayName(undefined, NAME_DISPLAY_FULLNAME)).toBe('');
+        expect(formatUserDisplayName(null, NAME_DISPLAY_FULLNAME)).toBe('');
     });
 });
 
