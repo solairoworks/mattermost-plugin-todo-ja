@@ -44,16 +44,111 @@ type ListStore interface {
 }
 
 type listManager struct {
-	store ListStore
-	api   plugin.API
+	store         ListStore
+	history       HistoryStore
+	api           plugin.API
+	retentionDays func() int
 }
 
-// NewListManager creates a new listManager
-func NewListManager(api plugin.API) ListManager {
-	return &listManager{
-		store: NewListStore(api),
-		api:   api,
+// NewListManager creates a new listManager. retentionDays returns the current history retention
+// period in days; a nil function means the default retention period.
+func NewListManager(api plugin.API, retentionDays func() int) ListManager {
+	if retentionDays == nil {
+		retentionDays = func() int { return DefaultHistoryRetentionDays }
 	}
+	return &listManager{
+		store:         NewListStore(api),
+		history:       NewHistoryStore(api),
+		api:           api,
+		retentionDays: retentionDays,
+	}
+}
+
+// historyListFor returns the history list category of an issue for its owner
+func historyListFor(issueList string, ir *IssueRef) string {
+	if ir == nil || ir.ForeignUserID == "" {
+		return HistoryListMy
+	}
+	if issueList == OutListKey {
+		return HistoryListOut
+	}
+	return HistoryListIn
+}
+
+// oppositeHistoryList returns the history list category of the other party of a sent / received todo
+func oppositeHistoryList(list string) string {
+	switch list {
+	case HistoryListOut:
+		return HistoryListIn
+	case HistoryListIn:
+		return HistoryListOut
+	default:
+		return HistoryListMy
+	}
+}
+
+// recordHistory stores a snapshot of issue in the history of userID. Errors are only logged so that
+// history problems never block the todo operation itself.
+func (l *listManager) recordHistory(userID string, issue *Issue, list, status, otherUserID, actorID string) {
+	if userID == "" || issue == nil {
+		return
+	}
+	days := l.retentionDays()
+	if days <= 0 {
+		return
+	}
+
+	otherName := ""
+	if otherUserID != "" {
+		otherName = l.GetUserName(otherUserID)
+	}
+	actorName := ""
+	if actorID != "" {
+		actorName = l.GetUserName(actorID)
+	}
+
+	entry := newHistoryEntry(issue, list, status, otherName, actorName)
+	if err := l.history.AddEntry(userID, entry, days); err != nil {
+		l.api.LogError("cannot record todo history", "user_id", userID, "err", err.Error())
+	}
+}
+
+// recordHistoryForBoth records the closing of a todo for the user and, if any, the other party
+func (l *listManager) recordHistoryForBoth(userID string, ownIssue *Issue, ownList string, ir *IssueRef, foreignIssue *Issue, status string) {
+	if ownIssue == nil {
+		ownIssue = foreignIssue
+	}
+	foreignUserID := ""
+	if ir != nil {
+		foreignUserID = ir.ForeignUserID
+	}
+	l.recordHistory(userID, ownIssue, ownList, status, foreignUserID, userID)
+
+	if foreignUserID == "" {
+		return
+	}
+	if foreignIssue == nil {
+		foreignIssue = ownIssue
+	}
+	l.recordHistory(foreignUserID, foreignIssue, oppositeHistoryList(ownList), status, userID, userID)
+}
+
+func (l *listManager) GetHistory(userID string) (*HistoryResponse, error) {
+	days := l.retentionDays()
+	resp := &HistoryResponse{
+		RetentionDays: days,
+		Entries:       []*HistoryEntry{},
+	}
+	if days <= 0 {
+		return resp, nil
+	}
+
+	entries, err := l.history.GetEntries(userID, days)
+	if err != nil {
+		return nil, err
+	}
+	resp.Entries = entries
+	return resp, nil
 }
 
 func (l *listManager) AddIssue(userID, message, postPermalink, description, postID string) (*Issue, error) {
@@ -190,7 +285,9 @@ func (l *listManager) CompleteIssue(userID, issueID string) (issue *Issue, forei
 		l.api.LogError("cannot remove issue, Err=", err.Error())
 	}
 
+	ownList := historyListFor(issueList, ir)
 	if ir.ForeignUserID == "" {
+		l.recordHistoryForBoth(userID, issue, ownList, ir, nil, HistoryStatusCompleted)
 		return issue, "", issueList, nil
 	}
 
@@ -200,6 +297,7 @@ func (l *listManager) CompleteIssue(userID, issueID string) (issue *Issue, forei
 	}
 
 	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
+	l.recordHistoryForBoth(userID, issue, ownList, ir, foreignIssue, HistoryStatusCompleted)
 	if foreignErr != nil {
 		l.api.LogError("cannot clean foreigner issue after complete, Err=", foreignErr.Error())
 	} else if foreignIssue != nil {
@@ -278,9 +376,12 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 		_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, InListKey)
 		_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, MyListKey)
 
-		_, err := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
+		removedIssue, err := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
 		if err != nil {
 			l.api.LogError("cannot remove issue", "err", err.Error())
+		} else {
+			// The previous assignee loses the todo: keep it in their deleted history
+			l.recordHistory(ir.ForeignUserID, removedIssue, HistoryListIn, HistoryStatusDeleted, userID, userID)
 		}
 	}
 
@@ -384,7 +485,9 @@ func (l *listManager) RemoveIssue(userID, issueID string) (outIssue *Issue, fore
 		l.api.LogError("cannot remove issue, Err=", err.Error())
 	}
 
+	ownList := historyListFor(issueList, ir)
 	if ir.ForeignUserID == "" {
+		l.recordHistoryForBoth(userID, issue, ownList, ir, nil, HistoryStatusDeleted)
 		return issue, "", false, issueList, nil
 	}
 
@@ -395,6 +498,14 @@ func (l *listManager) RemoveIssue(userID, issueID string) (outIssue *Issue, fore
 	_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, MyListKey)
 
 	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
+
+	// A receiver removing a todo sent to them is treated as declining it
+	status := HistoryStatusDeleted
+	if ownList == HistoryListIn {
+		status = HistoryStatusDeclined
+	}
+	l.recordHistoryForBoth(userID, issue, ownList, ir, foreignIssue, status)
+
 	switch {
 	case foreignErr != nil:
 		l.api.LogError("cannot clean foreigner issue after remove, Err=", foreignErr.Error())
@@ -424,7 +535,9 @@ func (l *listManager) PopIssue(userID string) (issue *Issue, foreignID string, e
 		l.api.LogError("cannot remove issue after pop, Err=", err.Error())
 	}
 
+	ownList := historyListFor(MyListKey, ir)
 	if ir.ForeignUserID == "" {
+		l.recordHistoryForBoth(userID, issue, ownList, ir, nil, HistoryStatusCompleted)
 		return issue, "", nil
 	}
 
@@ -433,6 +546,7 @@ func (l *listManager) PopIssue(userID string) (issue *Issue, foreignID string, e
 		l.api.LogError("cannot clean foreigner list after pop, Err=", err.Error())
 	}
 	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
+	l.recordHistoryForBoth(userID, issue, ownList, ir, foreignIssue, HistoryStatusCompleted)
 	if foreignErr != nil {
 		l.api.LogError("cannot clean foreigner issue after pop, Err=", foreignErr.Error())
 	} else if foreignIssue != nil {

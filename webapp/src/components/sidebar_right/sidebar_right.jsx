@@ -16,6 +16,7 @@ import MenuItem from '../../widget/menuItem';
 import MenuWrapper from '../../widget/menuWrapper';
 
 import ToDoIssues from '../todo_issues';
+import TodoHistory, {HistoryViewName, DeletedViewName} from '../todo_history';
 import {isKeyPressed} from '../../utils.js';
 import Constants from '../../constants';
 import {withI18n} from '../../i18n';
@@ -50,11 +51,17 @@ const MyListName = 'my';
 const OutListName = 'out';
 const InListName = 'in';
 
+const ActiveViewName = 'active';
+
 class SidebarRight extends React.PureComponent {
     static propTypes = {
         myIssues: PropTypes.array.isRequired,
         inIssues: PropTypes.array.isRequired,
         outIssues: PropTypes.array.isRequired,
+        history: PropTypes.shape({
+            retention_days: PropTypes.number,
+            entries: PropTypes.array,
+        }),
         todoToast: PropTypes.object,
         closeTodoToast: PropTypes.func,
         theme: PropTypes.object.isRequired,
@@ -69,6 +76,7 @@ class SidebarRight extends React.PureComponent {
             bump: PropTypes.func.isRequired,
             requestHelp: PropTypes.func,
             fetchAllIssueLists: PropTypes.func.isRequired,
+            fetchHistory: PropTypes.func,
             openAddCard: PropTypes.func.isRequired,
             closeAddCard: PropTypes.func.isRequired,
             openAssigneeModal: PropTypes.func.isRequired,
@@ -83,6 +91,7 @@ class SidebarRight extends React.PureComponent {
 
         this.state = {
             list: props.rhsState || MyListName,
+            view: ActiveViewName,
             showInbox: true,
             showMy: true,
             addTodo: false,
@@ -93,9 +102,39 @@ class SidebarRight extends React.PureComponent {
         const nextList = listName || MyListName;
         this.setState({
             list: nextList,
+            view: ActiveViewName,
             showInbox: true,
             showMy: true,
         });
+    }
+
+    openView(view) {
+        this.setState({view});
+        if (view !== ActiveViewName && this.props.actions.fetchHistory) {
+            this.props.actions.fetchHistory();
+        }
+    }
+
+    renderViewTabs() {
+        const {t} = this.props;
+        const views = [
+            {name: ActiveViewName, label: t('todo.rhs.view.active')},
+            {name: HistoryViewName, label: t('todo.rhs.view.history')},
+            {name: DeletedViewName, label: t('todo.rhs.view.deleted')},
+        ];
+        return (
+            <div className='todolist-tabs todolist-tabs--views'>
+                {views.map((v) => (
+                    <div
+                        key={v.name}
+                        className={`todolist-tab ${this.state.view === v.name ? 'selected' : ''}`}
+                        onClick={() => this.openView(v.name)}
+                    >
+                        {v.label}
+                    </div>
+                ))}
+            </div>
+        );
     }
 
     toggleInbox() {
@@ -111,6 +150,9 @@ class SidebarRight extends React.PureComponent {
     componentDidMount() {
         document.addEventListener('keydown', this.handleKeypress);
         this.props.actions.fetchAllIssueLists();
+        if (this.props.actions.fetchHistory) {
+            this.props.actions.fetchHistory();
+        }
         this.props.actions.setVisible(true);
     }
 
@@ -122,6 +164,7 @@ class SidebarRight extends React.PureComponent {
     handleKeypress = (e) => {
         if (e.altKey && isKeyPressed(e, Constants.KeyCodes.A)) {
             e.preventDefault();
+            this.setState({view: ActiveViewName});
             this.props.actions.openAddCard('');
         }
     };
@@ -279,7 +322,7 @@ class SidebarRight extends React.PureComponent {
                                 />
                             </Menu>
                         </MenuWrapper>
-                        {this.state.list === MyListName && (
+                        {this.state.list === MyListName && this.state.view === ActiveViewName && (
                             <OverlayTrigger
                                 id='addOverlay'
                                 placement={'bottom'}
@@ -312,27 +355,39 @@ class SidebarRight extends React.PureComponent {
                             </OverlayTrigger>
                         )}
                     </div>
-                    <div>
-                        {inbox}
-                        {separator}
-                        <AddIssue
-                            theme={this.props.theme}
-                            closeAddBox={this.closeAddBox}
-                        />
-                        {(inboxList.length === 0) || (this.state.showMy && todos.length > 0) ?
-                            <ToDoIssues
-                                issues={todos}
+                    {this.renderViewTabs()}
+                    {this.state.view === ActiveViewName ? (
+                        <div>
+                            {inbox}
+                            {separator}
+                            <AddIssue
                                 theme={this.props.theme}
-                                list={this.state.list}
-                                remove={this.props.actions.remove}
-                                complete={this.props.actions.complete}
-                                accept={this.props.actions.accept}
-                                decline={this.props.actions.decline}
-                                bump={this.props.actions.bump}
-                                requestHelp={this.props.actions.requestHelp}
-                                siteURL={this.props.siteURL}
-                            /> : ''}
-                    </div>
+                                closeAddBox={this.closeAddBox}
+                            />
+                            {(inboxList.length === 0) || (this.state.showMy && todos.length > 0) ?
+                                <ToDoIssues
+                                    issues={todos}
+                                    theme={this.props.theme}
+                                    list={this.state.list}
+                                    remove={this.props.actions.remove}
+                                    complete={this.props.actions.complete}
+                                    accept={this.props.actions.accept}
+                                    decline={this.props.actions.decline}
+                                    bump={this.props.actions.bump}
+                                    requestHelp={this.props.actions.requestHelp}
+                                    siteURL={this.props.siteURL}
+                                /> : ''}
+                        </div>
+                    ) : (
+                        <TodoHistory
+                            entries={(this.props.history && this.props.history.entries) || []}
+                            retentionDays={(this.props.history && this.props.history.retention_days) || 0}
+                            list={this.state.list}
+                            view={this.state.view}
+                            theme={this.props.theme}
+                            siteURL={this.props.siteURL}
+                        />
+                    )}
                 </Scrollbars>
                 {this.props.todoToast && (
                     <TodoToast

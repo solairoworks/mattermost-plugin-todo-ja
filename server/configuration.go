@@ -1,7 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"reflect"
+	"strconv"
+	"strings"
 
 	"github.com/mattermost/mattermost/server/public/pluginapi/experimental/bot/logger"
 	"github.com/mattermost/mattermost/server/public/pluginapi/experimental/telemetry"
@@ -20,8 +23,64 @@ import (
 // If you add non-reference types to your configuration struct, be sure to rewrite Clone as a deep
 // copy appropriate for your types.
 type configuration struct {
-	HideTeamSidebar bool   `json:"hide_team_sidebar"`
-	DefaultLanguage string `json:"default_language"`
+	HideTeamSidebar      bool          `json:"hide_team_sidebar"`
+	DefaultLanguage      string        `json:"default_language"`
+	HistoryRetentionDays retentionDays `json:"history_retention_days"`
+}
+
+// retentionDays holds the history retention period in days. It accepts both JSON numbers and
+// numeric strings, since the System Console may store the value either way, and remembers whether
+// the value was set at all so that the default can be applied when it is missing.
+type retentionDays struct {
+	Value int
+	Set   bool
+}
+
+func (r *retentionDays) UnmarshalJSON(data []byte) error {
+	raw := strings.TrimSpace(string(data))
+	if raw == "" || raw == "null" {
+		*r = retentionDays{}
+		return nil
+	}
+
+	var str string
+	if err := json.Unmarshal(data, &str); err == nil {
+		str = strings.TrimSpace(str)
+		if str == "" {
+			*r = retentionDays{}
+			return nil
+		}
+		raw = str
+	}
+
+	f, err := strconv.ParseFloat(raw, 64)
+	if err != nil {
+		return errors.Errorf("invalid history retention days: %s", raw)
+	}
+	*r = retentionDays{Value: int(f), Set: true}
+	return nil
+}
+
+func (r retentionDays) MarshalJSON() ([]byte, error) {
+	if !r.Set {
+		return []byte("null"), nil
+	}
+	return json.Marshal(r.Value)
+}
+
+// GetHistoryRetentionDays returns the number of days the todo history is kept. 0 disables the history.
+func (c *configuration) GetHistoryRetentionDays() int {
+	if c == nil || !c.HistoryRetentionDays.Set {
+		return DefaultHistoryRetentionDays
+	}
+	days := c.HistoryRetentionDays.Value
+	if days < 0 {
+		return 0
+	}
+	if days > MaxHistoryRetentionDays {
+		return MaxHistoryRetentionDays
+	}
+	return days
 }
 
 // Clone shallow copies the configuration. Your implementation may require a deep copy if
@@ -34,6 +93,9 @@ func (c *configuration) Clone() *configuration {
 func (c *configuration) IsValid() error {
 	if c.DefaultLanguage != "" && c.DefaultLanguage != localeEN && c.DefaultLanguage != localeJA {
 		return errors.Errorf("unsupported default language: %s", c.DefaultLanguage)
+	}
+	if c.HistoryRetentionDays.Set && (c.HistoryRetentionDays.Value < 0 || c.HistoryRetentionDays.Value > MaxHistoryRetentionDays) {
+		return errors.Errorf("history retention days must be between 0 and %d: %d", MaxHistoryRetentionDays, c.HistoryRetentionDays.Value)
 	}
 	return nil
 }

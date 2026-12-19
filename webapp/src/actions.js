@@ -18,6 +18,7 @@ import {
     SET_EDITING_TODO,
     REMOVE_EDITING_TODO,
     GET_ALL_ISSUES,
+    GET_HISTORY,
 } from './action_types';
 
 import {getPluginServerRoute} from './selectors';
@@ -152,6 +153,28 @@ export const fetchAllIssueLists = (reminder = false) => async (dispatch, getStat
 
     dispatch({
         type: GET_ALL_ISSUES,
+        data,
+    });
+
+    return {data};
+};
+
+export const fetchHistory = () => async (dispatch, getState) => {
+    let data;
+    try {
+        const resp = await fetch(getPluginServerRoute(getState()) + '/history', Client4.getOptions({
+            method: 'get',
+        }));
+        if (!resp.ok) {
+            throw new Error(`Failed to fetch history: ${resp.status}`);
+        }
+        data = await resp.json();
+    } catch (error) {
+        return {error};
+    }
+
+    dispatch({
+        type: GET_HISTORY,
         data,
     });
 

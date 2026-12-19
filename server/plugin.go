@@ -65,6 +65,8 @@ type ListManager interface {
 	GetIssueForHelp(userID string, issueID string) (issue *Issue, requesterID string, err error)
 	// GetUserName returns the readable username from userID
 	GetUserName(userID string) string
+	// GetHistory returns the completed / deleted todos of userID within the retention period
+	GetHistory(userID string) (*HistoryResponse, error)
 }
 
 // Plugin implements the interface expected by the Mattermost server to communicate between the server and plugin processes.
@@ -109,7 +111,9 @@ func (p *Plugin) OnActivate() error {
 	}
 	p.BotUserID = botID
 
-	p.listManager = NewListManager(p.API)
+	p.listManager = NewListManager(p.API, func() int {
+		return p.getConfiguration().GetHistoryRetentionDays()
+	})
 
 	p.initializeAPI()
 
@@ -138,6 +142,7 @@ func (p *Plugin) initializeAPI() {
 
 	p.router.HandleFunc("/add", p.checkAuth(p.handleAdd)).Methods(http.MethodPost)
 	p.router.HandleFunc("/lists", p.checkAuth(p.handleLists)).Methods(http.MethodGet)
+	p.router.HandleFunc("/history", p.checkAuth(p.handleHistory)).Methods(http.MethodGet)
 	p.router.HandleFunc("/remove", p.checkAuth(p.handleRemove)).Methods(http.MethodPost)
 	p.router.HandleFunc("/complete", p.checkAuth(p.handleComplete)).Methods(http.MethodPost)
 	p.router.HandleFunc("/accept", p.checkAuth(p.handleAccept)).Methods(http.MethodPost)
@@ -387,6 +392,30 @@ func (p *Plugin) handleLists(w http.ResponseWriter, r *http.Request) {
 	_, err = w.Write(allListIssueJSON)
 	if err != nil {
 		p.API.LogError("Unable to write json response while listing issues err=" + err.Error())
+	}
+}
+
+func (p *Plugin) handleHistory(w http.ResponseWriter, r *http.Request) {
+	userID := r.Header.Get("Mattermost-User-ID")
+
+	history, err := p.listManager.GetHistory(userID)
+	if err != nil {
+		msg := "Unable to get todo history for user"
+		p.API.LogError(msg, "err", err.Error())
+		p.handleErrorWithCode(w, http.StatusInternalServerError, msg, err)
+		return
+	}
+
+	historyJSON, err := json.Marshal(history)
+	if err != nil {
+		msg := "Unable to marshal todo history to json"
+		p.API.LogError(msg, "err", err.Error())
+		p.handleErrorWithCode(w, http.StatusInternalServerError, msg, err)
+		return
+	}
+
+	if _, err = w.Write(historyJSON); err != nil {
+		p.API.LogError("Unable to write json response while listing history err=" + err.Error())
 	}
 }
 
