@@ -1,5 +1,25 @@
 package main
 
+import (
+	"github.com/mattermost/mattermost/server/public/pluginapi/experimental/telemetry"
+)
+
+// rudderWriteKey and rudderDataPlaneURL are set at build time with -ldflags (see build/custom.mk).
+// Telemetry is disabled unless both are set, so that no usage data is sent to the upstream
+// project's RudderStack. Set them to your own RudderStack credentials to collect it yourself.
+var (
+	rudderWriteKey     string
+	rudderDataPlaneURL string
+)
+
+// newTelemetryClient returns a RudderStack client, or nil when telemetry is disabled.
+func newTelemetryClient(writeKey, dataPlaneURL string) (telemetry.Client, error) {
+	if writeKey == "" || dataPlaneURL == "" {
+		return nil, nil
+	}
+	return telemetry.NewRudderClientWithCredentials(writeKey, dataPlaneURL)
+}
+
 type telemetrySource string
 
 const (

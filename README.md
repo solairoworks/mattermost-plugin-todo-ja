@@ -33,6 +33,7 @@
 
 - ソースコード管理: Git / VS Code
 - 自動ビルド・リリース: GitHub Actions（`.github/workflows/`）によりビルドおよび `v*` タグプッシュ時のリリース成果物生成を実行
+- テレメトリ（利用状況の送信）: 既定で無効です。自前の RudderStack で収集する場合のみ、`make dist RUDDER_WRITE_KEY=<キー> RUDDER_DATA_PLANE_URL=<送信先URL>` でビルドします。
 
 ## ライセンス
 

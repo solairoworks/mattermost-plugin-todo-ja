@@ -117,9 +117,11 @@ func (p *Plugin) OnActivate() error {
 
 	p.initializeAPI()
 
-	p.telemetryClient, err = telemetry.NewRudderClient()
+	p.telemetryClient, err = newTelemetryClient(rudderWriteKey, rudderDataPlaneURL)
 	if err != nil {
 		p.API.LogWarn("telemetry client not started", "error", err.Error())
+	} else if p.telemetryClient == nil {
+		p.API.LogDebug("telemetry is disabled because no RudderStack credentials were set at build time")
 	}
 
 	return p.API.RegisterCommand(p.getCommand())
