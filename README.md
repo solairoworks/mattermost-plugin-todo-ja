@@ -17,7 +17,7 @@
 
 ## インストール方法
 
-1. [Releases](https://github.com/jnr115sc02b/mattermost-plugin-todo-ja/releases) から対象の `.tar.gz` ファイルをダウンロードします。
+1. [Releases](https://github.com/solairoworks/mattermost-plugin-todo-ja/releases) から対象の `.tar.gz` ファイルをダウンロードします。
 2. Mattermost の **システムコンソール > プラグイン > プラグイン管理** から `.tar.gz` をアップロードします。
 3. プラグインを有効化し、必要に応じて **設定** から既定言語などの項目を構成します。
 
