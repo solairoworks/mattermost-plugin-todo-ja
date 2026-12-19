@@ -12,6 +12,7 @@ import FullScreenModal from '../modals/modals.jsx';
 import Button from '../../widget/buttons/button';
 import Chip from '../../widget/chip/chip';
 import AutocompleteSelector from '../user_selector/autocomplete_selector.tsx';
+import UserDisplayName from '../user_selector/user_display_name';
 import './add_issue.scss';
 import CompassIcon from '../icons/compassIcons';
 import {getProfilePicture} from '../../utils';
@@ -241,7 +242,7 @@ class AddIssue extends React.PureComponent {
                                         src={getProfilePicture(activeAssignee)}
                                         alt={activeAssignee.username}
                                     />
-                                    <span>{activeAssignee.username}</span>
+                                    <span><UserDisplayName user={activeAssignee}/></span>
                                 </button>
                             )}
                         </div>

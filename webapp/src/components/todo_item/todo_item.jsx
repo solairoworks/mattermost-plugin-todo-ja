@@ -25,6 +25,7 @@ import MenuItem from '../../widget/menuItem';
 import MenuWrapper from '../../widget/menuWrapper';
 import Button from '../../widget/buttons/button';
 import {getLocaleFromState, useTranslate} from '../../i18n';
+import {useDisplayName} from '../../user_display';
 
 import PostPermalink from './post_permalink';
 
@@ -35,6 +36,7 @@ function TodoItem(props) {
     const t = useTranslate();
     const dispatch = useDispatch();
     const locale = useSelector(getLocaleFromState);
+    const foreignUserName = useDisplayName(issue.user);
 
     const [done, setDone] = useState(false);
     const [editTodo, setEditTodo] = useState(false);
@@ -83,13 +85,13 @@ function TodoItem(props) {
     let metaMessage = '';
     if (issue.user) {
         if (issue.list === '') {
-            metaMessage = t('todo.item.sent_to_at', {user: issue.user, date: formattedDate, time: formattedTime});
+            metaMessage = t('todo.item.sent_to_at', {user: foreignUserName, date: formattedDate, time: formattedTime});
             listPositionMessage = t('todo.item.position.accepted', {position: issue.position + 1});
         } else if (issue.list === 'in') {
-            metaMessage = t('todo.item.sent_to_at', {user: issue.user, date: formattedDate, time: formattedTime});
+            metaMessage = t('todo.item.sent_to_at', {user: foreignUserName, date: formattedDate, time: formattedTime});
             listPositionMessage = t('todo.item.position.inbox', {position: issue.position + 1});
         } else if (issue.list === 'out') {
-            metaMessage = t('todo.item.received_from_at', {user: issue.user, date: formattedDate, time: formattedTime});
+            metaMessage = t('todo.item.received_from_at', {user: foreignUserName, date: formattedDate, time: formattedTime});
             listPositionMessage = '';
         } else {
             metaMessage = t('todo.item.created_at', {date: formattedDate, time: formattedTime});
@@ -206,7 +208,7 @@ function TodoItem(props) {
     }, [decline, dispatch, issue.id, openTodoToast, t]);
 
     const handleRequestHelp = useCallback(async () => {
-        const requesterName = issue.user || '';
+        const requesterName = foreignUserName;
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;
         const confirmMsg = t('todo.confirm.help.message', {user: requesterName});
 
@@ -225,7 +227,7 @@ function TodoItem(props) {
         } catch (error) {
             // Keep current state if help request fails
         }
-    }, [dispatch, issue.id, issue.user, openTodoToast, requestHelp, t]);
+    }, [dispatch, foreignUserName, issue.id, openTodoToast, requestHelp, t]);
 
     const removeTodo = useCallback(() => {
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;

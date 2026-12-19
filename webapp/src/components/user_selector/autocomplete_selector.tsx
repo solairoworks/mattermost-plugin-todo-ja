@@ -9,11 +9,14 @@ import {
     getProfilePicture,
 } from '../../utils';
 
+import {useUserDisplayName} from './user_display_name';
+
 export type UserOption = {
     id: string;
     username: string;
     first_name?: string;
     last_name?: string;
+    nickname?: string;
     position?: string;
     last_picture_update?: number;
 };
@@ -83,8 +86,17 @@ const AvatarBadge = ({user, siteURL, colorStyles}: {user: UserOption; siteURL?: 
     );
 };
 
+const SelectedUserLabel = ({user}: {user: UserOption}) => {
+    const displayName = useUserDisplayName(user);
+    return <span>{displayName === user.username ? `@${user.username}` : displayName}</span>;
+};
+
 const OptionRow = ({user, siteURL, isSelected, colorStyles}: OptionRowProps) => {
-    const description = getDescription(user);
+    const displayName = useUserDisplayName(user);
+    const showUsernameOnly = displayName === user.username;
+
+    // When the display name is the username, show it as "@username" and keep only the position as description.
+    const description = showUsernameOnly ? (user.position || '') : getDescription(user);
 
     return (
         <div
@@ -102,7 +114,7 @@ const OptionRow = ({user, siteURL, isSelected, colorStyles}: OptionRowProps) => 
                 colorStyles={colorStyles}
             />
             <span style={{fontWeight: 600, marginRight: '6px'}}>
-                {`@${user.username}`}
+                {showUsernameOnly ? `@${user.username}` : displayName}
             </span>
             {description && (
                 <span
@@ -146,7 +158,7 @@ export default class AutocompleteSelector extends Component<Props> {
                         siteURL={this.props.siteURL}
                         colorStyles={colorStyles}
                     />
-                    <span>{`@${option.username}`}</span>
+                    <SelectedUserLabel user={option}/>
                 </div>
             );
         }

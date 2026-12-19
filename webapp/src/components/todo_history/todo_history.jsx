@@ -6,6 +6,7 @@ import {changeOpacity, makeStyleFromTheme} from 'mattermost-redux/utils/theme_ut
 
 import {getLocaleFromState, useTranslate} from '../../i18n';
 import {handleFormattedTextClick} from '../../utils';
+import {useDisplayNames} from '../../user_display';
 import PostPermalink from '../todo_item/post_permalink';
 
 import {filterHistoryEntries, HistoryViewName, DeletedViewName} from './history_utils';
@@ -28,6 +29,7 @@ function HistoryItem({entry, theme, siteURL}) {
     const t = useTranslate();
     const locale = useSelector(getLocaleFromState);
     const style = getStyle(theme);
+    const displayName = useDisplayNames([entry.user, entry.actor]);
 
     const message = PostUtils.messageHtmlToComponent(PostUtils.formatText(entry.message || '', {siteURL}));
     const description = PostUtils.messageHtmlToComponent(PostUtils.formatText(entry.description || '', {siteURL}));
@@ -38,9 +40,9 @@ function HistoryItem({entry, theme, siteURL}) {
 
     let relation = '';
     if (entry.user && entry.list === 'out') {
-        relation = t('todo.history.sent_to', {user: entry.user});
+        relation = t('todo.history.sent_to', {user: displayName(entry.user)});
     } else if (entry.user && entry.list === 'in') {
-        relation = t('todo.history.received_from', {user: entry.user});
+        relation = t('todo.history.received_from', {user: displayName(entry.user)});
     }
 
     const badgeStyle = entry.status === 'completed' ? style.badgeCompleted : style.badgeDeleted;
@@ -63,7 +65,7 @@ function HistoryItem({entry, theme, siteURL}) {
                 >
                     <span style={badgeStyle}>{statusLabel}</span>
                     {`${closed.date} ${closed.time}`}
-                    {entry.actor && ` · ${t('todo.history.by', {user: entry.actor})}`}
+                    {entry.actor && ` · ${t('todo.history.by', {user: displayName(entry.actor)})}`}
                 </div>
                 <div
                     className='light'
