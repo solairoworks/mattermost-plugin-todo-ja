@@ -38,9 +38,9 @@ const (
 // ListManager represents the logic on the lists
 type ListManager interface {
 	// AddIssue adds a todo to userID's myList with the message
-	AddIssue(userID, message, postPermalink, description, postID string) (*Issue, error)
+	AddIssue(userID, message, postPermalink, description, postID string, meta TaskMeta) (*Issue, error)
 	// SendIssue sends the todo with the message from senderID to receiverID and returns the receiver's issueID
-	SendIssue(senderID, receiverID, message, postPermalink, description, postID string) (string, error)
+	SendIssue(senderID, receiverID, message, postPermalink, description, postID string, meta TaskMeta) (string, error)
 	// SetIssueBotPostID stores the Bot DM post ID associated with an issue
 	SetIssueBotPostID(issueID, botPostID string) error
 	// GetIssueList gets the todos on listID for userID
@@ -57,8 +57,8 @@ type ListManager interface {
 	PopIssue(userID string) (issue *Issue, foreignID string, err error)
 	// BumpIssue moves a issueID sent by userID to the top of its receiver inbox list
 	BumpIssue(userID string, issueID string) (todo *Issue, receiver string, foreignIssueID string, err error)
-	// EditIssue updates the message and description on an issue
-	EditIssue(userID string, issueID string, newMessage string, newDescription string) (foreignUserID string, list string, oldMessage string, oldDescription string, postPermalink string, err error)
+	// EditIssue updates the message, description and (when newMeta is not nil) the due date / time and rank on an issue
+	EditIssue(userID string, issueID string, newMessage string, newDescription string, newMeta *TaskMeta) (*EditResult, error)
 	// ChangeAssignment updates an issue to assign a different person
 	ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, err error)
 	// GetIssueForHelp retrieves the issue and requester userID for a help request
@@ -233,7 +233,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if addRequest.SendTo == "" {
-		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID)
+		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID, addRequest.TaskMeta)
 		if err != nil {
 			p.API.LogError(ErrorMsgAddIssue, "err", err.Error())
 			p.handleErrorWithCode(w, http.StatusInternalServerError, ErrorMsgAddIssue, err)
@@ -258,7 +258,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if receiver.Id == userID {
-		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID)
+		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID, addRequest.TaskMeta)
 		if err != nil {
 			p.API.LogError(ErrorMsgAddIssue, "err", err.Error())
 			p.handleErrorWithCode(w, http.StatusInternalServerError, ErrorMsgAddIssue, err)
@@ -285,13 +285,14 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 			Todo:          addRequest.Message,
 			Description:   addRequest.Description,
 			PostPermalink: addRequest.PostPermalink,
+			Meta:          addRequest.TaskMeta,
 			Requester:     p.listManager.GetUserName(userID),
 			Assignee:      receiver.Username,
 		})
 		return
 	}
 
-	issueID, err := p.listManager.SendIssue(userID, receiver.Id, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID)
+	issueID, err := p.listManager.SendIssue(userID, receiver.Id, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID, addRequest.TaskMeta)
 	if err != nil {
 		msg := "Unable to send issue"
 		p.API.LogError(msg, "err", err.Error())
@@ -306,7 +307,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 
 	senderName := p.listManager.GetUserName(userID)
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
-	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID, senderName, receiver.Username)
+	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID, senderName, receiver.Username, addRequest.TaskMeta)
 	if botPost != nil {
 		_ = p.listManager.SetIssueBotPostID(issueID, botPost.Id)
 	}
@@ -317,6 +318,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 		Todo:          addRequest.Message,
 		Description:   addRequest.Description,
 		PostPermalink: addRequest.PostPermalink,
+		Meta:          addRequest.TaskMeta,
 		ActorName:     senderName,
 		Requester:     senderName,
 		Assignee:      receiver.Username,
@@ -445,6 +447,7 @@ func reminderTasks(userName string, issues []*ExtendedIssue) []CardTask {
 			Todo:          issue.Message,
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
+			TaskMeta:      issue.TaskMeta,
 			Requester:     userName,
 		}
 		if issue.ForeignUser != "" {
@@ -496,13 +499,25 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	foreignUserID, list, oldMessage, oldDescription, postPermalink, err := p.listManager.EditIssue(userID, editRequest.ID, editRequest.Message, editRequest.Description)
+	var newMeta *TaskMeta
+	if meta := editRequest.Meta(); meta != nil {
+		normalized, metaErr := validMeta(*meta)
+		if metaErr != nil {
+			p.handleErrorWithCode(w, http.StatusBadRequest, "Unable to validate edit issue payload.", metaErr)
+			return
+		}
+		newMeta = &normalized
+	}
+
+	result, err := p.listManager.EditIssue(userID, editRequest.ID, editRequest.Message, editRequest.Description, newMeta)
 	if err != nil {
 		msg := "Unable to edit message"
 		p.API.LogError(msg, "err", err.Error())
 		p.handleErrorWithCode(w, http.StatusInternalServerError, msg, err)
 		return
 	}
+	list := result.List
+	foreignUserID := result.ForeignUserID
 
 	p.trackEditIssue(userID)
 	p.sendRefreshEvent(userID, []string{list, MyListKey, InListKey, OutListKey})
@@ -528,12 +543,14 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 			HeaderMessage:  headerMessage,
 			Todo:           editRequest.Message,
 			Description:    editRequest.Description,
-			OldTodo:        oldMessage,
-			OldDescription: oldDescription,
-			PostPermalink:  postPermalink,
+			OldTodo:        result.OldMessage,
+			OldDescription: result.OldDescription,
+			PostPermalink:  result.PostPermalink,
 			ActorName:      userName,
 			Requester:      requester,
 			Assignee:       assignee,
+			Meta:           result.Meta,
+			OldMeta:        result.OldMeta,
 		})
 	}
 }
@@ -582,7 +599,7 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 		if targetIssueID == "" {
 			targetIssueID = changeRequest.ID
 		}
-		botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, targetIssueID, userName, receiver.Username)
+		botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, targetIssueID, userName, receiver.Username, issue.TaskMeta)
 		if botPost != nil {
 			_ = p.listManager.SetIssueBotPostID(targetIssueID, botPost.Id)
 		}
@@ -596,6 +613,7 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 			Todo:          issue.Message,
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
+			Meta:          issue.TaskMeta,
 			ActorName:     userName,
 			Requester:     userName,
 			Assignee:      p.listManager.GetUserName(oldOwner),
@@ -656,6 +674,7 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 			Todo:          acceptedIssue.Message,
 			Description:   acceptedIssue.Description,
 			PostPermalink: acceptedIssue.PostPermalink,
+			Meta:          acceptedIssue.TaskMeta,
 			ActorName:     userName,
 			Requester:     senderName,
 			Assignee:      userName,
@@ -673,6 +692,7 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 			Todo:          acceptedIssue.Message,
 			Description:   acceptedIssue.Description,
 			PostPermalink: acceptedIssue.PostPermalink,
+			Meta:          acceptedIssue.TaskMeta,
 			ActorName:     userName,
 			Requester:     senderName,
 			Assignee:      userName,
@@ -731,6 +751,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 			Todo:          issue.Message,
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
+			Meta:          issue.TaskMeta,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
@@ -746,6 +767,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 			Todo:          issue.Message,
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
+			Meta:          issue.TaskMeta,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
@@ -795,6 +817,7 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 			Todo:          issue.Message,
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
+			Meta:          issue.TaskMeta,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
@@ -814,6 +837,7 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		Todo:          issue.Message,
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
+		Meta:          issue.TaskMeta,
 		ActorName:     userName,
 		Requester:     requester,
 		Assignee:      assignee,
@@ -882,6 +906,7 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 			Todo:          issue.Message,
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
+			Meta:          issue.TaskMeta,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
@@ -910,6 +935,7 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		Todo:          issue.Message,
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
+		Meta:          issue.TaskMeta,
 		ActorName:     userName,
 		Requester:     requester,
 		Assignee:      assignee,
@@ -956,6 +982,7 @@ func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
 		Todo:          todo.Message,
 		Description:   todo.Description,
 		PostPermalink: todo.PostPermalink,
+		Meta:          todo.TaskMeta,
 		ActorName:     userName,
 		Requester:     userName,
 		Assignee:      p.listManager.GetUserName(foreignUser),
@@ -994,6 +1021,7 @@ func (p *Plugin) handleHelp(w http.ResponseWriter, r *http.Request) {
 		Todo:          issue.Message,
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
+		Meta:          issue.TaskMeta,
 		ActorName:     userName,
 		Requester:     p.listManager.GetUserName(requesterID),
 		Assignee:      userName,
@@ -1007,15 +1035,9 @@ func (p *Plugin) handleConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if p.configuration != nil {
+	if cfg := p.getConfiguration(); cfg != nil {
 		// retrieve client only configurations
-		clientConfig := struct {
-			HideTeamSidebar bool `json:"hide_team_sidebar"`
-		}{
-			HideTeamSidebar: p.configuration.HideTeamSidebar,
-		}
-
-		configJSON, err := json.Marshal(clientConfig)
+		configJSON, err := json.Marshal(cfg.clientConfig())
 		if err != nil {
 			msg := "Unable to marshal plugin configuration to json"
 			p.API.LogError(msg, "err", err.Error())
@@ -1040,13 +1062,9 @@ func (p *Plugin) sendRefreshEvent(userID string, lists []string) {
 
 // Publish a WebSocket event to update the client config of the plugin on the webapp end.
 func (p *Plugin) sendConfigUpdateEvent() {
-	clientConfigMap := map[string]interface{}{
-		"hide_team_sidebar": p.configuration.HideTeamSidebar,
-	}
-
 	p.API.PublishWebSocketEvent(
 		WSEventConfigUpdate,
-		clientConfigMap,
+		p.getConfiguration().clientConfig(),
 		&model.WebsocketBroadcast{},
 	)
 }

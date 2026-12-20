@@ -17,6 +17,7 @@ import {
     UPDATE_RHS_STATE,
     SET_RHS_VISIBLE,
     SET_HIDE_TEAM_SIDEBAR_BUTTONS,
+    SET_RANK_CONFIG,
 } from './action_types';
 
 const addCardVisible = (state = false, action) => {
@@ -145,6 +146,17 @@ function isTeamSidebarHidden(state = false, action) {
     }
 }
 
+// ranks: the ranks an administrator enabled, as [{rank, color}]. rankColors: the colors of all
+// ranks that have one, including ranks that are no longer enabled.
+function rankConfig(state = {ranks: [], rankColors: {}}, action) {
+    switch (action.type) {
+    case SET_RANK_CONFIG:
+        return {ranks: action.ranks, rankColors: action.rankColors};
+    default:
+        return state;
+    }
+}
+
 export default combineReducers({
     currentAssignee,
     addCardVisible,
@@ -158,4 +170,5 @@ export default combineReducers({
     rhsPluginAction,
     isRhsVisible,
     isTeamSidebarHidden,
+    rankConfig,
 });

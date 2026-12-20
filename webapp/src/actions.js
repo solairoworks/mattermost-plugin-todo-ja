@@ -13,6 +13,7 @@ import {
     UPDATE_RHS_STATE,
     SET_RHS_VISIBLE,
     SET_HIDE_TEAM_SIDEBAR_BUTTONS,
+    SET_RANK_CONFIG,
     GET_ASSIGNEE,
     REMOVE_ASSIGNEE,
     OPEN_ADD_CARD,
@@ -128,17 +129,34 @@ export const telemetry = (event, properties) => async (dispatch, getState) => {
     }));
 };
 
-export const add = (message, postPermalink, description, sendTo, postID) => async (dispatch, getState) => {
+// meta is the optional {dueDate, dueTime, rank} of the task.
+export const add = (message, postPermalink, description, sendTo, postID, meta = {}) => async (dispatch, getState) => {
     await fetch(getPluginServerRoute(getState()) + '/add', Client4.getOptions({
         method: 'post',
-        body: JSON.stringify({send_to: sendTo, message, postPermalink, description, post_id: postID}),
+        body: JSON.stringify({
+            send_to: sendTo,
+            message,
+            postPermalink,
+            description,
+            post_id: postID,
+            due_date: meta.dueDate || '',
+            due_time: meta.dueTime || '',
+            rank: meta.rank || '',
+        }),
     }));
 };
 
-export const editIssue = (postID, message, description) => async (dispatch, getState) => {
+// meta is the {dueDate, dueTime, rank} of the task after the edit.
+export const editIssue = (postID, message, description, meta) => async (dispatch, getState) => {
+    const body = {id: postID, message, description};
+    if (meta) {
+        body.due_date = meta.dueDate || '';
+        body.due_time = meta.dueTime || '';
+        body.rank = meta.rank || '';
+    }
     await fetch(getPluginServerRoute(getState()) + '/edit', Client4.getOptions({
         method: 'put',
-        body: JSON.stringify({id: postID, message, description}),
+        body: JSON.stringify(body),
     }));
 };
 
@@ -277,6 +295,14 @@ export function setHideTeamSidebar(payload) {
     };
 }
 
+export function setRankConfig(data) {
+    return {
+        type: SET_RANK_CONFIG,
+        ranks: data && Array.isArray(data.ranks) ? data.ranks : [],
+        rankColors: data && data.rank_colors && typeof data.rank_colors === 'object' ? data.rank_colors : {},
+    };
+}
+
 export const updateConfig = () => async (dispatch, getState) => {
     let data;
     try {
@@ -289,6 +315,7 @@ export const updateConfig = () => async (dispatch, getState) => {
     }
 
     dispatch(setHideTeamSidebar(data.hide_team_sidebar));
+    dispatch(setRankConfig(data));
 
     return {data};
 };

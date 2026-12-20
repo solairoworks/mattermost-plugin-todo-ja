@@ -48,6 +48,9 @@ type HistoryEntry struct {
 	CreateAt      int64  `json:"create_at"`
 	Accepted      bool   `json:"accepted,omitempty"`
 
+	// TaskMeta holds the due date, due time and rank of the todo (added in this fork)
+	TaskMeta
+
 	// List is the list the todo belonged to from the user's point of view: my, in or out
 	List string `json:"list"`
 	// Status is completed, deleted or declined
@@ -96,6 +99,7 @@ func newHistoryEntry(issue *Issue, list, status, user, actor string) *HistoryEnt
 		PostID:        issue.PostID,
 		CreateAt:      issue.CreateAt,
 		Accepted:      issue.Accepted,
+		TaskMeta:      issue.TaskMeta,
 		List:          list,
 		Status:        status,
 		User:          user,

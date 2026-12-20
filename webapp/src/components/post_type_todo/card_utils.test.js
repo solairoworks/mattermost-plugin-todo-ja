@@ -1,5 +1,7 @@
 import {getCardRelation, getCardTasks, isChanged, RELATION_NONE, RELATION_OWN, RELATION_PAIR} from './card_utils';
 
+const NO_META = {dueDate: '', dueTime: '', rank: ''};
+
 describe('getCardRelation', () => {
     it('hides the row for old posts', () => {
         expect(getCardRelation(null, null)).toBe(RELATION_NONE);
@@ -19,16 +21,16 @@ describe('getCardRelation', () => {
 describe('getCardTasks', () => {
     it('returns the single todo of a card', () => {
         expect(getCardTasks({todo: 't', description: 'd', requester: 'a', assignee: 'b', postPermalink: 'p', issueID: 'x'}, 'request')).toEqual([
-            {key: 'task-0', todo: 't', description: 'd', requester: 'a', assignee: 'b', postPermalink: 'p'},
+            {key: 'task-0', todo: 't', description: 'd', requester: 'a', assignee: 'b', postPermalink: 'p', meta: NO_META},
         ]);
     });
 
     it('fills missing values of old posts', () => {
         expect(getCardTasks({todo: 't'}, null)).toEqual([
-            {key: 'task-0', todo: 't', description: '', requester: '', assignee: '', postPermalink: ''},
+            {key: 'task-0', todo: 't', description: '', requester: '', assignee: '', postPermalink: '', meta: NO_META},
         ]);
         expect(getCardTasks(null, 'accepted')).toEqual([
-            {key: 'task-0', todo: '', description: '', requester: '', assignee: '', postPermalink: ''},
+            {key: 'task-0', todo: '', description: '', requester: '', assignee: '', postPermalink: '', meta: NO_META},
         ]);
     });
 
@@ -39,6 +41,15 @@ describe('getCardTasks', () => {
         expect(tasks[1].todo).toBe('b');
         expect(tasks[1].key).toBe('task-1');
         expect(tasks[1].description).toBe('d');
+    });
+
+    it('reads the due date and rank of a card and of each reminder task', () => {
+        const meta = {dueDate: '2026-12-25', dueTime: '18:00', rank: 'S'};
+        expect(getCardTasks({todo: 't', dueDate: '2026-12-25', dueTime: '18:00', rank: 'S'}, 'request')[0].meta).toEqual(meta);
+
+        const tasks = getCardTasks({tasks: [{todo: 'a', due_date: '2026-12-25', due_time: '18:00', rank: 'S'}, {todo: 'b'}]}, 'reminder');
+        expect(tasks[0].meta).toEqual(meta);
+        expect(tasks[1].meta).toEqual(NO_META);
     });
 
     it('returns no todo for a broken reminder', () => {

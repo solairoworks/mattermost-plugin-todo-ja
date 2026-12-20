@@ -143,3 +143,59 @@ func TestReplyPostBotPostsCardWithoutButtons(t *testing.T) {
 	assert.Contains(t, created.Message, "> 👤 @alice → @bob")
 	assert.Equal(t, "i1", card.IssueID, "the caller's card must not be modified")
 }
+
+func TestBuildCardMessageWithDueAndRank(t *testing.T) {
+	msg := buildCardMessage(localeJA, "bob", &CardNotification{
+		CardType:      CardTypeRequest,
+		HeaderMessage: "header",
+		Todo:          "見積書",
+		Requester:     "alice",
+		Assignee:      "bob",
+		Meta:          TaskMeta{DueDate: "2026-12-25", DueTime: "18:00", Rank: "S"},
+	})
+	assert.Equal(t, "> **header**\n> 📌 見積書\n> 📝 説明なし\n> 👤 @alice さん → あなた\n> ⏰ 期限: 2026年12月25日 18:00　🏅 ランク: S", msg)
+
+	// No time: only the date is shown. No rank: the rank is left out.
+	msg = buildCardMessage(localeEN, "", &CardNotification{
+		CardType:      CardTypeRequest,
+		HeaderMessage: "header",
+		Todo:          "task",
+		Meta:          TaskMeta{DueDate: "2026-12-25"},
+	})
+	assert.Equal(t, "> **header**\n> 📌 task\n> 📝 No description\n> ⏰ Due: December 25, 2026", msg)
+}
+
+func TestBuildCardMessageEditedMeta(t *testing.T) {
+	msg := buildCardMessage(localeEN, "alice", &CardNotification{
+		CardType:      CardTypeEdited,
+		HeaderMessage: "edited",
+		Todo:          "t",
+		Meta:          TaskMeta{DueDate: "2026-12-26", Rank: "A"},
+		OldMeta:       TaskMeta{DueDate: "2026-12-25", DueTime: "09:00", Rank: "B"},
+	})
+	assert.Contains(t, msg, "> ⏰ Due: ~~December 25, 2026 09:00~~ → December 26, 2026　🏅 Rank: ~~B~~ → A")
+
+	// Removing the rank shows "None".
+	msg = buildCardMessage(localeEN, "alice", &CardNotification{
+		CardType:      CardTypeEdited,
+		HeaderMessage: "edited",
+		Todo:          "t",
+		Meta:          TaskMeta{DueDate: "2026-12-26"},
+		OldMeta:       TaskMeta{DueDate: "2026-12-26", Rank: "B"},
+	})
+	assert.Contains(t, msg, "🏅 Rank: ~~B~~ → None")
+}
+
+func TestCardPropsMeta(t *testing.T) {
+	props := cardProps(&CardNotification{
+		CardType: CardTypeEdited,
+		Meta:     TaskMeta{DueDate: "2026-12-26", Rank: "A"},
+		OldMeta:  TaskMeta{DueDate: "2026-12-25", DueTime: "09:00"},
+	})
+	assert.Equal(t, "2026-12-26", props["dueDate"])
+	assert.Equal(t, "A", props["rank"])
+	assert.NotContains(t, props, "dueTime")
+	assert.Equal(t, "2026-12-25", props["oldDueDate"])
+	assert.Equal(t, "09:00", props["oldDueTime"])
+	assert.NotContains(t, props, "oldRank")
+}

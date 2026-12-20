@@ -29,6 +29,10 @@ import {useDisplayName} from '../../user_display';
 
 import {FORM_KEY_ACTION, getFormKeyAction, getSubmitKeyLabel, hasTitle} from '../../form_keys';
 
+import TaskMetaFields from '../task_meta/task_meta_fields';
+import TaskMetaLine from '../task_meta/task_meta_line';
+import useTaskMeta from '../task_meta/use_task_meta';
+
 import PostPermalink from './post_permalink';
 
 const PostUtils = window.PostUtils; // import the post utilities
@@ -44,6 +48,7 @@ function TodoItem(props) {
     const [editTodo, setEditTodo] = useState(false);
     const [message, setMessage] = useState(issue.message);
     const [description, setDescription] = useState(issue.description);
+    const [issueMeta, meta, setMeta] = useTaskMeta(issue);
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const [hidden, setHidden] = useState(false);
     const [focusedField, setFocusedField] = useState('');
@@ -270,7 +275,7 @@ function TodoItem(props) {
 
     const saveEditedTodo = () => {
         setEditTodo(false);
-        editIssue(issue.id, message, description);
+        editIssue(issue.id, message, description, meta);
     };
 
     const editAssignee = () => {
@@ -317,6 +322,11 @@ function TodoItem(props) {
                                         {t(focusedField === 'title' ? 'todo.form.title_hint' : 'todo.form.description_hint', {key: getSubmitKeyLabel()})}
                                     </div>
                                 )}
+                                <TaskMetaFields
+                                    value={meta}
+                                    initial={issueMeta}
+                                    onChange={setMeta}
+                                />
                             </div>
                         )}
 
@@ -330,6 +340,10 @@ function TodoItem(props) {
                                         {t('todo.item.edited_by_requester')}
                                     </div>
                                 )}
+                                <TaskMetaLine
+                                    meta={issueMeta}
+                                    active={true}
+                                />
                                 {issueMessage}
                                 {issue.postPermalink && <PostPermalink postPermalink={issue.postPermalink}/>}
                                 <div style={style.description}>{issueDescription}</div>

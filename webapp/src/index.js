@@ -6,7 +6,7 @@ import Root from './components/root';
 import AssigneeModal from './components/assignee_modal';
 import SidebarRight from './components/sidebar_right';
 
-import {openAddCard, setShowRHSAction, telemetry, updateConfig, setHideTeamSidebar, fetchAllIssueLists, fetchHistory} from './actions';
+import {openAddCard, setShowRHSAction, telemetry, updateConfig, setHideTeamSidebar, setRankConfig, fetchAllIssueLists, fetchHistory} from './actions';
 import reducer from './reducer';
 import PostTypeTodo from './components/post_type_todo';
 import TeamSidebar from './components/team_sidebar';
@@ -71,6 +71,7 @@ export default class Plugin {
         // register websocket event to track config changes
         const configUpdate = ({data}) => {
             store.dispatch(setHideTeamSidebar(data.hide_team_sidebar));
+            store.dispatch(setRankConfig(data));
         };
 
         registry.registerWebSocketEventHandler(`custom_${pluginId}_config_update`, configUpdate);

@@ -30,6 +30,8 @@ type CardTask struct {
 	Requester     string `json:"requester,omitempty"`
 	Assignee      string `json:"assignee,omitempty"`
 	PostPermalink string `json:"postPermalink,omitempty"`
+	// TaskMeta is the due date, due time and rank of the todo (added in this fork).
+	TaskMeta
 }
 
 // CardNotification represents structured data for a card-style Bot post.
@@ -48,6 +50,10 @@ type CardNotification struct {
 	Assignee  string
 	// Tasks lists the todos of a reminder card (added in this fork).
 	Tasks []CardTask
+	// Meta is the due date, due time and rank of the todo; OldMeta is the value before an
+	// edit (added in this fork).
+	Meta    TaskMeta
+	OldMeta TaskMeta
 }
 
 // PostBotDM posts a DM as the cloud bot user.
@@ -122,6 +128,8 @@ func cardProps(card *CardNotification) model.StringInterface {
 	if card.Assignee != "" {
 		props["assignee"] = card.Assignee
 	}
+	setMetaProps(props, "", card.Meta)
+	setMetaProps(props, "old", card.OldMeta)
 	if card.CardType == CardTypeReminder {
 		tasks := card.Tasks
 		if tasks == nil {
@@ -130,6 +138,56 @@ func cardProps(card *CardNotification) model.StringInterface {
 		props["tasks"] = tasks
 	}
 	return props
+}
+
+// setMetaProps adds the due date, due time and rank of a todo to the post props. prefix is "" for
+// the current values and "old" for the values before an edit.
+func setMetaProps(props model.StringInterface, prefix string, meta TaskMeta) {
+	key := func(name string) string {
+		if prefix == "" {
+			return name
+		}
+		return prefix + strings.ToUpper(name[:1]) + name[1:]
+	}
+	if meta.DueDate != "" {
+		props[key("dueDate")] = meta.DueDate
+	}
+	if meta.DueTime != "" {
+		props[key("dueTime")] = meta.DueTime
+	}
+	if meta.Rank != "" {
+		props[key("rank")] = meta.Rank
+	}
+}
+
+// cardMetaText builds the 4th row of a card: "⏰ Due: ...　🏅 Rank: S". It returns an empty
+// string when neither is set. With old values, a changed value is shown as "old → new".
+func cardMetaText(locale string, meta, oldMeta TaskMeta) string {
+	dueText := cardMetaChange(locale, formatDue(locale, oldMeta), formatDue(locale, meta))
+	rankText := cardMetaChange(locale, oldMeta.Rank, meta.Rank)
+
+	var parts []string
+	if dueText != "" {
+		parts = append(parts, "⏰ "+translate(locale, "card.due", dueText))
+	}
+	if rankText != "" {
+		parts = append(parts, "🏅 "+translate(locale, "card.rank", rankText))
+	}
+	return strings.Join(parts, "　")
+}
+
+// cardMetaChange shows "old → new" when a value was changed. A removed value is shown as "none".
+func cardMetaChange(locale, oldValue, newValue string) string {
+	if oldValue == newValue {
+		return newValue
+	}
+	if oldValue == "" {
+		return newValue
+	}
+	if newValue == "" {
+		newValue = translate(locale, "card.none")
+	}
+	return fmt.Sprintf("~~%s~~ → %s", oldValue, newValue)
 }
 
 // cardPersonLabel names a user in a card: "you" for the viewer, "@name" otherwise.
@@ -160,7 +218,7 @@ func cardChange(oldValue, newValue string) string {
 }
 
 // appendCardRows adds the three rows of a card: title, description and relation.
-func appendCardRows(lines []string, locale, viewer, todo, description, requester, assignee string) []string {
+func appendCardRows(lines []string, locale, viewer, todo, description, requester, assignee string, meta, oldMeta TaskMeta) []string {
 	lines = appendQuotedLines(lines, "📌 "+todo)
 	if strings.TrimSpace(description) == "" {
 		lines = append(lines, "> 📝 "+translate(locale, "card.no_description"))
@@ -169,6 +227,9 @@ func appendCardRows(lines []string, locale, viewer, todo, description, requester
 	}
 	if relation := cardRelation(locale, viewer, requester, assignee); relation != "" {
 		lines = append(lines, "> 👤 "+relation)
+	}
+	if metaText := cardMetaText(locale, meta, oldMeta); metaText != "" {
+		lines = append(lines, "> "+metaText)
 	}
 	return lines
 }
@@ -183,16 +244,16 @@ func buildCardMessage(locale, viewer string, card *CardNotification) string {
 			if i > 0 {
 				lines = append(lines, ">")
 			}
-			lines = appendCardRows(lines, locale, viewer, task.Todo, task.Description, task.Requester, task.Assignee)
+			lines = appendCardRows(lines, locale, viewer, task.Todo, task.Description, task.Requester, task.Assignee, task.TaskMeta, TaskMeta{})
 		}
 	case CardTypeEdited:
 		description := card.Description
 		if strings.TrimSpace(description) != "" || strings.TrimSpace(card.OldDescription) != "" {
 			description = cardChange(card.OldDescription, card.Description)
 		}
-		lines = appendCardRows(lines, locale, viewer, cardChange(card.OldTodo, card.Todo), description, card.Requester, card.Assignee)
+		lines = appendCardRows(lines, locale, viewer, cardChange(card.OldTodo, card.Todo), description, card.Requester, card.Assignee, card.Meta, card.OldMeta)
 	default:
-		lines = appendCardRows(lines, locale, viewer, card.Todo, card.Description, card.Requester, card.Assignee)
+		lines = appendCardRows(lines, locale, viewer, card.Todo, card.Description, card.Requester, card.Assignee, card.Meta, TaskMeta{})
 	}
 
 	if card.PostPermalink != "" {
@@ -202,7 +263,7 @@ func buildCardMessage(locale, viewer string, card *CardNotification) string {
 }
 
 // PostBotCustomDM posts a DM as the cloud bot user using custom post with action buttons.
-func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermalink, issueID, requester, assignee string) *model.Post {
+func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermalink, issueID, requester, assignee string, meta TaskMeta) *model.Post {
 	return p.PostBotCardDM(userID, &CardNotification{
 		CardType:      CardTypeRequest,
 		HeaderMessage: message,
@@ -212,6 +273,7 @@ func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermali
 		IssueID:       issueID,
 		Requester:     requester,
 		Assignee:      assignee,
+		Meta:          meta,
 	})
 }
 

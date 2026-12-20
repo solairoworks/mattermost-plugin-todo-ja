@@ -83,7 +83,7 @@ func TestChangeAssignmentToSelf(t *testing.T) {
 
 	t.Run("unassigned own todo stays in my list only", func(t *testing.T) {
 		p, api := newSelfAssignmentPlugin(t)
-		issue, err := p.listManager.AddIssue(userID, "task", "", "", "")
+		issue, err := p.listManager.AddIssue(userID, "task", "", "", "", TaskMeta{})
 		require.NoError(t, err)
 
 		req := httptest.NewRequest(http.MethodPost, "/change_assignment",
@@ -101,7 +101,7 @@ func TestChangeAssignmentToSelf(t *testing.T) {
 
 	t.Run("todo sent to someone else comes back to my list", func(t *testing.T) {
 		p, _ := newSelfAssignmentPlugin(t)
-		_, err := p.listManager.SendIssue(userID, other, "task", "", "", "")
+		_, err := p.listManager.SendIssue(userID, other, "task", "", "", "", TaskMeta{})
 		require.NoError(t, err)
 		outIDs := listIDs(t, p.listManager, userID, OutListKey)
 		require.Len(t, outIDs, 1)

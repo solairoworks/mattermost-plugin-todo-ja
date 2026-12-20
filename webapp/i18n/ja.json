@@ -109,5 +109,22 @@
     "todo.admin.default_language.option.en": "英語 (English)",
     "todo.admin.default_language.option.ja": "日本語",
     "todo.admin.history_retention_days.label": "履歴の保持期間（日）:",
-    "todo.admin.history_retention_days.help": "完了・削除したタスクを指定した日数だけ履歴として保持し、タスク一覧から確認できます。0 を指定すると履歴を保持しません。（最大 3650）"
+    "todo.admin.history_retention_days.help": "完了・削除したタスクを指定した日数だけ履歴として保持し、タスク一覧から確認できます。0 を指定すると履歴を保持しません。（最大 3650）",
+    "todo.form.due_date": "期限日",
+    "todo.form.due_time": "時刻（任意）",
+    "todo.form.rank": "ランク",
+    "todo.form.rank_none": "なし",
+    "todo.form.rank_retired": "{rank}（利用停止中）",
+    "todo.form.due_clear": "期限をクリア",
+    "todo.form.due_past_warning": "設定した期限日時は過去です。",
+    "todo.item.due": "期限: {date}",
+    "todo.item.overdue": "期限切れ",
+    "todo.post.due_label": "期限:",
+    "todo.post.rank_label": "ランク:",
+    "todo.post.none": "なし",
+    "todo.admin.rank_settings.label": "ランク:",
+    "todo.admin.rank_settings.help": "タスクに設定できるランクにチェックを入れます。1つもチェックしない場合、ランクは利用できません。ランクごとの文字色も選べ、タスク一覧と通知カードのランク表示に使われます。すでにそのランクが設定されたタスクは、あとでチェックを外しても表示が残ります。",
+    "todo.admin.rank_settings.color_of": "ランク {rank} の文字色",
+    "todo.admin.rank_settings.reset_color": "既定の色に戻す",
+    "todo.admin.rank_settings.default_color": "既定の文字色"
 }
