@@ -28,7 +28,6 @@ const CompleteButton = (props) => {
 
 CompleteButton.propTypes = {
     active: PropTypes.bool,
-    issueId: PropTypes.string.isRequired,
     completeToast: PropTypes.func.isRequired,
     markAsDone: PropTypes.func.isRequired,
 };

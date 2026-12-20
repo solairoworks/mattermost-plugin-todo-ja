@@ -1,8 +1,8 @@
-import React, {useEffect} from 'react';
+import {useEffect} from 'react';
 
 export const useEscapeKey = (close: () => void) => {
     useEffect(() => {
-        function handleKeypress(e: any) {
+        function handleKeypress(e: KeyboardEvent) {
             if (e.key === 'Escape') {
                 close();
             }

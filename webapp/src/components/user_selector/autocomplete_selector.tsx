@@ -3,7 +3,7 @@ import PropTypes from 'prop-types';
 import AsyncSelect from 'react-select/async';
 import {useSelector} from 'react-redux';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
-import {components} from 'react-select';
+import {components, CSSObjectWithLabel, ControlProps, OptionProps} from 'react-select';
 
 import {
     getColorStyles,
@@ -25,12 +25,14 @@ export type UserOption = {
     last_picture_update?: number;
 };
 
+export type Theme = Record<string, string>;
+
 export type Props = {
     value: UserOption | null;
     onChange: (user: UserOption | null) => void;
     placeholder: string;
     loadOptions: (inputValue: string, callback: (options: UserOption[]) => void) => void;
-    theme: any;
+    theme: Theme;
     siteURL?: string;
     isDisabled?: boolean;
 };
@@ -187,19 +189,22 @@ export default class AutocompleteSelector extends Component<Props> {
         );
     };
 
-    renderOption = (optionProps: any) => {
+    renderOption = (optionProps: OptionProps<UserOption, false>) => {
         const colorStyles = getColorStyles(this.props.theme);
+        const optionStyles = {
+            styles: {
+                option: (base: CSSObjectWithLabel, state: OptionProps<UserOption, false>) => ({
+                    ...base,
+                    backgroundColor: state.isFocused ? colorStyles.neutral30 : 'transparent',
+                    color: colorStyles.neutral90,
+                    cursor: 'pointer',
+                }),
+            },
+        };
         return (
             <components.Option
                 {...optionProps}
-                styles={{
-                    option: (base: any, state: any) => ({
-                        ...base,
-                        backgroundColor: state.isFocused ? colorStyles.neutral30 : 'transparent',
-                        color: colorStyles.neutral90,
-                        cursor: 'pointer',
-                    }),
-                }}
+                {...optionStyles}
             >
                 <OptionRow
                     user={optionProps.data}
@@ -211,7 +216,7 @@ export default class AutocompleteSelector extends Component<Props> {
         );
     };
 
-    handleSelectChange = (selected: any) => {
+    handleSelectChange = (selected: UserOption | null) => {
         if (typeof this.props.onChange === 'function') {
             this.props.onChange(selected || null);
         }
@@ -236,7 +241,7 @@ export default class AutocompleteSelector extends Component<Props> {
                 components={{Option: this.renderOption}}
                 placeholder={placeholder}
                 styles={{
-                    control: (base: any, state: any) => ({
+                    control: (base: CSSObjectWithLabel, state: ControlProps<UserOption, false>) => ({
                         ...base,
                         backgroundColor: theme.centerChannelBg,
                         color: theme.centerChannelColor,
@@ -246,17 +251,17 @@ export default class AutocompleteSelector extends Component<Props> {
                             borderColor: theme.buttonBg,
                         },
                     }),
-                    menu: (base: any) => ({
+                    menu: (base: CSSObjectWithLabel) => ({
                         ...base,
                         backgroundColor: theme.centerChannelBg,
                         color: theme.centerChannelColor,
                         zIndex: 9999,
                     }),
-                    singleValue: (base: any) => ({
+                    singleValue: (base: CSSObjectWithLabel) => ({
                         ...base,
                         color: theme.centerChannelColor,
                     }),
-                    input: (base: any) => ({
+                    input: (base: CSSObjectWithLabel) => ({
                         ...base,
                         color: theme.centerChannelColor,
                     }),

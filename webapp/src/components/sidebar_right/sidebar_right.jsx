@@ -241,7 +241,7 @@ class SidebarRight extends React.PureComponent {
                         {actionName}
                         <div>{t('todo.rhs.incoming_todos_count', {count: inboxList.length})}</div>
                     </div>
-                    {this.state.showInbox ?
+                    {this.state.showInbox && (
                         <ToDoIssues
                             issues={inboxList}
                             theme={this.props.theme}
@@ -253,7 +253,8 @@ class SidebarRight extends React.PureComponent {
                             bump={this.props.actions.bump}
                             requestHelp={this.props.actions.requestHelp}
                             siteURL={this.props.siteURL}
-                        /> : ''}
+                        />
+                    )}
                 </div>
             );
         }
@@ -364,7 +365,7 @@ class SidebarRight extends React.PureComponent {
                                 theme={this.props.theme}
                                 closeAddBox={this.closeAddBox}
                             />
-                            {(inboxList.length === 0) || (this.state.showMy && todos.length > 0) ?
+                            {((inboxList.length === 0) || (this.state.showMy && todos.length > 0)) && (
                                 <ToDoIssues
                                     issues={todos}
                                     theme={this.props.theme}
@@ -376,7 +377,8 @@ class SidebarRight extends React.PureComponent {
                                     bump={this.props.actions.bump}
                                     requestHelp={this.props.actions.requestHelp}
                                     siteURL={this.props.siteURL}
-                                /> : ''}
+                                />
+                            )}
                         </div>
                     ) : (
                         <TodoHistory

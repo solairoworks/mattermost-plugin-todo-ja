@@ -180,7 +180,6 @@ function TodoItem(props) {
         <CompleteButton
             active={done}
             theme={theme}
-            issueId={issue.id}
             markAsDone={() => setDone(true)}
             completeToast={completeToast}
         />
@@ -231,9 +230,10 @@ function TodoItem(props) {
 
     const removeTodo = useCallback(() => {
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;
-        const confirmMsg = isSentTask ?
-            t('todo.confirm.delete.message_sent') :
-            t('todo.confirm.delete.message');
+        let confirmMsg = t('todo.confirm.delete.message');
+        if (isSentTask) {
+            confirmMsg = t('todo.confirm.delete.message_sent');
+        }
 
         // eslint-disable-next-line no-alert
         if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
