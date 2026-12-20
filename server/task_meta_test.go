@@ -3,10 +3,13 @@
 package main
 
 import (
+	"bytes"
+	"encoding/gob"
 	"encoding/json"
 	"strings"
 	"testing"
 
+	_ "github.com/mattermost/mattermost/server/public/plugin" // registers the gob types of the plugin RPC
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -120,12 +123,16 @@ func TestRankSettingsUnmarshal(t *testing.T) {
 
 func TestClientConfigIncludesRanks(t *testing.T) {
 	cfg := &configuration{RankSettings: rankSettings{Enabled: []string{"S"}, Colors: map[string]string{"S": "#ff0000"}}}
-	assert.Equal(t, []RankInfo{{Rank: "S", Color: "#ff0000"}}, cfg.clientConfig()["ranks"])
-	assert.Equal(t, map[string]string{"S": "#ff0000"}, cfg.clientConfig()["rank_colors"])
+	assert.Equal(t, []interface{}{map[string]interface{}{"rank": "S", "color": "#ff0000"}}, cfg.clientConfig()["ranks"])
+	assert.Equal(t, map[string]interface{}{"S": "#ff0000"}, cfg.clientConfig()["rank_colors"])
+
+	// The config is sent as a WebSocket payload over the plugin RPC with gob.
+	payload := cfg.clientConfig()
+	require.NoError(t, gob.NewEncoder(&bytes.Buffer{}).Encode(&payload))
 
 	empty := &configuration{}
-	assert.Equal(t, []RankInfo{}, empty.clientConfig()["ranks"], "ranks is an empty list, not null")
-	assert.Equal(t, map[string]string{}, empty.clientConfig()["rank_colors"])
+	assert.Equal(t, []interface{}{}, empty.clientConfig()["ranks"], "ranks is an empty list, not null")
+	assert.Equal(t, map[string]interface{}{}, empty.clientConfig()["rank_colors"])
 
 	p := &Plugin{}
 	assert.False(t, p.hasClientConfigChanged(cfg, cfg.Clone()))

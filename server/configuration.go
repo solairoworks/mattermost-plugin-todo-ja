@@ -150,14 +150,15 @@ func (p *Plugin) hasClientConfigChanged(prev *configuration, current *configurat
 	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings)
 }
 
-// clientConfig is the part of the configuration the webapp needs.
+// clientConfig is the part of the configuration the webapp needs. It is also sent as a WebSocket
+// payload, so every value must be gob-encodable (see gobSafe).
 func (c *configuration) clientConfig() map[string]interface{} {
 	return map[string]interface{}{
 		"hide_team_sidebar": c.HideTeamSidebar,
-		"ranks":             c.RankSettings.clientRanks(),
+		"ranks":             gobSafe(c.RankSettings.clientRanks()),
 		// rank_colors also covers ranks that are no longer enabled, so that todos that still
 		// carry such a rank keep their color.
-		"rank_colors": c.RankSettings.clientColors(),
+		"rank_colors": gobSafe(c.RankSettings.clientColors()),
 	}
 }
 

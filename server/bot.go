@@ -135,7 +135,8 @@ func cardProps(card *CardNotification) model.StringInterface {
 		if tasks == nil {
 			tasks = []CardTask{}
 		}
-		props["tasks"] = tasks
+		// Props are sent over the plugin RPC with gob, which cannot encode []CardTask.
+		props["tasks"] = gobSafe(tasks)
 	}
 	return props
 }

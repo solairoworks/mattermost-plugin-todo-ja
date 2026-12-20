@@ -184,3 +184,19 @@ func (r rankSettings) clientColors() map[string]string {
 	}
 	return colors
 }
+
+// gobSafe converts v into the generic JSON types (map[string]interface{}, []interface{}, string,
+// float64, bool). Values put in a WebSocket payload or in post props are sent to the server over
+// the plugin RPC with gob, which fails on types it does not know, such as []RankInfo or
+// map[string]string, and a failed call breaks every later API call of the plugin.
+func gobSafe(v interface{}) interface{} {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	var out interface{}
+	if err := json.Unmarshal(data, &out); err != nil {
+		return nil
+	}
+	return out
+}

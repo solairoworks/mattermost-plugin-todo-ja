@@ -3,6 +3,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/gob"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -88,7 +90,7 @@ func TestCardPropsKeepsExistingKeys(t *testing.T) {
 	assert.NotContains(t, props, "tasks")
 
 	reminder := cardProps(&CardNotification{CardType: CardTypeReminder})
-	assert.Equal(t, []CardTask{}, reminder["tasks"])
+	assert.Equal(t, []interface{}{}, reminder["tasks"])
 	assert.NotContains(t, reminder, "requester")
 }
 
@@ -198,4 +200,23 @@ func TestCardPropsMeta(t *testing.T) {
 	assert.Equal(t, "2026-12-25", props["oldDueDate"])
 	assert.Equal(t, "09:00", props["oldDueTime"])
 	assert.NotContains(t, props, "oldRank")
+}
+
+// Post props travel over the plugin RPC with gob: every value must be encodable, or the RPC
+// connection breaks and every later API call of the plugin fails.
+func TestCardPropsAreGobEncodable(t *testing.T) {
+	props := cardProps(&CardNotification{
+		CardType: CardTypeReminder,
+		Tasks:    []CardTask{{Todo: "a", TaskMeta: TaskMeta{DueDate: "2026-12-25", Rank: "S"}}},
+		Meta:     TaskMeta{DueDate: "2026-12-25", Rank: "S"},
+	})
+	require.NoError(t, gob.NewEncoder(&bytes.Buffer{}).Encode(&model.Post{Props: props}))
+
+	tasks, ok := props["tasks"].([]interface{})
+	require.True(t, ok)
+	require.Len(t, tasks, 1)
+	task := tasks[0].(map[string]interface{})
+	assert.Equal(t, "a", task["todo"])
+	assert.Equal(t, "2026-12-25", task["due_date"])
+	assert.Equal(t, "S", task["rank"])
 }
