@@ -48,6 +48,8 @@
     "todo.toast.undo": "元に戻す",
     "todo.form.title_placeholder": "タイトルを入力",
     "todo.form.description_placeholder": "説明を入力",
+    "todo.form.title_hint": "Enterで改行・{key}+Enterで保存・Escでキャンセル",
+    "todo.form.description_hint": "Enterで改行・{key}+Enterで保存（タイトルが空ならタイトルへ移動）・Escでキャンセル",
     "todo.form.add_to_thread": "スレッドに紐づける",
     "todo.form.add_to_thread_help": "選択すると、紐づけたタスクが追加・変更・完了されたときにTodo Botがスレッドに返信します。",
     "todo.form.assign_to": "割り当てる…",
