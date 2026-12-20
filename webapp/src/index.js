@@ -11,6 +11,7 @@ import reducer from './reducer';
 import PostTypeTodo from './components/post_type_todo';
 import TeamSidebar from './components/team_sidebar';
 import ChannelHeaderButton from './components/channel_header_button';
+import {ADMIN_CONSOLE_SETTINGS} from './components/admin_settings';
 import {getPluginServerRoute} from './selectors';
 import {setI18nStore, t} from './i18n';
 
@@ -87,6 +88,11 @@ export default class Plugin {
         document.addEventListener('click', activityFunc);
 
         registry.registerPostTypeComponent('custom_todo', PostTypeTodo);
+
+        // Localized System Console settings (plugin.json text cannot be translated).
+        Object.entries(ADMIN_CONSOLE_SETTINGS).forEach(([key, component]) => {
+            registry.registerAdminConsoleCustomSetting(key, component, {showTitle: false});
+        });
     }
 
     deinitialize() {
