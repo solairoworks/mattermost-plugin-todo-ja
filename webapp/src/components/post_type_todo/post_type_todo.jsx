@@ -5,6 +5,8 @@ import {makeStyleFromTheme, changeOpacity} from 'mattermost-redux/utils/theme_ut
 
 import {t} from '../../i18n';
 
+import CardRows from './card_rows';
+import {getCardTasks} from './card_utils';
 import MentionText from './mention_text';
 
 export default class PostTypeTodo extends React.PureComponent {
@@ -118,6 +120,7 @@ export default class PostTypeTodo extends React.PureComponent {
                 </svg>
             );
         case 'declined':
+        case 'blocked':
             return (
                 <svg {...commonProps}>
                     <circle
@@ -173,6 +176,36 @@ export default class PostTypeTodo extends React.PureComponent {
                     <path d='M13.73 21a2 2 0 0 1-3.46 0'/>
                 </svg>
             );
+        case 'reminder':
+            return (
+                <svg {...commonProps}>
+                    <rect
+                        x='3'
+                        y='4'
+                        width='18'
+                        height='18'
+                        rx='2'
+                    />
+                    <line
+                        x1='16'
+                        y1='2'
+                        x2='16'
+                        y2='6'
+                    />
+                    <line
+                        x1='8'
+                        y1='2'
+                        x2='8'
+                        y2='6'
+                    />
+                    <line
+                        x1='3'
+                        y1='10'
+                        x2='21'
+                        y2='10'
+                    />
+                </svg>
+            );
         default:
             return (
                 <svg {...commonProps}>
@@ -205,55 +238,59 @@ export default class PostTypeTodo extends React.PureComponent {
             return {accentColor: warningColor, badgeText: t('todo.post.help')};
         case 'bumped':
             return {accentColor: warningColor, badgeText: t('todo.post.bumped')};
+        case 'blocked':
+            return {accentColor: dangerColor, badgeText: t('todo.post.blocked')};
         default:
             return {accentColor: primaryColor, badgeText: ''};
         }
     };
 
+    renderPermalink = (postPermalink, style) => {
+        if (!postPermalink) {
+            return null;
+        }
+        return (
+            <div style={style.permalink}>
+                <a
+                    href={postPermalink}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                >
+                    {t('todo.post.permalink')}
+                </a>
+            </div>
+        );
+    };
+
     renderCardBody = (propsData, cardType, style) => {
-        if (cardType === 'edited') {
-            return (
-                <div style={style.diffContainer}>
-                    <div style={style.diffBlockBefore}>
-                        <div style={style.diffLabel}>
-                            {t('todo.post.before')}
-                        </div>
-                        <div style={style.todoTitleMuted}>
-                            {propsData.oldTodo}
-                        </div>
-                        {propsData.oldDescription && (
-                            <div style={style.descriptionMuted}>
-                                {propsData.oldDescription}
-                            </div>
-                        )}
-                    </div>
-                    <div style={style.diffBlockAfter}>
-                        <div style={style.diffLabel}>
-                            {t('todo.post.after')}
-                        </div>
-                        <div style={style.todoTitle}>
-                            {propsData.todo}
-                        </div>
-                        {propsData.description && (
-                            <div style={style.description}>
-                                {propsData.description}
-                            </div>
-                        )}
-                    </div>
+        const {theme} = this.props;
+        const tasks = getCardTasks(propsData, cardType);
+
+        if (cardType === 'reminder') {
+            return tasks.map((task, index) => (
+                <div
+                    key={task.key}
+                    style={index > 0 ? style.taskSeparator : null}
+                >
+                    <CardRows
+                        task={task}
+                        theme={theme}
+                    />
+                    {this.renderPermalink(task.postPermalink, style)}
                 </div>
-            );
+            ));
         }
 
+        const isEdited = cardType === 'edited';
         return (
             <React.Fragment>
-                <div style={style.todoTitle}>
-                    {propsData.todo}
-                </div>
-                {propsData.description && (
-                    <div style={style.description}>
-                        {propsData.description}
-                    </div>
-                )}
+                <CardRows
+                    task={tasks[0]}
+                    oldTodo={isEdited ? propsData.oldTodo : ''}
+                    oldDescription={isEdited ? propsData.oldDescription : ''}
+                    theme={theme}
+                />
+                {this.renderPermalink(propsData.postPermalink, style)}
             </React.Fragment>
         );
     };
@@ -379,17 +416,6 @@ export default class PostTypeTodo extends React.PureComponent {
                     }}
                 >
                     {this.renderCardBody(propsData, cardType, style)}
-                    {propsData.postPermalink && (
-                        <div style={style.permalink}>
-                            <a
-                                href={propsData.postPermalink}
-                                target='_blank'
-                                rel='noopener noreferrer'
-                            >
-                                {t('todo.post.permalink')}
-                            </a>
-                        </div>
-                    )}
                     {actionArea}
                 </div>
             </div>
@@ -427,51 +453,10 @@ const getStyle = makeStyleFromTheme((theme) => {
             borderRadius: '4px',
             padding: '10px 12px',
         },
-        todoTitle: {
-            fontWeight: 600,
-            color: theme.centerChannelColor,
-            wordBreak: 'break-word',
-        },
-        todoTitleMuted: {
-            fontWeight: 500,
-            color: changeOpacity(theme.centerChannelColor, 0.7),
-            textDecoration: 'line-through',
-            wordBreak: 'break-word',
-        },
-        description: {
-            marginTop: '4px',
-            fontSize: '13px',
-            color: changeOpacity(theme.centerChannelColor, 0.8),
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-word',
-        },
-        descriptionMuted: {
-            marginTop: '4px',
-            fontSize: '13px',
-            color: changeOpacity(theme.centerChannelColor, 0.6),
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-word',
-        },
-        diffContainer: {
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-        },
-        diffBlockBefore: {
-            padding: '6px 8px',
-            borderRadius: '4px',
-            backgroundColor: changeOpacity(theme.centerChannelColor, 0.04),
-        },
-        diffBlockAfter: {
-            padding: '6px 8px',
-            borderRadius: '4px',
-            backgroundColor: changeOpacity(theme.buttonBg, 0.08),
-        },
-        diffLabel: {
-            fontSize: '11px',
-            fontWeight: 600,
-            color: changeOpacity(theme.centerChannelColor, 0.64),
-            marginBottom: '2px',
+        taskSeparator: {
+            marginTop: '8px',
+            paddingTop: '8px',
+            borderTop: `1px solid ${changeOpacity(theme.centerChannelColor, 0.08)}`,
         },
         permalink: {
             marginTop: '6px',
