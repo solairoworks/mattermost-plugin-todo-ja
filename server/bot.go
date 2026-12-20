@@ -161,20 +161,30 @@ func setMetaProps(props model.StringInterface, prefix string, meta TaskMeta) {
 	}
 }
 
-// cardMetaText builds the 4th row of a card: "⏰ Due: ...　🏅 Rank: S". It returns an empty
-// string when neither is set. With old values, a changed value is shown as "old → new".
+// cardMetaText builds the 4th row of a card: "⏰ Due: ...". It returns an empty string when no due
+// date is set. With old values, a changed value is shown as "old → new". The rank is shown in the
+// title row instead (see cardRankPrefix).
 func cardMetaText(locale string, meta, oldMeta TaskMeta) string {
 	dueText := cardMetaChange(locale, formatDue(locale, oldMeta), formatDue(locale, meta))
-	rankText := cardMetaChange(locale, oldMeta.Rank, meta.Rank)
+	if dueText == "" {
+		return ""
+	}
+	return "⏰ " + translate(locale, "card.due", dueText)
+}
 
-	var parts []string
-	if dueText != "" {
-		parts = append(parts, "⏰ "+translate(locale, "card.due", dueText))
+// cardRankPrefix is the rank put before the title, e.g. "[S] ", or "~~[B]~~ → [A] " for an edit.
+func cardRankPrefix(locale string, meta, oldMeta TaskMeta) string {
+	label := func(rank string) string {
+		if rank == "" {
+			return ""
+		}
+		return "[" + rank + "]"
 	}
-	if rankText != "" {
-		parts = append(parts, "🏅 "+translate(locale, "card.rank", rankText))
+	text := cardMetaChange(locale, label(oldMeta.Rank), label(meta.Rank))
+	if text == "" {
+		return ""
 	}
-	return strings.Join(parts, "　")
+	return text + " "
 }
 
 // cardMetaChange shows "old → new" when a value was changed. A removed value is shown as "none".
@@ -218,9 +228,10 @@ func cardChange(oldValue, newValue string) string {
 	return fmt.Sprintf("~~%s~~ → %s", oldValue, newValue)
 }
 
-// appendCardRows adds the three rows of a card: title, description and relation.
+// appendCardRows adds the rows of a card: title (with the rank before it), description, relation
+// and, when set, the due date.
 func appendCardRows(lines []string, locale, viewer, todo, description, requester, assignee string, meta, oldMeta TaskMeta) []string {
-	lines = appendQuotedLines(lines, "📌 "+todo)
+	lines = appendQuotedLines(lines, "📌 "+cardRankPrefix(locale, meta, oldMeta)+todo)
 	if strings.TrimSpace(description) == "" {
 		lines = append(lines, "> 📝 "+translate(locale, "card.no_description"))
 	} else {

@@ -12,7 +12,7 @@ import {useTranslate} from '../../i18n';
 import {useDisplayNames} from '../../user_display';
 
 import {getCardRelation, isChanged, RELATION_NONE, RELATION_OWN} from './card_utils';
-import CardMetaRow from './card_meta_row';
+import CardMetaRow, {CardRank} from './card_meta_row';
 
 const ICON_PATHS = {
     title: (
@@ -144,6 +144,11 @@ export default function CardRows({task, oldTodo, oldDescription, oldMeta, theme}
                     name='title'
                     color={iconColor}
                 />
+                <CardRank
+                    rank={task.meta.rank}
+                    oldRank={oldMeta ? oldMeta.rank : ''}
+                    style={style}
+                />
                 <ChangedText
                     oldValue={oldTodo}
                     newValue={task.todo}
@@ -256,6 +261,12 @@ function getStyle(theme) {
             columnGap: '12px',
             fontSize: '13px',
             color: changeOpacity(theme.centerChannelColor, 0.8),
+        },
+        rank: {
+            flexShrink: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            whiteSpace: 'nowrap',
         },
         metaItem: {
             display: 'inline-flex',

@@ -120,7 +120,6 @@
     "todo.item.due": "期限: {date}",
     "todo.item.overdue": "期限切れ",
     "todo.post.due_label": "期限:",
-    "todo.post.rank_label": "ランク:",
     "todo.post.none": "なし",
     "todo.admin.rank_settings.label": "ランク:",
     "todo.admin.rank_settings.help": "タスクに設定できるランクにチェックを入れます。1つもチェックしない場合、ランクは利用できません。ランクごとの文字色も選べ、タスク一覧と通知カードのランク表示に使われます。すでにそのランクが設定されたタスクは、あとでチェックを外しても表示が残ります。",

@@ -120,7 +120,6 @@
     "todo.item.due": "Due: {date}",
     "todo.item.overdue": "Overdue",
     "todo.post.due_label": "Due:",
-    "todo.post.rank_label": "Rank:",
     "todo.post.none": "None",
     "todo.admin.rank_settings.label": "Ranks:",
     "todo.admin.rank_settings.help": "Check the ranks that can be set on a Todo. If none is checked, ranks are not available. You can also choose the text color of each rank, which is used in the Todo list and in notification cards. Todos that already have a rank that is later unchecked keep it.",

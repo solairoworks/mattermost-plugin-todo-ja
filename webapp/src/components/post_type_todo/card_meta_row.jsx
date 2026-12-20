@@ -1,11 +1,11 @@
-// Added in this fork: the row of a notification card that shows the due date and rank.
+// Added in this fork: the due date row and the rank shown before the title of a notification card.
 
 import React from 'react';
 import PropTypes from 'prop-types';
 import {useSelector} from 'react-redux';
 
 import {getLocaleFromState, useTranslate} from '../../i18n';
-import {formatDue, hasTaskMeta} from '../../task_meta';
+import {formatDue} from '../../task_meta';
 import RankBadge from '../task_meta/rank_badge';
 
 const metaShape = PropTypes.shape({
@@ -15,7 +15,7 @@ const metaShape = PropTypes.shape({
 });
 
 // Changed shows "old → new" when the value of an edited task changed, and the value otherwise.
-function Changed({oldValue, newValue, render, style}) {
+export function Changed({oldValue, newValue, render, style}) {
     const t = useTranslate();
     if (!oldValue || oldValue === newValue) {
         return <span>{newValue ? render(newValue) : null}</span>;
@@ -36,47 +36,55 @@ Changed.propTypes = {
     style: PropTypes.object.isRequired,
 };
 
+// CardRank is the rank shown between the title icon and the title, as a colored badge. An edit
+// shows "old → new" at the same place.
+export function CardRank({rank, oldRank, style}) {
+    if (!rank && !oldRank) {
+        return null;
+    }
+    return (
+        <span style={style.rank}>
+            <Changed
+                oldValue={oldRank || ''}
+                newValue={rank}
+                render={(value) => <RankBadge rank={value}/>}
+                style={style}
+            />
+        </span>
+    );
+}
+
+CardRank.propTypes = {
+    rank: PropTypes.string,
+    oldRank: PropTypes.string,
+    style: PropTypes.object.isRequired,
+};
+
 export default function CardMetaRow({meta, oldMeta, icon, style}) {
     const t = useTranslate();
     const locale = useSelector(getLocaleFromState);
 
-    // A change that only removes values still needs the row, to show "old → none".
-    if (!hasTaskMeta(meta) && !hasTaskMeta(oldMeta)) {
-        return null;
-    }
-
     const dueText = formatDue(locale, meta.dueDate, meta.dueTime);
     const oldDueText = oldMeta ? formatDue(locale, oldMeta.dueDate, oldMeta.dueTime) : '';
-    const oldRank = oldMeta ? oldMeta.rank : '';
-    const showDue = Boolean(dueText || oldDueText);
-    const showRank = Boolean(meta.rank || oldRank);
+
+    // A change that only removes the due date still needs the row, to show "old → none".
+    if (!dueText && !oldDueText) {
+        return null;
+    }
 
     return (
         <div style={style.row}>
             {icon}
             <span style={style.metaText}>
-                {showDue && (
-                    <span style={style.metaItem}>
-                        {t('todo.post.due_label') + ' '}
-                        <Changed
-                            oldValue={oldDueText}
-                            newValue={dueText}
-                            render={(text) => text}
-                            style={style}
-                        />
-                    </span>
-                )}
-                {showRank && (
-                    <span style={style.metaItem}>
-                        {t('todo.post.rank_label') + ' '}
-                        <Changed
-                            oldValue={oldRank}
-                            newValue={meta.rank}
-                            render={(rank) => <RankBadge rank={rank}/>}
-                            style={style}
-                        />
-                    </span>
-                )}
+                <span style={style.metaItem}>
+                    {t('todo.post.due_label') + ' '}
+                    <Changed
+                        oldValue={oldDueText}
+                        newValue={dueText}
+                        render={(text) => text}
+                        style={style}
+                    />
+                </span>
             </span>
         </div>
     );
