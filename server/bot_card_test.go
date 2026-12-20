@@ -3,6 +3,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/gob"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -88,7 +90,7 @@ func TestCardPropsKeepsExistingKeys(t *testing.T) {
 	assert.NotContains(t, props, "tasks")
 
 	reminder := cardProps(&CardNotification{CardType: CardTypeReminder})
-	assert.Equal(t, []CardTask{}, reminder["tasks"])
+	assert.Equal(t, []interface{}{}, reminder["tasks"])
 	assert.NotContains(t, reminder, "requester")
 }
 
@@ -142,4 +144,81 @@ func TestReplyPostBotPostsCardWithoutButtons(t *testing.T) {
 	assert.NotContains(t, created.Props, "issueId")
 	assert.Contains(t, created.Message, "> 👤 @alice → @bob")
 	assert.Equal(t, "i1", card.IssueID, "the caller's card must not be modified")
+}
+
+func TestBuildCardMessageWithDueAndRank(t *testing.T) {
+	msg := buildCardMessage(localeJA, "bob", &CardNotification{
+		CardType:      CardTypeRequest,
+		HeaderMessage: "header",
+		Todo:          "見積書",
+		Requester:     "alice",
+		Assignee:      "bob",
+		Meta:          TaskMeta{DueDate: "2026-12-25", DueTime: "18:00", Rank: "S"},
+	})
+	assert.Equal(t, "> **header**\n> 📌 [S] 見積書\n> 📝 説明なし\n> 👤 @alice さん → あなた\n> ⏰ 期限: 2026年12月25日(金) 18:00", msg)
+
+	// No time: only the date is shown. No rank: the rank is left out.
+	msg = buildCardMessage(localeEN, "", &CardNotification{
+		CardType:      CardTypeRequest,
+		HeaderMessage: "header",
+		Todo:          "task",
+		Meta:          TaskMeta{DueDate: "2026-12-25"},
+	})
+	assert.Equal(t, "> **header**\n> 📌 task\n> 📝 No description\n> ⏰ Due: Fri, December 25, 2026", msg)
+}
+
+func TestBuildCardMessageEditedMeta(t *testing.T) {
+	msg := buildCardMessage(localeEN, "alice", &CardNotification{
+		CardType:      CardTypeEdited,
+		HeaderMessage: "edited",
+		Todo:          "t",
+		Meta:          TaskMeta{DueDate: "2026-12-26", Rank: "A"},
+		OldMeta:       TaskMeta{DueDate: "2026-12-25", DueTime: "09:00", Rank: "B"},
+	})
+	assert.Contains(t, msg, "> 📌 ~~[B]~~ → [A] t\n")
+	assert.Contains(t, msg, "> ⏰ Due: ~~Fri, December 25, 2026 09:00~~ → Sat, December 26, 2026")
+	assert.NotContains(t, msg, "Rank")
+
+	// Removing the rank shows "None".
+	msg = buildCardMessage(localeEN, "alice", &CardNotification{
+		CardType:      CardTypeEdited,
+		HeaderMessage: "edited",
+		Todo:          "t",
+		Meta:          TaskMeta{DueDate: "2026-12-26"},
+		OldMeta:       TaskMeta{DueDate: "2026-12-26", Rank: "B"},
+	})
+	assert.Contains(t, msg, "> 📌 ~~[B]~~ → None t\n")
+}
+
+func TestCardPropsMeta(t *testing.T) {
+	props := cardProps(&CardNotification{
+		CardType: CardTypeEdited,
+		Meta:     TaskMeta{DueDate: "2026-12-26", Rank: "A"},
+		OldMeta:  TaskMeta{DueDate: "2026-12-25", DueTime: "09:00"},
+	})
+	assert.Equal(t, "2026-12-26", props["dueDate"])
+	assert.Equal(t, "A", props["rank"])
+	assert.NotContains(t, props, "dueTime")
+	assert.Equal(t, "2026-12-25", props["oldDueDate"])
+	assert.Equal(t, "09:00", props["oldDueTime"])
+	assert.NotContains(t, props, "oldRank")
+}
+
+// Post props travel over the plugin RPC with gob: every value must be encodable, or the RPC
+// connection breaks and every later API call of the plugin fails.
+func TestCardPropsAreGobEncodable(t *testing.T) {
+	props := cardProps(&CardNotification{
+		CardType: CardTypeReminder,
+		Tasks:    []CardTask{{Todo: "a", TaskMeta: TaskMeta{DueDate: "2026-12-25", Rank: "S"}}},
+		Meta:     TaskMeta{DueDate: "2026-12-25", Rank: "S"},
+	})
+	require.NoError(t, gob.NewEncoder(&bytes.Buffer{}).Encode(&model.Post{Props: props}))
+
+	tasks, ok := props["tasks"].([]interface{})
+	require.True(t, ok)
+	require.Len(t, tasks, 1)
+	task := tasks[0].(map[string]interface{})
+	assert.Equal(t, "a", task["todo"])
+	assert.Equal(t, "2026-12-25", task["due_date"])
+	assert.Equal(t, "S", task["rank"])
 }

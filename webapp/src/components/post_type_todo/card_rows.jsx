@@ -12,6 +12,7 @@ import {useTranslate} from '../../i18n';
 import {useDisplayNames} from '../../user_display';
 
 import {getCardRelation, isChanged, RELATION_NONE, RELATION_OWN} from './card_utils';
+import CardMetaRow, {CardRank} from './card_meta_row';
 
 const ICON_PATHS = {
     title: (
@@ -48,6 +49,16 @@ const ICON_PATHS = {
             />
         </React.Fragment>
     ),
+    due: (
+        <React.Fragment>
+            <circle
+                cx='12'
+                cy='12'
+                r='10'
+            />
+            <polyline points='12 6 12 12 16 14'/>
+        </React.Fragment>
+    ),
     people: (
         <React.Fragment>
             <path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/>
@@ -82,7 +93,7 @@ function RowIcon({name, color}) {
 }
 
 RowIcon.propTypes = {
-    name: PropTypes.oneOf(['title', 'description', 'people']).isRequired,
+    name: PropTypes.oneOf(['title', 'description', 'people', 'due']).isRequired,
     color: PropTypes.string.isRequired,
 };
 
@@ -106,7 +117,7 @@ ChangedText.propTypes = {
     mutedStyle: PropTypes.object,
 };
 
-export default function CardRows({task, oldTodo, oldDescription, theme}) {
+export default function CardRows({task, oldTodo, oldDescription, oldMeta, theme}) {
     const t = useTranslate();
     const currentUser = useSelector(getCurrentUser);
     const displayName = useDisplayNames([task.requester, task.assignee]);
@@ -132,6 +143,11 @@ export default function CardRows({task, oldTodo, oldDescription, theme}) {
                 <RowIcon
                     name='title'
                     color={iconColor}
+                />
+                <CardRank
+                    rank={task.meta.rank}
+                    oldRank={oldMeta ? oldMeta.rank : ''}
+                    style={style}
                 />
                 <ChangedText
                     oldValue={oldTodo}
@@ -173,6 +189,17 @@ export default function CardRows({task, oldTodo, oldDescription, theme}) {
                     </span>
                 </div>
             )}
+            <CardMetaRow
+                meta={task.meta}
+                oldMeta={oldMeta}
+                style={style}
+                icon={(
+                    <RowIcon
+                        name='due'
+                        color={iconColor}
+                    />
+                )}
+            />
         </div>
     );
 }
@@ -183,9 +210,11 @@ CardRows.propTypes = {
         description: PropTypes.string,
         requester: PropTypes.string,
         assignee: PropTypes.string,
+        meta: PropTypes.object.isRequired,
     }).isRequired,
     oldTodo: PropTypes.string,
     oldDescription: PropTypes.string,
+    oldMeta: PropTypes.object,
     theme: PropTypes.object.isRequired,
 };
 
@@ -224,6 +253,25 @@ function getStyle(theme) {
         relation: {
             fontSize: '13px',
             color: changeOpacity(theme.centerChannelColor, 0.8),
+        },
+        metaText: {
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: '12px',
+            fontSize: '13px',
+            color: changeOpacity(theme.centerChannelColor, 0.8),
+        },
+        rank: {
+            flexShrink: 0,
+            display: 'inline-flex',
+            alignItems: 'center',
+            whiteSpace: 'nowrap',
+        },
+        metaItem: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
         },
     };
 }

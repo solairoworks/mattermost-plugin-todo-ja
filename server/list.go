@@ -151,8 +151,8 @@ func (l *listManager) GetHistory(userID string) (*HistoryResponse, error) {
 	return resp, nil
 }
 
-func (l *listManager) AddIssue(userID, message, postPermalink, description, postID string) (*Issue, error) {
-	issue := newIssue(message, postPermalink, description, postID)
+func (l *listManager) AddIssue(userID, message, postPermalink, description, postID string, meta TaskMeta) (*Issue, error) {
+	issue := newIssue(message, postPermalink, description, postID, meta)
 
 	if err := l.store.SaveIssue(issue); err != nil {
 		return nil, err
@@ -168,13 +168,13 @@ func (l *listManager) AddIssue(userID, message, postPermalink, description, post
 	return issue, nil
 }
 
-func (l *listManager) SendIssue(senderID, receiverID, message, postPermalink, description, postID string) (string, error) {
-	senderIssue := newIssue(message, postPermalink, description, postID)
+func (l *listManager) SendIssue(senderID, receiverID, message, postPermalink, description, postID string, meta TaskMeta) (string, error) {
+	senderIssue := newIssue(message, postPermalink, description, postID, meta)
 	if err := l.store.SaveIssue(senderIssue); err != nil {
 		return "", err
 	}
 
-	receiverIssue := newIssue(message, postPermalink, description, postID)
+	receiverIssue := newIssue(message, postPermalink, description, postID, meta)
 	if err := l.store.SaveIssue(receiverIssue); err != nil {
 		if rollbackError := l.store.RemoveIssue(senderIssue.ID); rollbackError != nil {
 			l.api.LogError("cannot rollback sender issue after send error, Err=", err.Error())
@@ -310,33 +310,56 @@ func (l *listManager) CompleteIssue(userID, issueID string) (issue *Issue, forei
 	return issue, ir.ForeignUserID, issueList, nil
 }
 
-func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription string) (foreignUserID, list, oldMessage, oldDescription, postPermalink string, err error) {
+// EditResult describes the outcome of EditIssue: the other party and the values before the edit.
+type EditResult struct {
+	ForeignUserID  string
+	List           string
+	OldMessage     string
+	OldDescription string
+	OldMeta        TaskMeta
+	PostPermalink  string
+	// Meta is the due date, due time and rank after the edit.
+	Meta TaskMeta
+}
+
+// EditIssue updates the message, description and, when newMeta is not nil, the due date / time and
+// rank of an issue. A nil newMeta leaves them as they are.
+func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription string, newMeta *TaskMeta) (*EditResult, error) {
 	issue, err := l.store.GetIssue(issueID)
 	if err != nil {
-		return "", "", "", "", "", err
+		return nil, err
 	}
 
 	list, ir, _ := l.store.GetIssueListAndReference(userID, issueID)
 	if ir == nil {
-		return "", "", "", "", "", errors.New("reference not found")
+		return nil, errors.New("reference not found")
 	}
 
-	oldMessage = issue.Message
-	oldDescription = issue.Description
-	postPermalink = issue.PostPermalink
+	result := &EditResult{
+		ForeignUserID:  ir.ForeignUserID,
+		List:           list,
+		OldMessage:     issue.Message,
+		OldDescription: issue.Description,
+		OldMeta:        issue.TaskMeta,
+		PostPermalink:  issue.PostPermalink,
+	}
 
 	isEditedByReceiver := list == InListKey || (list == MyListKey && ir.ForeignUserID != "")
 
 	if ir.ForeignIssueID != "" {
 		foreignIssue, foreignErr := l.store.GetIssue(ir.ForeignIssueID)
 		if foreignErr == nil {
-			oldMessage = foreignIssue.Message
-			oldDescription = foreignIssue.Description
-			if postPermalink == "" {
-				postPermalink = foreignIssue.PostPermalink
+			result.OldMessage = foreignIssue.Message
+			result.OldDescription = foreignIssue.Description
+			result.OldMeta = foreignIssue.TaskMeta
+			if result.PostPermalink == "" {
+				result.PostPermalink = foreignIssue.PostPermalink
 			}
 			foreignIssue.Message = newMessage
 			foreignIssue.Description = newDescription
+			if newMeta != nil {
+				foreignIssue.TaskMeta = *newMeta
+			}
 			if isEditedByReceiver {
 				foreignIssue.EditedByReceiver = true
 			}
@@ -349,12 +372,15 @@ func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription stri
 
 	issue.Message = newMessage
 	issue.Description = newDescription
-	err = l.store.SaveIssue(issue)
-	if err != nil {
-		return "", "", "", "", "", err
+	if newMeta != nil {
+		issue.TaskMeta = *newMeta
+	}
+	if err = l.store.SaveIssue(issue); err != nil {
+		return nil, err
 	}
 
-	return ir.ForeignUserID, list, oldMessage, oldDescription, postPermalink, nil
+	result.Meta = issue.TaskMeta
+	return result, nil
 }
 
 func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, err error) {
@@ -409,7 +435,7 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 		}
 	}
 
-	receiverIssue := newIssue(issue.Message, issue.PostPermalink, issue.Description, issue.PostID)
+	receiverIssue := newIssue(issue.Message, issue.PostPermalink, issue.Description, issue.PostID, issue.TaskMeta)
 	if err := l.store.SaveIssue(receiverIssue); err != nil {
 		return nil, "", "", err
 	}

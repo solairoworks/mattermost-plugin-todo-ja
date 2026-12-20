@@ -109,5 +109,21 @@
     "todo.admin.default_language.option.en": "English",
     "todo.admin.default_language.option.ja": "Japanese (日本語)",
     "todo.admin.history_retention_days.label": "History retention period (days):",
-    "todo.admin.history_retention_days.help": "Completed and deleted Todos are kept as history for this number of days and can be viewed from the Todo list. Set 0 to disable the history. (Max 3650)"
+    "todo.admin.history_retention_days.help": "Completed and deleted Todos are kept as history for this number of days and can be viewed from the Todo list. Set 0 to disable the history. (Max 3650)",
+    "todo.form.due_date": "Due date",
+    "todo.form.due_time": "Time (optional)",
+    "todo.form.rank": "Rank",
+    "todo.form.rank_none": "None",
+    "todo.form.rank_retired": "{rank} (no longer available)",
+    "todo.form.due_clear": "Clear due date",
+    "todo.form.due_past_warning": "The due date and time you set are in the past.",
+    "todo.item.due": "Due: {date}",
+    "todo.item.overdue": "Overdue",
+    "todo.post.due_label": "Due:",
+    "todo.post.none": "None",
+    "todo.admin.rank_settings.label": "Ranks:",
+    "todo.admin.rank_settings.help": "Check the ranks that can be set on a Todo. If none is checked, ranks are not available. You can also choose the text color of each rank, which is used in the Todo list and in notification cards. Todos that already have a rank that is later unchecked keep it.",
+    "todo.admin.rank_settings.color_of": "Text color of rank {rank}",
+    "todo.admin.rank_settings.reset_color": "Use default color",
+    "todo.admin.rank_settings.default_color": "Default text color"
 }

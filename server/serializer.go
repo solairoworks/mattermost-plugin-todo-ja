@@ -39,6 +39,8 @@ type AddAPIRequest struct {
 	Description   string `json:"description"`
 	SendTo        string `json:"send_to"`
 	PostID        string `json:"post_id"`
+	// TaskMeta holds the optional due date, due time and rank (added in this fork)
+	TaskMeta
 }
 
 func GetAddIssuePayloadFromJSON(data io.Reader) (*AddAPIRequest, error) {
@@ -59,6 +61,12 @@ func (a *AddAPIRequest) IsValid() error {
 		return errors.New("message is required")
 	}
 
+	meta, err := validMeta(a.TaskMeta)
+	if err != nil {
+		return err
+	}
+	a.TaskMeta = meta
+
 	return nil
 }
 
@@ -66,6 +74,30 @@ type EditAPIRequest struct {
 	ID          string `json:"id"`
 	Message     string `json:"message"`
 	Description string `json:"description"`
+	// DueDate, DueTime and Rank are only changed when present in the request, so that an
+	// older client that does not send them keeps the current values (added in this fork).
+	DueDate *string `json:"due_date,omitempty"`
+	DueTime *string `json:"due_time,omitempty"`
+	Rank    *string `json:"rank,omitempty"`
+}
+
+// Meta returns the new due date, due time and rank of the request, or nil when the request
+// does not change them.
+func (e *EditAPIRequest) Meta() *TaskMeta {
+	if e.DueDate == nil && e.DueTime == nil && e.Rank == nil {
+		return nil
+	}
+	meta := TaskMeta{}
+	if e.DueDate != nil {
+		meta.DueDate = *e.DueDate
+	}
+	if e.DueTime != nil {
+		meta.DueTime = *e.DueTime
+	}
+	if e.Rank != nil {
+		meta.Rank = *e.Rank
+	}
+	return &meta
 }
 
 func GetEditIssuePayloadFromJSON(data io.Reader) (*EditAPIRequest, error) {
@@ -84,6 +116,12 @@ func (e *EditAPIRequest) IsValid() error {
 
 	if e.ID == "" {
 		return errors.New("id is required")
+	}
+
+	if meta := e.Meta(); meta != nil {
+		if _, err := validMeta(*meta); err != nil {
+			return err
+		}
 	}
 
 	return nil

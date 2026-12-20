@@ -16,6 +16,9 @@ import CompassIcon from '../icons/compassIcons';
 import {getProfilePicture} from '../../utils';
 import {withI18n} from '../../i18n';
 import {FORM_KEY_ACTION, getFormKeyAction, getSubmitKeyLabel, hasTitle} from '../../form_keys';
+import TaskMetaFields from '../task_meta/task_meta_fields';
+
+const EMPTY_META = {dueDate: '', dueTime: '', rank: ''};
 
 const PostUtils = window.PostUtils;
 
@@ -41,6 +44,7 @@ class AddIssue extends React.PureComponent {
             message: props.message || '',
             postPermalink: props.postPermalink || '',
             description: '',
+            meta: EMPTY_META,
             attachToThread: false,
             previewMarkdown: false,
             isTyping: false,
@@ -64,6 +68,7 @@ class AddIssue extends React.PureComponent {
                 message: '',
                 postPermalink: '',
                 description: '',
+                meta: EMPTY_META,
                 attachToThread: false,
                 previewMarkdown: false,
             };
@@ -85,6 +90,7 @@ class AddIssue extends React.PureComponent {
         this.setState({
             message: '',
             description: '',
+            meta: EMPTY_META,
             postPermalink: '',
             attachToThread: false,
             previewMarkdown: false,
@@ -96,12 +102,13 @@ class AddIssue extends React.PureComponent {
 
     submit = () => {
         const {submit, postID, assignee, closeAddBox, removeAssignee} = this.props;
-        const {message, postPermalink, description, attachToThread} = this.state;
+        const {message, postPermalink, description, meta, attachToThread} = this.state;
         const targetUsername = assignee?.username || '';
 
         this.setState({
             message: '',
             description: '',
+            meta: EMPTY_META,
             postPermalink: '',
             attachToThread: false,
             previewMarkdown: false,
@@ -109,9 +116,9 @@ class AddIssue extends React.PureComponent {
         });
 
         if (attachToThread) {
-            submit(message, postPermalink, description, targetUsername, postID);
+            submit(message, postPermalink, description, targetUsername, postID, meta);
         } else {
-            submit(message, postPermalink, description, targetUsername, '');
+            submit(message, postPermalink, description, targetUsername, '', meta);
         }
 
         removeAssignee();
@@ -212,6 +219,10 @@ class AddIssue extends React.PureComponent {
                                 </React.Fragment>
                             )}
                         </div>
+                        <TaskMetaFields
+                            value={this.state.meta}
+                            onChange={(meta) => this.setState({meta})}
+                        />
                         {this.props.postID && (
                             <div className='todo-add-issue'>
                                 <label>

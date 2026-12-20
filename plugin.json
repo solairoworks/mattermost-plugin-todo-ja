@@ -54,6 +54,14 @@
                 "help_text": "Completed and deleted Todos are kept as history for this number of days and can be viewed from the Todo list. Set 0 to disable the history. (Max 3650) / 完了・削除したタスクを指定した日数だけ履歴として保持し、タスク一覧から確認できます。0 を指定すると履歴を保持しません。（最大 3650）",
                 "placeholder": "30",
                 "default": 30
+            },
+            {
+                "key": "rank_settings",
+                "display_name": "Ranks / ランク:",
+                "type": "text",
+                "help_text": "Ranks that can be set on a Todo and the text color of each rank. When the plugin is enabled this is edited with check boxes and color pickers; the stored value is a JSON text. Available ranks: SSS, SS, S, A, B, C, D, E, F, G, X, Y, Z. / タスクに設定できるランクと、ランクごとの文字色です。プラグインが有効なときはチェックボックスとカラーピッカーで編集します。保存される値は JSON 形式のテキストです。選べるランク: SSS, SS, S, A, B, C, D, E, F, G, X, Y, Z",
+                "placeholder": "",
+                "default": ""
             }
         ]
     }

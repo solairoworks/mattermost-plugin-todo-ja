@@ -8,6 +8,7 @@ import PropTypes from 'prop-types';
 
 import {useTranslate} from '../../i18n';
 
+import RankSettings from './rank_settings';
 import SettingLayout from './setting_layout';
 import {LANGUAGE_OPTIONS, numberInputText, parseNumberInput, toBool, toLanguage} from './setting_values';
 
@@ -133,4 +134,5 @@ export const ADMIN_CONSOLE_SETTINGS = {
     hide_team_sidebar: HideTeamSidebarSetting,
     default_language: DefaultLanguageSetting,
     history_retention_days: HistoryRetentionDaysSetting,
+    rank_settings: RankSettings,
 };

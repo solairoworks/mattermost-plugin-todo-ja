@@ -1,0 +1,82 @@
+// Added in this fork: styles of the rank, due date and their inputs.
+
+.todo-rank {
+    display: inline-block;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+}
+
+.todo-due {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+
+    &--overdue {
+        font-weight: 600;
+        color: var(--error-text);
+    }
+}
+
+.todo-meta-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.todo-meta-fields {
+    margin-top: 8px;
+
+    &__row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    &__field {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        font-weight: 400;
+    }
+
+    &__label {
+        font-size: 11px;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+    }
+
+    &__input {
+        height: 28px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--center-channel-color);
+        background: var(--center-channel-bg);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+        border-radius: 4px;
+    }
+
+    &__clear {
+        margin-top: 4px;
+        padding: 0;
+        font-size: 11px;
+        color: var(--button-bg);
+        background: none;
+        border: 0;
+    }
+
+    &__warning {
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--error-text);
+    }
+}

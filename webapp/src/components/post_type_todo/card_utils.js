@@ -1,4 +1,7 @@
-// Added in this fork: helpers for the three-row notification card.
+// Added in this fork: helpers for the notification card (title, description, relation and, when
+// set, the due date and rank).
+
+import {getTaskMeta} from '../../task_meta';
 
 export const RELATION_NONE = 'none';
 export const RELATION_OWN = 'own';
@@ -30,6 +33,7 @@ function toTask(source, index) {
         requester: asText(data.requester),
         assignee: asText(data.assignee),
         postPermalink: asText(data.postPermalink),
+        meta: getTaskMeta(data),
     };
 }
 

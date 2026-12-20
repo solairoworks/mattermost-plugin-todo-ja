@@ -17,6 +17,9 @@ type Issue struct {
 	BotPostID        string `json:"bot_post_id,omitempty"`
 	Accepted         bool   `json:"accepted,omitempty"`
 	EditedByReceiver bool   `json:"edited_by_receiver,omitempty"`
+
+	// TaskMeta holds the optional due date, due time and rank (added in this fork).
+	TaskMeta
 }
 
 // ExtendedIssue extends the information on Issue to be used on the front-end
@@ -34,8 +37,9 @@ type ListsIssue struct {
 	Out []*ExtendedIssue `json:"out"`
 }
 
-func newIssue(message, postPermalink, description, postID string) *Issue {
+func newIssue(message, postPermalink, description, postID string, meta TaskMeta) *Issue {
 	return &Issue{
+		TaskMeta:      meta,
 		ID:            model.NewId(),
 		CreateAt:      model.GetMillis(),
 		Message:       message,

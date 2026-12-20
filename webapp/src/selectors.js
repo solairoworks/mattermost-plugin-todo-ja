@@ -61,3 +61,8 @@ export const getPluginServerRoute = (state) => {
 
 export const isRhsVisible = (state) => getPluginState(state).isRhsVisible;
 export const isTeamSidebarVisible = (state) => !getPluginState(state).isTeamSidebarHidden;
+
+const EMPTY_RANK_CONFIG = {ranks: [], rankColors: {}};
+export const getRankConfig = (state) => getPluginState(state).rankConfig || EMPTY_RANK_CONFIG;
+export const getEnabledRanks = (state) => getRankConfig(state).ranks;
+export const getRankColors = (state) => getRankConfig(state).rankColors;

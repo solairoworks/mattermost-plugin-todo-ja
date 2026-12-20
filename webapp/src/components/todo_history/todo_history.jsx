@@ -8,6 +8,8 @@ import {getLocaleFromState, useTranslate} from '../../i18n';
 import {handleFormattedTextClick} from '../../utils';
 import {useDisplayNames} from '../../user_display';
 import PostPermalink from '../todo_item/post_permalink';
+import TaskMetaLine from '../task_meta/task_meta_line';
+import {getTaskMeta} from '../../task_meta';
 
 import {filterHistoryEntries, HistoryViewName, DeletedViewName} from './history_utils';
 
@@ -54,6 +56,10 @@ function HistoryItem({entry, theme, siteURL}) {
                 onClick={handleFormattedTextClick}
                 style={style.content}
             >
+                <TaskMetaLine
+                    meta={getTaskMeta(entry)}
+                    active={false}
+                />
                 <div style={entry.status === 'completed' ? style.messageCompleted : style.messageDeleted}>
                     {message}
                 </div>

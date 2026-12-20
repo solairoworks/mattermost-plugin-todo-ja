@@ -26,6 +26,8 @@ type configuration struct {
 	HideTeamSidebar      bool          `json:"hide_team_sidebar"`
 	DefaultLanguage      string        `json:"default_language"`
 	HistoryRetentionDays retentionDays `json:"history_retention_days"`
+	// RankSettings holds the usable ranks and their text colors (added in this fork).
+	RankSettings rankSettings `json:"rank_settings"`
 }
 
 // retentionDays holds the history retention period in days. It accepts both JSON numbers and
@@ -145,7 +147,19 @@ func (p *Plugin) setConfiguration(configuration *configuration) {
 
 // Check whether client configuration are different
 func (p *Plugin) hasClientConfigChanged(prev *configuration, current *configuration) bool {
-	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar
+	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings)
+}
+
+// clientConfig is the part of the configuration the webapp needs. It is also sent as a WebSocket
+// payload, so every value must be gob-encodable (see gobSafe).
+func (c *configuration) clientConfig() map[string]interface{} {
+	return map[string]interface{}{
+		"hide_team_sidebar": c.HideTeamSidebar,
+		"ranks":             gobSafe(c.RankSettings.clientRanks()),
+		// rank_colors also covers ranks that are no longer enabled, so that todos that still
+		// carry such a rank keep their color.
+		"rank_colors": gobSafe(c.RankSettings.clientColors()),
+	}
 }
 
 // OnConfigurationChange is invoked when configuration changes may have been made.

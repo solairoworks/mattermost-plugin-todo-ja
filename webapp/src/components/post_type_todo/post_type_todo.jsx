@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import {makeStyleFromTheme, changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
 import {t} from '../../i18n';
+import {getOldTaskMeta} from '../../task_meta';
 
 import CardRows from './card_rows';
 import {getCardTasks} from './card_utils';
@@ -288,6 +289,7 @@ export default class PostTypeTodo extends React.PureComponent {
                     task={tasks[0]}
                     oldTodo={isEdited ? propsData.oldTodo : ''}
                     oldDescription={isEdited ? propsData.oldDescription : ''}
+                    oldMeta={isEdited ? getOldTaskMeta(propsData) : null}
                     theme={theme}
                 />
                 {this.renderPermalink(propsData.postPermalink, style)}
