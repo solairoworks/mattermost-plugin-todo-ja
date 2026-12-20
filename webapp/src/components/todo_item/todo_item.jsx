@@ -286,7 +286,7 @@ function TodoItem(props) {
     return (
         <div
             key={issue.id}
-            className={`todo-item ${done ? 'todo-item--done' : ''} ${hidden ? 'todo-item--hidden' : ''} `}
+            className={`todo-item ${canComplete(list) ? '' : 'todo-item--no-checkbox'} ${done ? 'todo-item--done' : ''} ${hidden ? 'todo-item--hidden' : ''} `}
         >
             <div style={style.todoTopContent}>
                 <div className='todo-item__content'>
