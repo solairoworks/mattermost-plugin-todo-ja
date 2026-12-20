@@ -169,7 +169,7 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
 
 	postPermalink := ""
-	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, message, "", postPermalink, receiverIssueID)
+	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, message, "", postPermalink, receiverIssueID, senderName, receiver.Username)
 	if botPost != nil {
 		_ = p.listManager.SetIssueBotPostID(receiverIssueID, botPost.Id)
 	}
@@ -290,6 +290,8 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			ActorName:     userName,
+			Requester:     p.listManager.GetUserName(foreignID),
+			Assignee:      userName,
 		})
 	}
 
@@ -298,8 +300,17 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 	responseMessage := translate(executorLocale, "command.pop.success")
 
 	if issue != nil {
-		replyMessage := translate(executorLocale, "thread.popped_todo", userName)
-		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+		requester, assignee := p.requestRelation(extra.UserId, foreignID, false)
+		p.postReplyIfNeeded(issue.PostID, executorLocale, &CardNotification{
+			CardType:      CardTypeCompleted,
+			HeaderMessage: translate(executorLocale, "thread.popped_todo", userName),
+			Todo:          issue.Message,
+			Description:   issue.Description,
+			PostPermalink: issue.PostPermalink,
+			ActorName:     userName,
+			Requester:     requester,
+			Assignee:      assignee,
+		})
 	}
 
 	issues, err := p.listManager.GetIssueList(extra.UserId, MyListKey)

@@ -1,0 +1,49 @@
+// Added in this fork: helpers for the three-row notification card.
+
+export const RELATION_NONE = 'none';
+export const RELATION_OWN = 'own';
+export const RELATION_PAIR = 'pair';
+
+// getCardRelation tells how the third row of a card is shown: nothing for
+// old posts without requester/assignee, "own todo" when nobody else is
+// involved, and "requester → assignee" otherwise.
+export function getCardRelation(requester, assignee) {
+    if (!requester && !assignee) {
+        return RELATION_NONE;
+    }
+    if (!requester || !assignee || requester === assignee) {
+        return RELATION_OWN;
+    }
+    return RELATION_PAIR;
+}
+
+function asText(value) {
+    return typeof value === 'string' ? value : '';
+}
+
+function toTask(source, index) {
+    const data = source || {};
+    return {
+        key: `task-${index}`,
+        todo: asText(data.todo),
+        description: asText(data.description),
+        requester: asText(data.requester),
+        assignee: asText(data.assignee),
+        postPermalink: asText(data.postPermalink),
+    };
+}
+
+// getCardTasks returns the todos shown in a card: the list of a reminder
+// card, or the single todo of any other card.
+export function getCardTasks(propsData, cardType) {
+    const data = propsData || {};
+    if (cardType === 'reminder') {
+        return Array.isArray(data.tasks) ? data.tasks.filter(Boolean).map((task, index) => toTask(task, index)) : [];
+    }
+    return [toTask(data, 0)];
+}
+
+// isChanged reports whether an edit card should show "old → new" for a value.
+export function isChanged(oldValue, newValue) {
+    return Boolean(oldValue) && oldValue !== newValue;
+}

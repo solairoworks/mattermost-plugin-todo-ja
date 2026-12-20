@@ -279,8 +279,15 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 		receiverAllowIncomingTaskRequestsPreference = true
 	}
 	if !receiverAllowIncomingTaskRequestsPreference {
-		replyMessage := translate(executorLocale, "command.send.blocked", receiver.Username)
-		p.PostBotDM(userID, replyMessage)
+		p.PostBotCardDM(userID, &CardNotification{
+			CardType:      CardTypeBlocked,
+			HeaderMessage: translate(executorLocale, "command.send.blocked", receiver.Username),
+			Todo:          addRequest.Message,
+			Description:   addRequest.Description,
+			PostPermalink: addRequest.PostPermalink,
+			Requester:     p.listManager.GetUserName(userID),
+			Assignee:      receiver.Username,
+		})
 		return
 	}
 
@@ -299,22 +306,45 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 
 	senderName := p.listManager.GetUserName(userID)
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
-	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID)
+	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID, senderName, receiver.Username)
 	if botPost != nil {
 		_ = p.listManager.SetIssueBotPostID(issueID, botPost.Id)
 	}
 
-	replyMessage := translate(executorLocale, "thread.sent_todo", senderName, addRequest.SendTo)
-	p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink, executorLocale)
+	p.postReplyIfNeeded(addRequest.PostID, executorLocale, &CardNotification{
+		CardType:      CardTypeRequest,
+		HeaderMessage: translate(executorLocale, "thread.sent_todo", senderName, addRequest.SendTo),
+		Todo:          addRequest.Message,
+		Description:   addRequest.Description,
+		PostPermalink: addRequest.PostPermalink,
+		ActorName:     senderName,
+		Requester:     senderName,
+		Assignee:      receiver.Username,
+	})
 }
 
-func (p *Plugin) postReplyIfNeeded(postID, message, todo, postPermalink, locale string) {
+func (p *Plugin) postReplyIfNeeded(postID, locale string, card *CardNotification) {
 	if postID != "" {
-		err := p.ReplyPostBot(postID, message, todo, postPermalink, locale)
+		err := p.ReplyPostBot(postID, locale, card)
 		if err != nil {
 			p.API.LogError(err.Error())
 		}
 	}
+}
+
+// requestRelation returns the usernames of the requester and the assignee of a
+// todo shared between userID and foreignID. Without a foreign user the todo is
+// userID's own.
+func (p *Plugin) requestRelation(userID, foreignID string, userIsRequester bool) (requester, assignee string) {
+	userName := p.listManager.GetUserName(userID)
+	if foreignID == "" {
+		return userName, ""
+	}
+	foreignName := p.listManager.GetUserName(foreignID)
+	if userIsRequester {
+		return userName, foreignName
+	}
+	return foreignName, userName
 }
 
 func (p *Plugin) updateBotPostResponseStatus(postID, status string) {
@@ -370,8 +400,7 @@ func (p *Plugin) handleLists(w http.ResponseWriter, r *http.Request) {
 		nt := time.Unix(now/1000, 0).In(timezone)
 		lt := time.Unix(lastReminderAt/1000, 0).In(timezone)
 		if nt.Sub(lt).Hours() >= 1 && (nt.Day() != lt.Day() || nt.Month() != lt.Month() || nt.Year() != lt.Year()) {
-			userLocale := p.getUserLocale(userID)
-			p.PostBotDM(userID, translate(userLocale, "dm.daily_reminder", issuesListToString(allListIssue.My, userLocale)))
+			p.postReminderCard(userID, allListIssue.My)
 			p.trackDailySummary(userID)
 			err = p.saveLastReminderTimeForUser(userID)
 			if err != nil {
@@ -392,6 +421,39 @@ func (p *Plugin) handleLists(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		p.API.LogError("Unable to write json response while listing issues err=" + err.Error())
 	}
+}
+
+// postReminderCard sends the daily reminder as a card listing the user's own todos.
+func (p *Plugin) postReminderCard(userID string, issues []*ExtendedIssue) {
+	locale, userName := p.getUserLocaleAndName(userID)
+	p.PostBotCardDM(userID, &CardNotification{
+		CardType:      CardTypeReminder,
+		HeaderMessage: translate(locale, "dm.daily_reminder_card", len(issues)),
+		Tasks:         reminderTasks(userName, issues),
+	})
+}
+
+// reminderTasks turns the user's own list into card tasks. A todo with a
+// foreign user in the own list is one the user accepted from that user.
+func reminderTasks(userName string, issues []*ExtendedIssue) []CardTask {
+	tasks := make([]CardTask, 0, len(issues))
+	for _, issue := range issues {
+		if issue == nil {
+			continue
+		}
+		task := CardTask{
+			Todo:          issue.Message,
+			Description:   issue.Description,
+			PostPermalink: issue.PostPermalink,
+			Requester:     userName,
+		}
+		if issue.ForeignUser != "" {
+			task.Requester = issue.ForeignUser
+			task.Assignee = userName
+		}
+		tasks = append(tasks, task)
+	}
+	return tasks
 }
 
 func (p *Plugin) handleHistory(w http.ResponseWriter, r *http.Request) {
@@ -455,6 +517,11 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 		p.sendRefreshEvent(foreignUserID, lists)
 
 		userName := p.listManager.GetUserName(userID)
+		foreignName := p.listManager.GetUserName(foreignUserID)
+		requester, assignee := foreignName, userName
+		if list == OutListKey {
+			requester, assignee = userName, foreignName
+		}
 		headerMessage := p.localizeForUser(foreignUserID, "dm.edited_todo_card", userName)
 		p.PostBotCardDM(foreignUserID, &CardNotification{
 			CardType:       CardTypeEdited,
@@ -465,6 +532,8 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 			OldDescription: oldDescription,
 			PostPermalink:  postPermalink,
 			ActorName:      userName,
+			Requester:      requester,
+			Assignee:       assignee,
 		})
 	}
 }
@@ -513,7 +582,7 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 		if targetIssueID == "" {
 			targetIssueID = changeRequest.ID
 		}
-		botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, targetIssueID)
+		botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, targetIssueID, userName, receiver.Username)
 		if botPost != nil {
 			_ = p.listManager.SetIssueBotPostID(targetIssueID, botPost.Id)
 		}
@@ -528,6 +597,8 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			ActorName:     userName,
+			Requester:     userName,
+			Assignee:      p.listManager.GetUserName(oldOwner),
 		})
 	}
 }
@@ -566,6 +637,10 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 	p.trackAcceptIssue(userID)
 
 	userName := p.listManager.GetUserName(userID)
+	senderName := ""
+	if sender != "" {
+		senderName = p.listManager.GetUserName(sender)
+	}
 	if acceptedIssue != nil && acceptedIssue.PostID != "" {
 		replyMessage := translate(executorLocale, threadAcceptedTodoKey, userName)
 		if replyMessage == threadAcceptedTodoKey {
@@ -575,7 +650,16 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 				replyMessage = fmt.Sprintf("%s accepted this Todo", userName)
 			}
 		}
-		p.postReplyIfNeeded(acceptedIssue.PostID, replyMessage, acceptedIssue.Message, acceptedIssue.PostPermalink, executorLocale)
+		p.postReplyIfNeeded(acceptedIssue.PostID, executorLocale, &CardNotification{
+			CardType:      CardTypeAccepted,
+			HeaderMessage: replyMessage,
+			Todo:          acceptedIssue.Message,
+			Description:   acceptedIssue.Description,
+			PostPermalink: acceptedIssue.PostPermalink,
+			ActorName:     userName,
+			Requester:     senderName,
+			Assignee:      userName,
+		})
 	}
 
 	p.sendRefreshEvent(userID, []string{MyListKey, InListKey})
@@ -590,6 +674,8 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 			Description:   acceptedIssue.Description,
 			PostPermalink: acceptedIssue.PostPermalink,
 			ActorName:     userName,
+			Requester:     senderName,
+			Assignee:      userName,
 		})
 	}
 }
@@ -611,7 +697,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	issue, foreignID, _, listToUpdate, err := p.listManager.RemoveIssue(userID, declineRequest.ID)
+	issue, foreignID, isSender, listToUpdate, err := p.listManager.RemoveIssue(userID, declineRequest.ID)
 	if err != nil {
 		msg := "Unable to decline issue"
 		p.API.LogError(msg, "err", err.Error())
@@ -629,6 +715,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 	p.trackRemoveIssue(userID)
 
 	userName := p.listManager.GetUserName(userID)
+	requester, assignee := p.requestRelation(userID, foreignID, !isSender)
 	if issue != nil && issue.PostID != "" {
 		replyMessage := translate(executorLocale, threadDeclinedTodoKey, userName)
 		if replyMessage == threadDeclinedTodoKey {
@@ -638,7 +725,16 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 				replyMessage = fmt.Sprintf("%s declined this Todo", userName)
 			}
 		}
-		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+		p.postReplyIfNeeded(issue.PostID, executorLocale, &CardNotification{
+			CardType:      CardTypeDeclined,
+			HeaderMessage: replyMessage,
+			Todo:          issue.Message,
+			Description:   issue.Description,
+			PostPermalink: issue.PostPermalink,
+			ActorName:     userName,
+			Requester:     requester,
+			Assignee:      assignee,
+		})
 	}
 
 	if foreignID != "" && issue != nil {
@@ -651,6 +747,8 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			ActorName:     userName,
+			Requester:     requester,
+			Assignee:      assignee,
 		})
 	}
 }
@@ -689,9 +787,18 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 	p.trackCompleteIssue(userID)
 
 	userName := p.listManager.GetUserName(userID)
+	requester, assignee := p.requestRelation(userID, foreignID, listToUpdate == OutListKey)
 	if issue != nil {
-		replyMessage := translate(executorLocale, "thread.completed_todo", userName)
-		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+		p.postReplyIfNeeded(issue.PostID, executorLocale, &CardNotification{
+			CardType:      CardTypeCompleted,
+			HeaderMessage: translate(executorLocale, "thread.completed_todo", userName),
+			Todo:          issue.Message,
+			Description:   issue.Description,
+			PostPermalink: issue.PostPermalink,
+			ActorName:     userName,
+			Requester:     requester,
+			Assignee:      assignee,
+		})
 	}
 
 	if foreignID == "" || issue == nil {
@@ -708,6 +815,8 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
 		ActorName:     userName,
+		Requester:     requester,
+		Assignee:      assignee,
 	})
 }
 
@@ -751,9 +860,12 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	p.trackRemoveIssue(userID)
 
 	userName := p.listManager.GetUserName(userID)
+	requester, assignee := p.requestRelation(userID, foreignID, !isSender)
 	if issue != nil {
+		replyCardType := CardTypeDeleted
 		replyKey := "thread.removed_todo"
 		if isSender {
+			replyCardType = CardTypeDeclined
 			replyKey = threadDeclinedTodoKey
 		}
 		replyMessage := translate(executorLocale, replyKey, userName)
@@ -764,7 +876,16 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 				replyMessage = fmt.Sprintf("%s declined this Todo", userName)
 			}
 		}
-		p.postReplyIfNeeded(issue.PostID, replyMessage, issue.Message, issue.PostPermalink, executorLocale)
+		p.postReplyIfNeeded(issue.PostID, executorLocale, &CardNotification{
+			CardType:      replyCardType,
+			HeaderMessage: replyMessage,
+			Todo:          issue.Message,
+			Description:   issue.Description,
+			PostPermalink: issue.PostPermalink,
+			ActorName:     userName,
+			Requester:     requester,
+			Assignee:      assignee,
+		})
 	}
 
 	if foreignID == "" || issue == nil {
@@ -790,6 +911,8 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
 		ActorName:     userName,
+		Requester:     requester,
+		Assignee:      assignee,
 	})
 }
 
@@ -834,6 +957,8 @@ func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
 		Description:   todo.Description,
 		PostPermalink: todo.PostPermalink,
 		ActorName:     userName,
+		Requester:     userName,
+		Assignee:      p.listManager.GetUserName(foreignUser),
 	})
 }
 
@@ -870,6 +995,8 @@ func (p *Plugin) handleHelp(w http.ResponseWriter, r *http.Request) {
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
 		ActorName:     userName,
+		Requester:     p.listManager.GetUserName(requesterID),
+		Assignee:      userName,
 	})
 }
 
