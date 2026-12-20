@@ -78,7 +78,6 @@
     "dm.removed_from_todo_card": "@%s removed you from this Todo",
     "dm.help_todo_card": "@%s requested help with this Todo",
     "dm.bumped_todo": "@%s bumped a Todo you received.",
-    "thread.attached_todo": "@%s attached a todo to this thread",
     "thread.sent_todo": "@%s sent @%s a todo attached to this thread",
     "thread.popped_todo": "@%s popped a todo attached to this thread",
     "thread.completed_todo": "@%s completed a todo attached to this thread",

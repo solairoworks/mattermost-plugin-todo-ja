@@ -232,8 +232,6 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	senderName := p.listManager.GetUserName(userID)
-
 	if addRequest.SendTo == "" {
 		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID)
 		if err != nil {
@@ -244,10 +242,9 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 
 		p.trackAddIssue(userID, sourceWebapp, addRequest.PostID != "")
 
+		// A todo kept for oneself is not announced in the thread: the bot reply
+		// would mention the executor and notify everyone following the thread.
 		p.sendRefreshEvent(userID, []string{MyListKey})
-
-		replyMessage := translate(executorLocale, "thread.attached_todo", senderName)
-		p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink, executorLocale)
 
 		return
 	}
@@ -270,10 +267,9 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 
 		p.trackAddIssue(userID, sourceWebapp, addRequest.PostID != "")
 
+		// A todo kept for oneself is not announced in the thread: the bot reply
+		// would mention the executor and notify everyone following the thread.
 		p.sendRefreshEvent(userID, []string{MyListKey})
-
-		replyMessage := translate(executorLocale, "thread.attached_todo", senderName)
-		p.postReplyIfNeeded(addRequest.PostID, replyMessage, addRequest.Message, addRequest.PostPermalink, executorLocale)
 		return
 	}
 
@@ -301,6 +297,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 	p.sendRefreshEvent(userID, []string{OutListKey})
 	p.sendRefreshEvent(receiver.Id, []string{InListKey})
 
+	senderName := p.listManager.GetUserName(userID)
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
 	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID)
 	if botPost != nil {

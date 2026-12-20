@@ -78,7 +78,6 @@
     "dm.removed_from_todo_card": "@%s さん があなたをこのタスクの担当から外しました",
     "dm.help_todo_card": "@%s さん がこのタスクについてヘルプを求めています",
     "dm.bumped_todo": "@%s さん があなたに依頼中のタスクについて、催促しました。",
-    "thread.attached_todo": "@%s さん がこのスレッドにタスクを紐づけました",
     "thread.sent_todo": "@%s さん がこのスレッドに紐づいたタスクを @%s さん に送信しました",
     "thread.popped_todo": "@%s さん がこのスレッドに紐づいたタスクを先頭から削除しました",
     "thread.completed_todo": "@%s さん がこのスレッドに紐づいたタスクを完了させました",
