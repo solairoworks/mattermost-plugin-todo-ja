@@ -37,6 +37,7 @@
     "todo.confirm.delete.title": "タスクの削除",
     "todo.confirm.delete.message": "このタスクを削除してもよろしいですか？",
     "todo.confirm.delete.message_sent": "このタスクを削除してもよろしいですか？担当者に削除通知が送信されます。",
+    "todo.confirm.delete.message_received": "{user} さん から依頼されたタスクを削除しますが、本当によろしいですか？",
     "todo.confirm.delete.confirm": "削除する",
     "todo.confirm.help.title": "ヘルプの要請",
     "todo.confirm.help.message": "{user} さんにこのタスクについてのヘルプ要請通知を送信しますか？",

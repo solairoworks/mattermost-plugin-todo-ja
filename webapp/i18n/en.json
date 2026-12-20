@@ -37,6 +37,7 @@
     "todo.confirm.delete.title": "Delete Todo",
     "todo.confirm.delete.message": "Are you sure you want to delete this Todo?",
     "todo.confirm.delete.message_sent": "Are you sure you want to delete this Todo? The assignee will be notified.",
+    "todo.confirm.delete.message_received": "This will delete the Todo requested by {user}. Are you sure?",
     "todo.confirm.delete.confirm": "Delete",
     "todo.confirm.help.title": "Request Help",
     "todo.confirm.help.message": "Send a help request notification for this Todo to {user}?",

@@ -874,9 +874,14 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p.sendRefreshEvent(foreignID, []string{OutListKey})
+	p.sendRefreshEvent(foreignID, []string{OutListKey, InListKey, MyListKey})
 
-	headerMessage := p.localizeForUser(foreignID, "dm.completed_todo_card", userName)
+	// The requester completing the todo and the assignee completing it need different wording.
+	headerKey := "dm.completed_todo_card"
+	if listToUpdate == OutListKey {
+		headerKey = "dm.completed_todo_by_requester_card"
+	}
+	headerMessage := p.localizeForUser(foreignID, headerKey, userName)
 	p.PostBotCardDM(foreignID, &CardNotification{
 		CardType:      CardTypeCompleted,
 		HeaderMessage: headerMessage,

@@ -251,9 +251,9 @@ function TodoItem(props) {
 
     const removeTodo = useCallback(() => {
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;
-        let confirmMsg = t('todo.confirm.delete.message');
-        if (isSentTask) {
-            confirmMsg = t('todo.confirm.delete.message_sent');
+        let confirmMsg = t(isSentTask ? 'todo.confirm.delete.message_sent' : 'todo.confirm.delete.message');
+        if (isReceivedTask) {
+            confirmMsg = t('todo.confirm.delete.message_received', {user: foreignUserName});
         }
 
         // eslint-disable-next-line no-alert
@@ -271,7 +271,7 @@ function TodoItem(props) {
             removeTimeout.current = null;
             remove(targetIssueId);
         }, 5000);
-    }, [isSentTask, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
+    }, [foreignUserName, isReceivedTask, isSentTask, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
 
     const saveEditedTodo = () => {
         setEditTodo(false);
