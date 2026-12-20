@@ -372,6 +372,12 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 		return nil, "", "", errors.New("trying to change the assignment of a todo not owned")
 	}
 
+	// Assigning an unassigned todo of one's own list to oneself changes nothing.
+	// Without this, a request from oneself to oneself would be created.
+	if userID == sendTo && list == MyListKey && ir.ForeignUserID == "" {
+		return issue, "", "", nil
+	}
+
 	if ir.ForeignUserID != "" {
 		_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, InListKey)
 		_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, MyListKey)
