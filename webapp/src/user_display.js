@@ -42,6 +42,29 @@ export function formatUserDisplayName(user, teammateNameDisplay, fallback = '') 
     return name;
 }
 
+// SELF_QUERY is what a user types in the user selector to find themselves.
+export const SELF_QUERY = '@me';
+
+// isSelfQuery reports whether the selector input asks for the current user.
+export function isSelfQuery(input) {
+    return typeof input === 'string' && input.trim().toLowerCase() === SELF_QUERY;
+}
+
+// pinUserFirst returns users with currentUser moved to the top. When
+// includeIfMissing is true and currentUser is not in users, it is added at the top.
+export function pinUserFirst(users, currentUser, includeIfMissing = false) {
+    const list = users || [];
+    if (!currentUser || !currentUser.id) {
+        return list;
+    }
+    const others = list.filter((user) => user && user.id !== currentUser.id);
+    const found = others.length !== list.length;
+    if (found || includeIfMissing) {
+        return [currentUser, ...others];
+    }
+    return list;
+}
+
 // splitMentions splits text into plain strings and {username} parts for each "@username".
 export function splitMentions(text) {
     const parts = [];

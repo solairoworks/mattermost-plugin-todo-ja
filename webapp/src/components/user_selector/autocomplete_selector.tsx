@@ -1,6 +1,8 @@
 import React, {Component} from 'react';
 import PropTypes from 'prop-types';
 import AsyncSelect from 'react-select/async';
+import {useSelector} from 'react-redux';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {components} from 'react-select';
 
 import {
@@ -8,6 +10,8 @@ import {
     getDescription,
     getProfilePicture,
 } from '../../utils';
+
+import {useTranslate} from '../../i18n';
 
 import {useUserDisplayName} from './user_display_name';
 
@@ -86,14 +90,25 @@ const AvatarBadge = ({user, siteURL, colorStyles}: {user: UserOption; siteURL?: 
     );
 };
 
-const SelectedUserLabel = ({user}: {user: UserOption}) => {
+// useSelectorLabel returns the name shown in the selector: "@username" when the
+// display name is the username, and "Me (...)" for the current user.
+const useSelectorLabel = (user: UserOption) => {
+    const t = useTranslate();
+    const currentUserId = useSelector(getCurrentUserId);
     const displayName = useUserDisplayName(user);
-    return <span>{displayName === user.username ? `@${user.username}` : displayName}</span>;
+    const showUsernameOnly = displayName === user.username;
+    const name = showUsernameOnly ? `@${user.username}` : displayName;
+    const label = user.id && user.id === currentUserId ? t('todo.user_selector.self', {name}) : name;
+    return {label, showUsernameOnly};
+};
+
+const SelectedUserLabel = ({user}: {user: UserOption}) => {
+    const {label} = useSelectorLabel(user);
+    return <span>{label}</span>;
 };
 
 const OptionRow = ({user, siteURL, isSelected, colorStyles}: OptionRowProps) => {
-    const displayName = useUserDisplayName(user);
-    const showUsernameOnly = displayName === user.username;
+    const {label, showUsernameOnly} = useSelectorLabel(user);
 
     // When the display name is the username, show it as "@username" and keep only the position as description.
     const description = showUsernameOnly ? (user.position || '') : getDescription(user);
@@ -114,7 +129,7 @@ const OptionRow = ({user, siteURL, isSelected, colorStyles}: OptionRowProps) => 
                 colorStyles={colorStyles}
             />
             <span style={{fontWeight: 600, marginRight: '6px'}}>
-                {showUsernameOnly ? `@${user.username}` : displayName}
+                {label}
             </span>
             {description && (
                 <span
