@@ -1,7 +1,8 @@
 // Left padding keeps item content away from the RHS resize handle.
 $todo-item-padding-left: 36px;
 
-// History and deleted rows have no checkbox, so their text starts at the row edge.
+// History, deleted and incoming (requested) rows have no checkbox, so their text
+// starts at the row edge.
 // Keep them slightly inside the notice text above ($todo-item-padding-left).
 $todo-history-item-padding-left: 20px;
 
@@ -169,7 +170,8 @@ $todo-history-item-padding-left: 20px;
 }
 
 // The generic .todo-item padding is overridden by Mattermost's own styles for
-// history rows, so set the left padding explicitly with !important.
-.SidebarRight .todo-item.todo-item--history {
+// rows without a checkbox, so set the left padding explicitly with !important.
+.SidebarRight .todo-item.todo-item--history,
+.SidebarRight .todo-item.todo-item--no-checkbox {
     padding-left: $todo-history-item-padding-left !important;
 }
