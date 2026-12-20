@@ -48,6 +48,8 @@
     "todo.toast.undo": "Undo",
     "todo.form.title_placeholder": "Enter a title",
     "todo.form.description_placeholder": "Enter a description",
+    "todo.form.title_hint": "Enter: new line · {key}+Enter: save · Esc: cancel",
+    "todo.form.description_hint": "Enter: new line · {key}+Enter: save (moves to the title if it is empty) · Esc: cancel",
     "todo.form.add_to_thread": "Add to thread",
     "todo.form.add_to_thread_help": "Select to have the Todo Bot respond to the thread when the attached todo is added, modified or completed.",
     "todo.form.assign_to": "Assign to…",

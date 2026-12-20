@@ -27,6 +27,8 @@ import Button from '../../widget/buttons/button';
 import {getLocaleFromState, useTranslate} from '../../i18n';
 import {useDisplayName} from '../../user_display';
 
+import {FORM_KEY_ACTION, getFormKeyAction, getSubmitKeyLabel, hasTitle} from '../../form_keys';
+
 import PostPermalink from './post_permalink';
 
 const PostUtils = window.PostUtils; // import the post utilities
@@ -44,6 +46,8 @@ function TodoItem(props) {
     const [description, setDescription] = useState(issue.description);
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const [hidden, setHidden] = useState(false);
+    const [focusedField, setFocusedField] = useState('');
+    const titleRef = useRef(null);
     const date = new Date(issue.create_at);
     const year = date.getFullYear();
     const month = MONTHS[date.getMonth()];
@@ -115,13 +119,25 @@ function TodoItem(props) {
     );
 
     const onKeyDown = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            saveEditedTodo();
+        const action = getFormKeyAction(e);
+        if (action === FORM_KEY_ACTION.CANCEL) {
+            setEditTodo(false);
+            return;
+        }
+        if (action !== FORM_KEY_ACTION.SUBMIT) {
+            return;
         }
 
-        if (e.key === 'Escape') {
-            setEditTodo(false);
+        e.preventDefault();
+        if (hasTitle(message)) {
+            saveEditedTodo();
+        } else if (titleRef.current) {
+            titleRef.current.focus();
         }
+    };
+
+    const handleBlur = (field) => {
+        setFocusedField((current) => (current === field ? '' : current));
     };
 
     const actionButtons = (
@@ -274,12 +290,15 @@ function TodoItem(props) {
                         {editTodo && (
                             <div>
                                 <TextareaAutosize
+                                    ref={titleRef}
                                     style={style.textareaResizeMessage}
                                     placeholder={t('todo.form.title_placeholder')}
                                     value={message}
                                     autoFocus={true}
                                     onKeyDown={(e) => onKeyDown(e)}
                                     onChange={(e) => setMessage(e.target.value)}
+                                    onFocus={() => setFocusedField('title')}
+                                    onBlur={() => handleBlur('title')}
                                 />
                                 <TextareaAutosize
                                     style={style.textareaResizeDescription}
@@ -287,7 +306,17 @@ function TodoItem(props) {
                                     value={description}
                                     onKeyDown={(e) => onKeyDown(e)}
                                     onChange={(e) => setDescription(e.target.value)}
+                                    onFocus={() => setFocusedField('description')}
+                                    onBlur={() => handleBlur('description')}
                                 />
+                                {focusedField && (
+                                    <div
+                                        className='todoplugin-key-hint'
+                                        style={style.keyHint}
+                                    >
+                                        {t(focusedField === 'title' ? 'todo.form.title_hint' : 'todo.form.description_hint', {key: getSubmitKeyLabel()})}
+                                    </div>
+                                )}
                             </div>
                         )}
 
@@ -395,6 +424,7 @@ function TodoItem(props) {
                         emphasis='primary'
                         size='small'
                         onClick={saveEditedTodo}
+                        disabled={!hasTitle(message)}
                     >
                         {t('todo.common.save')}
                     </Button>
@@ -445,6 +475,11 @@ const getStyle = makeStyleFromTheme((theme) => {
             width: '100%',
             overflowWrap: 'break-word',
             whiteSpace: 'pre-wrap',
+        },
+        keyHint: {
+            marginTop: 4,
+            fontSize: 11,
+            color: changeOpacity(theme.centerChannelColor, 0.56),
         },
         description: {
             marginTop: 4,

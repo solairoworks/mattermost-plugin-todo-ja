@@ -15,6 +15,7 @@ import './add_issue.scss';
 import CompassIcon from '../icons/compassIcons';
 import {getProfilePicture} from '../../utils';
 import {withI18n} from '../../i18n';
+import {FORM_KEY_ACTION, getFormKeyAction, getSubmitKeyLabel, hasTitle} from '../../form_keys';
 
 const PostUtils = window.PostUtils;
 
@@ -43,7 +44,9 @@ class AddIssue extends React.PureComponent {
             attachToThread: false,
             previewMarkdown: false,
             isTyping: false,
+            focusedField: '',
         };
+        this.titleRef = React.createRef();
     }
 
     static getDerivedStateFromProps(props, state) {
@@ -116,12 +119,30 @@ class AddIssue extends React.PureComponent {
     };
 
     onKeyDown = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            this.submit();
+        const action = getFormKeyAction(e);
+        if (action === FORM_KEY_ACTION.CANCEL) {
+            this.close();
+            return;
+        }
+        if (action !== FORM_KEY_ACTION.SUBMIT) {
+            return;
         }
 
-        if (e.key === 'Escape') {
-            this.close();
+        e.preventDefault();
+        if (hasTitle(this.state.message)) {
+            this.submit();
+        } else if (this.titleRef.current) {
+            this.titleRef.current.focus();
+        }
+    };
+
+    handleFocus = (field) => {
+        this.setState({focusedField: field});
+    };
+
+    handleBlur = (field) => {
+        if (this.state.focusedField === field) {
+            this.setState({focusedField: ''});
         }
     };
 
@@ -139,7 +160,7 @@ class AddIssue extends React.PureComponent {
             return null;
         }
 
-        const {message, description, postPermalink} = this.state;
+        const {message, description, postPermalink, focusedField} = this.state;
         const style = getStyle(theme);
         const formattedMessage = message.includes(`[Permalink](${postPermalink})`) ? message : message + (postPermalink ? `\n[Permalink](${postPermalink})` : '');
 
@@ -161,10 +182,13 @@ class AddIssue extends React.PureComponent {
                             ) : (
                                 <React.Fragment>
                                     <TextareaAutosize
+                                        ref={this.titleRef}
                                         style={style.textareaResizeMessage}
                                         placeholder={t('todo.form.title_placeholder')}
                                         autoFocus={true}
                                         onKeyDown={(e) => this.onKeyDown(e)}
+                                        onFocus={() => this.handleFocus('title')}
+                                        onBlur={() => this.handleBlur('title')}
                                         value={formattedMessage}
                                         onChange={(e) => this.handleInputChange(e, 'message')}
                                     />
@@ -174,7 +198,17 @@ class AddIssue extends React.PureComponent {
                                         onKeyDown={(e) => this.onKeyDown(e)}
                                         value={description}
                                         onChange={(e) => this.handleInputChange(e, 'description')}
+                                        onFocus={() => this.handleFocus('description')}
+                                        onBlur={() => this.handleBlur('description')}
                                     />
+                                    {focusedField && (
+                                        <div
+                                            className='todoplugin-key-hint'
+                                            style={style.keyHint}
+                                        >
+                                            {t(focusedField === 'title' ? 'todo.form.title_hint' : 'todo.form.description_hint', {key: getSubmitKeyLabel()})}
+                                        </div>
+                                    )}
                                 </React.Fragment>
                             )}
                         </div>
@@ -235,7 +269,7 @@ class AddIssue extends React.PureComponent {
                         emphasis='primary'
                         size='small'
                         onClick={this.submit}
-                        disabled={!message}
+                        disabled={!hasTitle(message)}
                     >
                         {t('todo.common.save')}
                     </Button>
@@ -317,6 +351,11 @@ const getStyle = makeStyleFromTheme((theme) => {
             backgroundColor: 'transparent',
             resize: 'none',
             boxShadow: 'none',
+        },
+        keyHint: {
+            marginTop: 4,
+            fontSize: 11,
+            color: changeOpacity(theme.centerChannelColor, 0.56),
         },
     };
 });
