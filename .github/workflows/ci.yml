@@ -1,3 +1,7 @@
+# Based on mattermost/actions-workflows community-plugin-ci.yml and
+# mattermost/actions plugin-ci/* (Copyright Mattermost, Inc., Apache License 2.0).
+# Modified for this fork: the steps are inlined so that every action runs on
+# Node.js 24, and Go / Node.js versions come from go.mod and .nvmrc.
 name: ci
 on:
   pull_request:
@@ -6,7 +10,92 @@ on:
       - master
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  plugin-ci:
-    uses: mattermost/actions-workflows/.github/workflows/community-plugin-ci.yml@139a051e8651e6246e3764fe342297b73120e590
-    secrets: inherit
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ci/checkout-repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: ci/setup-node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+
+      - name: ci/setup-go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: ci/check-style
+        run: make check-style
+
+      - name: ci/tidy-mod
+        run: go mod tidy -v
+
+      - name: ci/diff-mod
+        run: |
+          git --no-pager diff --exit-code go.mod go.sum || (echo "Please run \"go mod tidy\" and commit the changes in go.mod and go.sum." && exit 1)
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ci/checkout-repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: ci/setup-node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+
+      - name: ci/setup-go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: ci/test
+        run: make test
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ci/checkout-repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: ci/setup-node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: webapp/package-lock.json
+
+      - name: ci/setup-go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: ci/build
+        run: make dist
+        env:
+          CGO_ENABLED: "0"
+
+      - name: ci/upload-plugin-package
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 30
