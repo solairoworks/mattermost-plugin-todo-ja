@@ -1,6 +1,7 @@
 import {Client4} from 'mattermost-redux/client';
 import * as TeamSelector from 'mattermost-redux/selectors/entities/teams';
 import * as UserActions from 'mattermost-redux/actions/users';
+import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
 import {
     CLOSE_ROOT_MODAL,
@@ -23,6 +24,7 @@ import {
 } from './action_types';
 
 import {getPluginServerRoute} from './selectors';
+import {isSelfQuery, pinUserFirst} from './user_display';
 
 export const openAddCard = (postID) => (dispatch) => {
     dispatch({
@@ -250,9 +252,21 @@ export const requestHelp = (id) => async (dispatch, getState) => {
 
 export function autocompleteUsers(username) {
     return async (doDispatch, getState) => {
+        const currentUser = getCurrentUser(getState());
+
+        // "@me" always means the current user, without searching the server.
+        if (isSelfQuery(username)) {
+            return currentUser ? [currentUser] : [];
+        }
+
         const team = TeamSelector.getCurrentTeam(getState());
         const {data} = await doDispatch(UserActions.autocompleteUsers(username, team.id));
-        return data.users.filter((user) => user.delete_at === 0);
+        const users = data.users.filter((user) => user.delete_at === 0);
+
+        // Keep the current user at the top. With an empty input, show them even
+        // if the server did not return them.
+        const isEmptyInput = !username || !username.trim();
+        return pinUserFirst(users, currentUser, isEmptyInput);
     };
 }
 

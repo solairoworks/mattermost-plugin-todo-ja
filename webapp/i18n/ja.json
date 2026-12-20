@@ -53,6 +53,7 @@
     "todo.form.assign_to": "割り当てる…",
     "todo.form.send_to_user": "依頼先ユーザー",
     "todo.form.send_to_user_help": "このタスクを他のユーザーに依頼する場合はユーザーを選択してください。",
+    "todo.user_selector.self": "自分（{name}）",
     "todo.assignee_modal.heading": "タスクの担当者を割り当てる",
     "todo.assignee_modal.assign": "割り当て",
     "todo.root_modal.heading": "タスクを追加",

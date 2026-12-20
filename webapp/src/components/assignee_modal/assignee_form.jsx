@@ -20,11 +20,14 @@ const AssigneeForm = (
         removeEditingTodo,
         changeAssignee,
         editingTodo,
+        currentAssignee,
     },
 ) => {
     const t = useTranslate();
-    const [assignee, setAssignee] = useState(null);
-    useEscapeKey(close);
+
+    // When opened from the add card, start from the user already chosen there.
+    // When changing the assignee of an existing todo, always start empty.
+    const [assignee, setAssignee] = useState(editingTodo ? null : (currentAssignee || null));
 
     const submit = useCallback(() => {
         if (editingTodo && assignee) {
@@ -38,10 +41,14 @@ const AssigneeForm = (
         close();
     }, [close, changeAssignee, removeAssignee, getAssignee, assignee, removeEditingTodo, editingTodo]);
 
-    const closeModal = () => {
+    const closeModal = useCallback(() => {
         removeEditingTodo();
         close();
-    };
+    }, [close, removeEditingTodo]);
+
+    // Clear editingTodo on Escape too, so a later open from the add card
+    // is not treated as a change of assignee for a previous todo.
+    useEscapeKey(closeModal);
 
     const changeAssigneeDropdown = (selected) => {
         setAssignee(selected || null);
@@ -85,7 +92,7 @@ const AssigneeForm = (
                         emphasis='primary'
                         size='medium'
                         onClick={submit}
-                        disabled={!assignee}
+                        disabled={!assignee && (Boolean(editingTodo) || !currentAssignee)}
                     >
                         {t('todo.assignee_modal.assign')}
                     </Button>
@@ -101,6 +108,7 @@ AssigneeForm.propTypes = {
     autocompleteUsers: PropTypes.func.isRequired,
     getAssignee: PropTypes.func.isRequired,
     editingTodo: PropTypes.string,
+    currentAssignee: PropTypes.object,
     removeAssignee: PropTypes.func.isRequired,
     removeEditingTodo: PropTypes.func.isRequired,
     changeAssignee: PropTypes.func.isRequired,

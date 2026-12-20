@@ -53,6 +53,7 @@
     "todo.form.assign_to": "Assign to…",
     "todo.form.send_to_user": "Send to user",
     "todo.form.send_to_user_help": "Select a user if you want to send this todo.",
+    "todo.user_selector.self": "{name} (you)",
     "todo.assignee_modal.heading": "Assign todo to…",
     "todo.assignee_modal.assign": "Assign",
     "todo.root_modal.heading": "Add a Todo",

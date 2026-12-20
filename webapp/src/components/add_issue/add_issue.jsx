@@ -8,10 +8,8 @@ import {
 
 import TextareaAutosize from 'react-textarea-autosize';
 
-import FullScreenModal from '../modals/modals.jsx';
 import Button from '../../widget/buttons/button';
 import Chip from '../../widget/chip/chip';
-import AutocompleteSelector from '../user_selector/autocomplete_selector.tsx';
 import UserDisplayName from '../user_selector/user_display_name';
 import './add_issue.scss';
 import CompassIcon from '../icons/compassIcons';
@@ -30,7 +28,6 @@ class AddIssue extends React.PureComponent {
         closeAddBox: PropTypes.func.isRequired,
         submit: PropTypes.func.isRequired,
         theme: PropTypes.object.isRequired,
-        autocompleteUsers: PropTypes.func.isRequired,
         openAssigneeModal: PropTypes.func.isRequired,
         removeAssignee: PropTypes.func.isRequired,
         t: PropTypes.func.isRequired,
@@ -43,11 +40,8 @@ class AddIssue extends React.PureComponent {
             message: props.message || '',
             postPermalink: props.postPermalink || '',
             description: '',
-            sendTo: null,
-            selectedUser: null,
             attachToThread: false,
             previewMarkdown: false,
-            assigneeModal: false,
             isTyping: false,
         };
     }
@@ -62,16 +56,13 @@ class AddIssue extends React.PureComponent {
                 postPermalink: props.postPermalink,
             };
         }
-        if (!props.visible && (state.message || state.sendTo || state.selectedUser)) {
+        if (!props.visible && state.message) {
             return {
                 message: '',
                 postPermalink: '',
                 description: '',
-                sendTo: null,
-                selectedUser: null,
                 attachToThread: false,
                 previewMarkdown: false,
-                assigneeModal: false,
             };
         }
         return null;
@@ -92,11 +83,8 @@ class AddIssue extends React.PureComponent {
             message: '',
             description: '',
             postPermalink: '',
-            sendTo: null,
-            selectedUser: null,
             attachToThread: false,
             previewMarkdown: false,
-            assigneeModal: false,
             isTyping: false,
         });
         removeAssignee();
@@ -105,18 +93,15 @@ class AddIssue extends React.PureComponent {
 
     submit = () => {
         const {submit, postID, assignee, closeAddBox, removeAssignee} = this.props;
-        const {message, postPermalink, description, attachToThread, sendTo} = this.state;
-        const targetUsername = assignee?.username || sendTo || '';
+        const {message, postPermalink, description, attachToThread} = this.state;
+        const targetUsername = assignee?.username || '';
 
         this.setState({
             message: '',
             description: '',
             postPermalink: '',
-            sendTo: null,
-            selectedUser: null,
             attachToThread: false,
             previewMarkdown: false,
-            assigneeModal: false,
             isTyping: false,
         });
 
@@ -128,18 +113,6 @@ class AddIssue extends React.PureComponent {
 
         removeAssignee();
         closeAddBox();
-    };
-
-    toggleAssigneeModal = (value) => {
-        this.setState({assigneeModal: value});
-    };
-
-    handleUserSelected = (selected) => {
-        this.setState({
-            selectedUser: selected || null,
-            sendTo: selected?.username || null,
-            assigneeModal: false,
-        });
     };
 
     onKeyDown = (e) => {
@@ -166,9 +139,8 @@ class AddIssue extends React.PureComponent {
             return null;
         }
 
-        const {message, description, postPermalink, selectedUser} = this.state;
+        const {message, description, postPermalink} = this.state;
         const style = getStyle(theme);
-        const activeAssignee = assignee || selectedUser;
         const formattedMessage = message.includes(`[Permalink](${postPermalink})`) ? message : message + (postPermalink ? `\n[Permalink](${postPermalink})` : '');
 
         return (
@@ -223,45 +195,29 @@ class AddIssue extends React.PureComponent {
                         )}
 
                         <div style={style.chipsContainer}>
-                            {!activeAssignee && (
+                            {!assignee && (
                                 <Chip
                                     icon={<CompassIcon icon='account-outline'/>}
-                                    onClick={() => this.toggleAssigneeModal(true)}
+                                    onClick={() => this.props.openAssigneeModal()}
                                 >
                                     {t('todo.form.assign_to')}
                                 </Chip>
                             )}
-                            {activeAssignee && (
+                            {assignee && (
                                 <button
                                     type='button'
                                     style={style.assigneeContainer}
-                                    onClick={() => this.toggleAssigneeModal(true)}
+                                    onClick={() => this.props.openAssigneeModal()}
                                 >
                                     <img
                                         style={style.assigneeImage}
-                                        src={getProfilePicture(activeAssignee)}
-                                        alt={activeAssignee.username}
+                                        src={getProfilePicture(assignee)}
+                                        alt={assignee.username}
                                     />
-                                    <span><UserDisplayName user={activeAssignee}/></span>
+                                    <span><UserDisplayName user={assignee}/></span>
                                 </button>
                             )}
                         </div>
-
-                        <FullScreenModal
-                            show={this.state.assigneeModal}
-                            onClose={() => this.toggleAssigneeModal(false)}
-                        >
-                            <AutocompleteSelector
-                                id='send_to_user'
-                                value={activeAssignee}
-                                loadOptions={this.props.autocompleteUsers}
-                                onChange={this.handleUserSelected}
-                                label={t('todo.form.send_to_user')}
-                                helpText={t('todo.form.send_to_user_help')}
-                                placeholder={''}
-                                theme={theme}
-                            />
-                        </FullScreenModal>
                     </div>
                 </div>
                 <div

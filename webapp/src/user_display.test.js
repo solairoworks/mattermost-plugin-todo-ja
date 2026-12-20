@@ -1,6 +1,8 @@
 import {
     formatUserDisplayName,
     splitMentions,
+    isSelfQuery,
+    pinUserFirst,
     NAME_DISPLAY_USERNAME,
     NAME_DISPLAY_NICKNAME_FULLNAME,
     NAME_DISPLAY_FULLNAME,
@@ -53,5 +55,42 @@ describe('splitMentions', () => {
     it('returns the text as is when there is no mention', () => {
         expect(splitMentions('no mention')).toEqual(['no mention']);
         expect(splitMentions('')).toEqual([]);
+    });
+});
+
+describe('isSelfQuery', () => {
+    it('matches @me regardless of case and spaces', () => {
+        expect(isSelfQuery('@me')).toBe(true);
+        expect(isSelfQuery(' @ME ')).toBe(true);
+    });
+
+    it('does not match other input', () => {
+        expect(isSelfQuery('me')).toBe(false);
+        expect(isSelfQuery('@mei')).toBe(false);
+        expect(isSelfQuery('')).toBe(false);
+        expect(isSelfQuery(null)).toBe(false);
+    });
+});
+
+describe('pinUserFirst', () => {
+    const me = {id: 'me', username: 'shun'};
+    const a = {id: 'a', username: 'alice'};
+    const b = {id: 'b', username: 'bob'};
+
+    it('moves the current user to the top', () => {
+        expect(pinUserFirst([a, me, b], me)).toEqual([me, a, b]);
+    });
+
+    it('does not add the current user when missing by default', () => {
+        expect(pinUserFirst([a, b], me)).toEqual([a, b]);
+    });
+
+    it('adds the current user when missing and includeIfMissing is set', () => {
+        expect(pinUserFirst([a, b], me, true)).toEqual([me, a, b]);
+        expect(pinUserFirst([], me, true)).toEqual([me]);
+    });
+
+    it('returns the list as is without a current user', () => {
+        expect(pinUserFirst([a, b], null, true)).toEqual([a, b]);
     });
 });
