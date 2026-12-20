@@ -24,6 +24,31 @@
     }
 }
 
+.todo-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    &__row {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    &__body {
+        flex: 1;
+        min-width: 0;
+
+        > p:first-child {
+            margin-top: 0;
+        }
+
+        > p:last-child {
+            margin-bottom: 0;
+        }
+    }
+}
+
 .todo-meta-line {
     display: flex;
     flex-wrap: wrap;

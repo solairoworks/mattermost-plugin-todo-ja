@@ -30,7 +30,7 @@ import {useDisplayName} from '../../user_display';
 import {FORM_KEY_ACTION, getFormKeyAction, getSubmitKeyLabel, hasTitle} from '../../form_keys';
 
 import TaskMetaFields from '../task_meta/task_meta_fields';
-import TaskMetaLine from '../task_meta/task_meta_line';
+import TaskRows from '../task_meta/task_rows';
 import useTaskMeta from '../task_meta/use_task_meta';
 
 import PostPermalink from './post_permalink';
@@ -340,13 +340,13 @@ function TodoItem(props) {
                                         {t('todo.item.edited_by_requester')}
                                     </div>
                                 )}
-                                <TaskMetaLine
+                                <TaskRows
                                     meta={issueMeta}
-                                    active={true}
+                                    theme={theme}
+                                    title={issueMessage}
+                                    afterTitle={issue.postPermalink && <PostPermalink postPermalink={issue.postPermalink}/>}
+                                    description={issue.description ? <div style={style.description}>{issueDescription}</div> : null}
                                 />
-                                {issueMessage}
-                                {issue.postPermalink && <PostPermalink postPermalink={issue.postPermalink}/>}
-                                <div style={style.description}>{issueDescription}</div>
                                 {(canRemove(list, issue.list) ||
                                 canComplete(list) ||
                                 showAcceptControls) &&

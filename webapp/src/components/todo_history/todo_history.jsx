@@ -8,7 +8,7 @@ import {getLocaleFromState, useTranslate} from '../../i18n';
 import {handleFormattedTextClick} from '../../utils';
 import {useDisplayNames} from '../../user_display';
 import PostPermalink from '../todo_item/post_permalink';
-import TaskMetaLine from '../task_meta/task_meta_line';
+import TaskRows from '../task_meta/task_rows';
 import {getTaskMeta} from '../../task_meta';
 
 import {filterHistoryEntries, HistoryViewName, DeletedViewName} from './history_utils';
@@ -56,15 +56,14 @@ function HistoryItem({entry, theme, siteURL}) {
                 onClick={handleFormattedTextClick}
                 style={style.content}
             >
-                <TaskMetaLine
+                <TaskRows
                     meta={getTaskMeta(entry)}
-                    active={false}
+                    finished={true}
+                    theme={theme}
+                    title={<div style={entry.status === 'completed' ? style.messageCompleted : style.messageDeleted}>{message}</div>}
+                    afterTitle={entry.postPermalink && <PostPermalink postPermalink={entry.postPermalink}/>}
+                    description={entry.description ? <div style={style.description}>{description}</div> : null}
                 />
-                <div style={entry.status === 'completed' ? style.messageCompleted : style.messageDeleted}>
-                    {message}
-                </div>
-                {entry.postPermalink && <PostPermalink postPermalink={entry.postPermalink}/>}
-                {entry.description && <div style={style.description}>{description}</div>}
                 <div
                     className='light'
                     style={style.subtitle}
