@@ -258,8 +258,8 @@ function TodoItem(props) {
     };
 
     const editAssignee = () => {
-        openAssigneeModal('');
         setEditingTodo(issue.id);
+        openAssigneeModal();
     };
 
     return (

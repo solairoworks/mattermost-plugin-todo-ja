@@ -1,7 +1,7 @@
 import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
-import {add, autocompleteUsers, openAssigneeModal, removeAssignee} from 'actions';
+import {add, openAssigneeModal, removeAssignee} from 'actions';
 import {getMessage, getPostID, getAssignee, getCurrentTeamRoute, isAddCardVisible} from 'selectors';
 
 import AddIssue from './add_issue';
@@ -28,7 +28,6 @@ function mapStateToProps(state) {
 const mapDispatchToProps = (dispatch) => bindActionCreators({
     removeAssignee,
     submit: add,
-    autocompleteUsers,
     openAssigneeModal,
 }, dispatch);
 
