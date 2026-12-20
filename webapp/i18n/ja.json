@@ -23,7 +23,7 @@
     "todo.item.received_from_at": "{user} さん から依頼 ({date} {time})",
     "todo.item.position.accepted": "承認済み（{position}番目）",
     "todo.item.position.inbox": "受信トレイ内（{position}番目）",
-    "todo.item.edited_by_requester": "依頼者により編集済み",
+    "todo.item.edited_by_receiver": "担当者により編集済み",
     "todo.item.menu.accept": "タスク依頼を承認",
     "todo.item.menu.decline": "タスク依頼をお断り",
     "todo.item.menu.bump": "催促",

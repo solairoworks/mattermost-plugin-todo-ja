@@ -291,10 +291,7 @@ func (l *listManager) CompleteIssue(userID, issueID string) (issue *Issue, forei
 		return issue, "", issueList, nil
 	}
 
-	err = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, OutListKey)
-	if err != nil {
-		l.api.LogError("cannot clean foreigner list after complete, Err=", err.Error())
-	}
+	l.removeForeignReferences(ir)
 
 	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
 	l.recordHistoryForBoth(userID, issue, ownList, ir, foreignIssue, HistoryStatusCompleted)
@@ -308,6 +305,15 @@ func (l *listManager) CompleteIssue(userID, issueID string) (issue *Issue, forei
 	}
 
 	return issue, ir.ForeignUserID, issueList, nil
+}
+
+// removeForeignReferences removes the references of the other party's copy of a todo from every
+// list. The other party may hold it in Out (sender), In (receiver) and, once accepted, My too.
+func (l *listManager) removeForeignReferences(ir *IssueRef) {
+	for _, key := range []string{OutListKey, InListKey, MyListKey} {
+		// "cannot find issue" just means the copy is not in that list
+		_ = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, key)
+	}
 }
 
 // EditResult describes the outcome of EditIssue: the other party and the values before the edit.
@@ -383,25 +389,25 @@ func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription stri
 	return result, nil
 }
 
-func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, err error) {
+func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, oldBotPostID string, err error) {
 	issue, err = l.store.GetIssue(issueID)
 	if err != nil {
-		return nil, "", "", err
+		return nil, "", "", "", err
 	}
 
 	list, ir, _ := l.store.GetIssueListAndReference(userID, issueID)
 	if ir == nil {
-		return nil, "", "", errors.New("reference not found")
+		return nil, "", "", "", errors.New("reference not found")
 	}
 
 	if (list == InListKey) || (ir.ForeignIssueID != "" && list == MyListKey) {
-		return nil, "", "", errors.New("trying to change the assignment of a todo not owned")
+		return nil, "", "", "", errors.New("trying to change the assignment of a todo not owned")
 	}
 
 	// Assigning an unassigned todo of one's own list to oneself changes nothing.
 	// Without this, a request from oneself to oneself would be created.
 	if userID == sendTo && list == MyListKey && ir.ForeignUserID == "" {
-		return issue, "", "", nil
+		return issue, "", "", "", nil
 	}
 
 	if ir.ForeignUserID != "" {
@@ -412,6 +418,9 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 		if err != nil {
 			l.api.LogError("cannot remove issue", "err", err.Error())
 		} else {
+			if removedIssue != nil {
+				oldBotPostID = removedIssue.BotPostID
+			}
 			// The previous assignee loses the todo: keep it in their deleted history
 			l.recordHistory(ir.ForeignUserID, removedIssue, HistoryListIn, HistoryStatusDeleted, userID, userID)
 		}
@@ -419,36 +428,36 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 
 	if userID == sendTo && list == OutListKey {
 		if err := l.store.RemoveReference(userID, issueID, OutListKey); err != nil {
-			return nil, "", "", err
+			return nil, "", "", "", err
 		}
 
 		if err := l.store.AddReference(userID, issueID, MyListKey, "", ""); err != nil {
-			return nil, "", "", err
+			return nil, "", "", "", err
 		}
 
-		return issue, ir.ForeignUserID, "", nil
+		return issue, ir.ForeignUserID, "", oldBotPostID, nil
 	}
 
 	if userID != sendTo {
 		if err := l.store.RemoveReference(userID, issueID, list); err != nil {
-			return nil, "", "", err
+			return nil, "", "", "", err
 		}
 	}
 
 	receiverIssue := newIssue(issue.Message, issue.PostPermalink, issue.Description, issue.PostID, issue.TaskMeta)
 	if err := l.store.SaveIssue(receiverIssue); err != nil {
-		return nil, "", "", err
+		return nil, "", "", "", err
 	}
 
 	if err := l.store.AddReference(userID, issueID, OutListKey, sendTo, receiverIssue.ID); err != nil {
-		return nil, "", "", err
+		return nil, "", "", "", err
 	}
 
 	if err := l.store.AddReference(sendTo, receiverIssue.ID, InListKey, userID, issue.ID); err != nil {
-		return nil, "", "", err
+		return nil, "", "", "", err
 	}
 
-	return issue, ir.ForeignUserID, receiverIssue.ID, nil
+	return issue, ir.ForeignUserID, receiverIssue.ID, oldBotPostID, nil
 }
 
 func (l *listManager) AcceptIssue(userID, issueID string) (acceptedIssue *Issue, foreignUserID string, foreignIssueID string, outErr error) {
@@ -532,8 +541,9 @@ func (l *listManager) RemoveIssue(userID, issueID string) (outIssue *Issue, fore
 	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
 
 	// A receiver removing a todo sent to them is treated as declining it
+	// (an accepted todo is a normal deletion)
 	status := HistoryStatusDeleted
-	if ownList == HistoryListIn {
+	if ownList == HistoryListIn && (issue == nil || !issue.Accepted) {
 		status = HistoryStatusDeclined
 	}
 	l.recordHistoryForBoth(userID, issue, ownList, ir, foreignIssue, status)
@@ -573,10 +583,7 @@ func (l *listManager) PopIssue(userID string) (issue *Issue, foreignID string, e
 		return issue, "", nil
 	}
 
-	err = l.store.RemoveReference(ir.ForeignUserID, ir.ForeignIssueID, OutListKey)
-	if err != nil {
-		l.api.LogError("cannot clean foreigner list after pop, Err=", err.Error())
-	}
+	l.removeForeignReferences(ir)
 	foreignIssue, foreignErr := l.store.GetAndRemoveIssue(ir.ForeignIssueID)
 	l.recordHistoryForBoth(userID, issue, ownList, ir, foreignIssue, HistoryStatusCompleted)
 	if foreignErr != nil {

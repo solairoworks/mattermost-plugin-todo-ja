@@ -23,7 +23,7 @@
     "todo.item.received_from_at": "Received from {user} on {date} at {time}",
     "todo.item.position.accepted": "Accepted. On position {position}.",
     "todo.item.position.inbox": "In Inbox on position {position}.",
-    "todo.item.edited_by_requester": "Edited by requester",
+    "todo.item.edited_by_receiver": "Edited by assignee",
     "todo.item.menu.accept": "Accept todo",
     "todo.item.menu.decline": "Decline todo",
     "todo.item.menu.bump": "Bump",

@@ -335,9 +335,9 @@ function TodoItem(props) {
                                 className='todo-text'
                                 onClick={handleClick}
                             >
-                                {issue.edited_by_requester && (
+                                {issue.edited_by_receiver && (
                                     <div style={style.editedBadge}>
-                                        {t('todo.item.edited_by_requester')}
+                                        {t('todo.item.edited_by_receiver')}
                                     </div>
                                 )}
                                 <TaskMetaLine
