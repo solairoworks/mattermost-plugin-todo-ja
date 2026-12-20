@@ -96,5 +96,16 @@
     "todo.history.by": "by {user}",
     "todo.history.sent_to": "Sent to {user}",
     "todo.history.received_from": "Received from {user}",
-    "todo.history.created_at": "Created: {date} {time}"
+    "todo.history.created_at": "Created: {date} {time}",
+    "todo.admin.bool.true": "True",
+    "todo.admin.bool.false": "False",
+    "todo.admin.set_by_env": "This setting has been set through an environment variable. It cannot be changed through the System Console.",
+    "todo.admin.hide_team_sidebar.label": "Hide team sidebar buttons:",
+    "todo.admin.hide_team_sidebar.help": "When true, the buttons in the team sidebar on the left toolbar will be hidden.",
+    "todo.admin.default_language.label": "Default language for slash commands:",
+    "todo.admin.default_language.help": "Select the default language used for slash command descriptions and autocomplete hints.",
+    "todo.admin.default_language.option.en": "English",
+    "todo.admin.default_language.option.ja": "Japanese (日本語)",
+    "todo.admin.history_retention_days.label": "History retention period (days):",
+    "todo.admin.history_retention_days.help": "Completed and deleted Todos are kept as history for this number of days and can be viewed from the Todo list. Set 0 to disable the history. (Max 3650)"
 }

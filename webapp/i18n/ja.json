@@ -96,5 +96,16 @@
     "todo.history.by": "{user} さんが操作",
     "todo.history.sent_to": "{user} さん に依頼",
     "todo.history.received_from": "{user} さん から依頼",
-    "todo.history.created_at": "作成日時: {date} {time}"
+    "todo.history.created_at": "作成日時: {date} {time}",
+    "todo.admin.bool.true": "有効",
+    "todo.admin.bool.false": "無効",
+    "todo.admin.set_by_env": "この設定は環境変数で指定されているため、システムコンソールからは変更できません。",
+    "todo.admin.hide_team_sidebar.label": "チームサイドバーのボタンを隠す:",
+    "todo.admin.hide_team_sidebar.help": "有効にすると、左側のチームサイドバーにあるタスクのボタンを表示しません。",
+    "todo.admin.default_language.label": "スラッシュコマンドの既定の言語:",
+    "todo.admin.default_language.help": "スラッシュコマンドの説明とオートコンプリートのヒントに使う言語を選びます。",
+    "todo.admin.default_language.option.en": "英語 (English)",
+    "todo.admin.default_language.option.ja": "日本語",
+    "todo.admin.history_retention_days.label": "履歴の保持期間（日）:",
+    "todo.admin.history_retention_days.help": "完了・削除したタスクを指定した日数だけ履歴として保持し、タスク一覧から確認できます。0 を指定すると履歴を保持しません。（最大 3650）"
 }

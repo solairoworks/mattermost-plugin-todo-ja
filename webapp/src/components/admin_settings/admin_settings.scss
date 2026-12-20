@@ -1,0 +1,21 @@
+// Added in this fork: styles for the localized System Console settings.
+
+.todo-admin-setting__radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 24px 0 0;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    cursor: pointer;
+
+    &--disabled {
+        cursor: default;
+        opacity: 0.5;
+    }
+
+    input {
+        margin: 0;
+    }
+}
