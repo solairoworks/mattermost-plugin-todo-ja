@@ -21,6 +21,9 @@ const (
 // allRanks lists every rank an administrator can enable, from the highest to the lowest.
 var allRanks = []string{"SSS", "SS", "S", "A", "B", "C", "D", "E", "F", "G", "X", "Y", "Z"}
 
+// jaWeekdays are the Japanese short names of the weekdays, from Sunday.
+var jaWeekdays = [...]string{"日", "月", "火", "水", "木", "金", "土"}
+
 var hexColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 // TaskMeta holds the optional due date, due time and rank of a todo. DueTime is only meaningful
@@ -87,7 +90,7 @@ func validMeta(m TaskMeta) (TaskMeta, error) {
 	return m, nil
 }
 
-// formatDue renders the due date and time for a card, e.g. "2026年12月25日 18:00".
+// formatDue renders the due date and time for a card, e.g. "2026年12月25日(金) 18:00".
 func formatDue(locale string, m TaskMeta) string {
 	if m.DueDate == "" {
 		return ""
@@ -98,9 +101,9 @@ func formatDue(locale string, m TaskMeta) string {
 	}
 	var text string
 	if locale == localeJA {
-		text = date.Format("2006年1月2日")
+		text = date.Format("2006年1月2日") + "(" + jaWeekdays[date.Weekday()] + ")"
 	} else {
-		text = date.Format("January 2, 2006")
+		text = date.Format("Mon, January 2, 2006")
 	}
 	if m.DueTime != "" {
 		text += " " + m.DueTime

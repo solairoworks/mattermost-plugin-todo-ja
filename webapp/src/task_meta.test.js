@@ -64,12 +64,17 @@ describe('isPastDue', () => {
 
 describe('formatDue', () => {
     test('Japanese', () => {
-        expect(formatDue('ja', '2026-12-05', '')).toBe('2026年12月5日');
-        expect(formatDue('ja', '2026-12-05', '09:30')).toBe('2026年12月5日 09:30');
+        expect(formatDue('ja', '2026-12-05', '')).toBe('2026年12月5日(土)');
+        expect(formatDue('ja', '2026-12-05', '09:30')).toBe('2026年12月5日(土) 09:30');
     });
 
     test('English', () => {
-        expect(formatDue('en', '2026-12-05', '09:30')).toBe('December 5, 2026 09:30');
+        expect(formatDue('en', '2026-12-05', '09:30')).toBe('Sat, December 5, 2026 09:30');
+    });
+
+    test('Sunday is (日) in Japanese', () => {
+        expect(formatDue('ja', '2026-12-27', '')).toBe('2026年12月27日(日)');
+        expect(formatDue('en', '2026-12-27', '')).toBe('Sun, December 27, 2026');
     });
 
     test('empty without a date', () => {

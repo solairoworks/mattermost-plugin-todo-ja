@@ -155,7 +155,7 @@ func TestBuildCardMessageWithDueAndRank(t *testing.T) {
 		Assignee:      "bob",
 		Meta:          TaskMeta{DueDate: "2026-12-25", DueTime: "18:00", Rank: "S"},
 	})
-	assert.Equal(t, "> **header**\n> 📌 見積書\n> 📝 説明なし\n> 👤 @alice さん → あなた\n> ⏰ 期限: 2026年12月25日 18:00　🏅 ランク: S", msg)
+	assert.Equal(t, "> **header**\n> 📌 見積書\n> 📝 説明なし\n> 👤 @alice さん → あなた\n> ⏰ 期限: 2026年12月25日(金) 18:00　🏅 ランク: S", msg)
 
 	// No time: only the date is shown. No rank: the rank is left out.
 	msg = buildCardMessage(localeEN, "", &CardNotification{
@@ -164,7 +164,7 @@ func TestBuildCardMessageWithDueAndRank(t *testing.T) {
 		Todo:          "task",
 		Meta:          TaskMeta{DueDate: "2026-12-25"},
 	})
-	assert.Equal(t, "> **header**\n> 📌 task\n> 📝 No description\n> ⏰ Due: December 25, 2026", msg)
+	assert.Equal(t, "> **header**\n> 📌 task\n> 📝 No description\n> ⏰ Due: Fri, December 25, 2026", msg)
 }
 
 func TestBuildCardMessageEditedMeta(t *testing.T) {
@@ -175,7 +175,7 @@ func TestBuildCardMessageEditedMeta(t *testing.T) {
 		Meta:          TaskMeta{DueDate: "2026-12-26", Rank: "A"},
 		OldMeta:       TaskMeta{DueDate: "2026-12-25", DueTime: "09:00", Rank: "B"},
 	})
-	assert.Contains(t, msg, "> ⏰ Due: ~~December 25, 2026 09:00~~ → December 26, 2026　🏅 Rank: ~~B~~ → A")
+	assert.Contains(t, msg, "> ⏰ Due: ~~Fri, December 25, 2026 09:00~~ → Sat, December 26, 2026　🏅 Rank: ~~B~~ → A")
 
 	// Removing the rank shows "None".
 	msg = buildCardMessage(localeEN, "alice", &CardNotification{

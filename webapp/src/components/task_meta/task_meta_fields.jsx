@@ -27,25 +27,6 @@ export default function TaskMetaFields({value, initial, onChange}) {
     return (
         <div className='todo-meta-fields'>
             <div className='todo-meta-fields__row'>
-                <label className='todo-meta-fields__field'>
-                    <span className='todo-meta-fields__label'>{t('todo.form.due_date')}</span>
-                    <input
-                        type='date'
-                        className='todo-meta-fields__input'
-                        value={value.dueDate}
-                        onChange={(e) => update({dueDate: e.target.value, dueTime: e.target.value ? value.dueTime : ''})}
-                    />
-                </label>
-                <label className='todo-meta-fields__field'>
-                    <span className='todo-meta-fields__label'>{t('todo.form.due_time')}</span>
-                    <input
-                        type='time'
-                        className='todo-meta-fields__input'
-                        value={value.dueTime}
-                        disabled={!value.dueDate}
-                        onChange={(e) => update({dueTime: e.target.value})}
-                    />
-                </label>
                 {options.length > 0 && (
                     <label className='todo-meta-fields__field'>
                         <span className='todo-meta-fields__label'>{t('todo.form.rank')}</span>
@@ -66,6 +47,25 @@ export default function TaskMetaFields({value, initial, onChange}) {
                         </select>
                     </label>
                 )}
+                <label className='todo-meta-fields__field'>
+                    <span className='todo-meta-fields__label'>{t('todo.form.due_date')}</span>
+                    <input
+                        type='date'
+                        className='todo-meta-fields__input'
+                        value={value.dueDate}
+                        onChange={(e) => update({dueDate: e.target.value, dueTime: e.target.value ? value.dueTime : ''})}
+                    />
+                </label>
+                <label className='todo-meta-fields__field'>
+                    <span className='todo-meta-fields__label'>{t('todo.form.due_time')}</span>
+                    <input
+                        type='time'
+                        className='todo-meta-fields__input'
+                        value={value.dueTime}
+                        disabled={!value.dueDate}
+                        onChange={(e) => update({dueTime: e.target.value})}
+                    />
+                </label>
             </div>
             {(value.dueDate || value.dueTime) && (
                 <button

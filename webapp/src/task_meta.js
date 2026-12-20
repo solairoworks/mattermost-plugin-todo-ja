@@ -2,6 +2,8 @@
 
 export const ALL_RANKS = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'X', 'Y', 'Z'];
 
+const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
+const WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
@@ -65,7 +67,8 @@ export function isPastDue(dueDate, dueTime, now = new Date()) {
     return due !== null && due.getTime() < now.getTime();
 }
 
-// formatDue renders the due date and time, e.g. "2026年12月25日 18:00" or "December 25, 2026 18:00".
+// formatDue renders the due date and time with the weekday, e.g. "2026年12月25日(金) 18:00" or
+// "Fri, December 25, 2026 18:00".
 export function formatDue(locale, dueDate, dueTime) {
     const match = DATE_PATTERN.exec(dueDate || '');
     if (!match) {
@@ -74,7 +77,8 @@ export function formatDue(locale, dueDate, dueTime) {
     const year = Number(match[1]);
     const month = Number(match[2]);
     const day = Number(match[3]);
-    const date = locale === 'ja' ? `${year}年${month}月${day}日` : `${MONTHS_EN[month - 1] || ''} ${day}, ${year}`;
+    const weekday = new Date(year, month - 1, day).getDay();
+    const date = locale === 'ja' ? `${year}年${month}月${day}日(${WEEKDAYS_JA[weekday]})` : `${WEEKDAYS_EN[weekday]}, ${MONTHS_EN[month - 1] || ''} ${day}, ${year}`;
     return TIME_PATTERN.test(dueTime || '') ? `${date} ${dueTime}` : date;
 }
 

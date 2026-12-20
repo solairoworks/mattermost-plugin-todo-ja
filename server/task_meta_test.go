@@ -52,9 +52,9 @@ func TestValidMetaNormalizes(t *testing.T) {
 
 func TestFormatDue(t *testing.T) {
 	assert.Equal(t, "", formatDue(localeJA, TaskMeta{}))
-	assert.Equal(t, "2026年12月25日", formatDue(localeJA, TaskMeta{DueDate: "2026-12-25"}))
-	assert.Equal(t, "2026年12月25日 09:30", formatDue(localeJA, TaskMeta{DueDate: "2026-12-25", DueTime: "09:30"}))
-	assert.Equal(t, "December 25, 2026 09:30", formatDue(localeEN, TaskMeta{DueDate: "2026-12-25", DueTime: "09:30"}))
+	assert.Equal(t, "2026年12月25日(金)", formatDue(localeJA, TaskMeta{DueDate: "2026-12-25"}))
+	assert.Equal(t, "2026年12月25日(金) 09:30", formatDue(localeJA, TaskMeta{DueDate: "2026-12-25", DueTime: "09:30"}))
+	assert.Equal(t, "Fri, December 25, 2026 09:30", formatDue(localeEN, TaskMeta{DueDate: "2026-12-25", DueTime: "09:30"}))
 }
 
 func TestIssueJSONKeepsOldDataCompatible(t *testing.T) {
