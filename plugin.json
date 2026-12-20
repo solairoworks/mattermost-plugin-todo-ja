@@ -4,7 +4,7 @@
     "description": "This plugin makes it easy to keep track of Todo issues and get daily reminders. / タスクを管理し、毎日のリマインダーを受け取れるプラグインです。",
     "homepage_url": "https://github.com/solairoworks/mattermost-plugin-todo-ja",
     "support_url": "https://github.com/solairoworks/mattermost-plugin-todo-ja/issues",
-    "version": "0.8.0-ja.00.02.00-rc.1",
+    "version": "0.8.0-ja.00.01.06",
     "min_server_version": "12.0.0",
     "server": {
         "executables": {
