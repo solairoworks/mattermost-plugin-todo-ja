@@ -87,12 +87,8 @@ class Root extends React.Component {
         const style = getStyle(theme);
         const activeClass = 'btn btn-primary';
         const inactiveClass = 'btn';
-        const writeButtonClass = this.state.previewMarkdown ?
-            inactiveClass :
-            activeClass;
-        const previewButtonClass = this.state.previewMarkdown ?
-            activeClass :
-            inactiveClass;
+        const writeButtonClass = this.state.previewMarkdown ? inactiveClass : activeClass;
+        const previewButtonClass = this.state.previewMarkdown ? activeClass : inactiveClass;
 
         return (
             <FullScreenModal

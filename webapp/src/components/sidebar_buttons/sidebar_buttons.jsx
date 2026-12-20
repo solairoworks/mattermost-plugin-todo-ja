@@ -12,8 +12,6 @@ class SidebarButtons extends React.PureComponent {
         myIssues: PropTypes.array.isRequired,
         inIssues: PropTypes.array.isRequired,
         outIssues: PropTypes.array.isRequired,
-        isRhsVisible: PropTypes.bool.isRequired,
-        rhsState: PropTypes.string,
         t: PropTypes.func.isRequired,
         actions: PropTypes.shape({
             openAddCard: PropTypes.func.isRequired,

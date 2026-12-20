@@ -18,7 +18,7 @@ function TextOption(props:TextOptionProps): React.JSX.Element {
         className += ' ' + props.className;
     }
 
-    const buttonClick = (e: any) => {
+    const buttonClick = (e: React.MouseEvent<HTMLElement>) => {
         e.target.dispatchEvent(new Event('menuItemClicked'));
         props.onClick(props.id);
     };

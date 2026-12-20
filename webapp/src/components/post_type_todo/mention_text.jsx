@@ -10,16 +10,18 @@ export default function MentionText({text}) {
     const parts = splitMentions(text);
     const usernames = parts.filter((part) => typeof part !== 'string').map((part) => part.username);
     const displayName = useDisplayNames(usernames);
+    const occurrences = {};
 
     return (
         <React.Fragment>
-            {parts.map((part, index) => {
+            {parts.map((part) => {
                 if (typeof part === 'string') {
                     return part;
                 }
+                occurrences[part.username] = (occurrences[part.username] || 0) + 1;
                 return (
                     <span
-                        key={index}
+                        key={`${part.username}-${occurrences[part.username]}`}
                         title={`@${part.username}`}
                     >
                         {`@${displayName(part.username)}`}

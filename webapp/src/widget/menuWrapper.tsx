@@ -22,19 +22,19 @@ const MenuWrapper = React.memo((props: Props) => {
         throw new Error('MenuWrapper needs exactly 2 children');
     }
 
-    const close = (): void => {
+    const close = useCallback((): void => {
         setOpen(false);
-    };
+    }, []);
 
-    const closeOnBlur = (e: Event) => {
+    const closeOnBlur = useCallback((e: Event) => {
         if (e.target && node.current?.contains(e.target as Node)) {
             return;
         }
 
         close();
-    };
+    }, [close]);
 
-    const keyboardClose = (e: KeyboardEvent) => {
+    const keyboardClose = useCallback((e: KeyboardEvent) => {
         if (e.key === 'Escape') {
             close();
         }
@@ -42,7 +42,7 @@ const MenuWrapper = React.memo((props: Props) => {
         if (e.key === 'Tab') {
             closeOnBlur(e);
         }
-    };
+    }, [close, closeOnBlur]);
 
     const toggle = useCallback((e: React.MouseEvent<HTMLDivElement, MouseEvent>): void => {
         if (props.disabled) {
@@ -73,7 +73,7 @@ const MenuWrapper = React.memo((props: Props) => {
             document.removeEventListener('click', closeOnBlur, true);
             document.removeEventListener('keyup', keyboardClose, true);
         };
-    }, []);
+    }, [close, closeOnBlur, keyboardClose]);
 
     const {children} = props;
     let className = 'TodoMenuWrapper';
