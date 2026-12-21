@@ -2,13 +2,13 @@
 // (today, this week end, last business day of the month, ...) and the times are set in the System
 // Console.
 
-import React from 'react';
+import React, {useState} from 'react';
 import PropTypes from 'prop-types';
 import {useSelector} from 'react-redux';
 
 import {getLocaleFromState, useTranslate} from '../../i18n';
 import {getBusinessCalendar, getDueDateShortcuts, getDueTimeShortcuts} from '../../selectors';
-import {computeDueDateShortcuts, formatShortcutDate, isShortcutAvailable} from '../../due_shortcuts';
+import {computeDueDateShortcuts, formatShortcutDate, isShortcutAvailable, splitDueDateShortcuts} from '../../due_shortcuts';
 
 // DueShortcutButtons shows the date buttons and the time buttons. onChange receives the changed
 // fields ({dueDate} or {dueTime}).
@@ -24,6 +24,12 @@ export default function DueShortcutButtons({dueDate, dueTime, onChange}) {
     const now = new Date();
     const dates = computeDueDateShortcuts(now, calendar);
 
+    // The buttons after "next weekend" are behind the "More" button. They start open when the
+    // current due date is one of them.
+    const {shown, more} = splitDueDateShortcuts(dateKeys);
+    const [expanded, setExpanded] = useState(() => more.some((key) => dates[key] && dates[key] === dueDate));
+    const visibleKeys = expanded ? [...shown, ...more] : shown;
+
     return (
         <div className='todo-meta-fields__shortcut-groups'>
             {dateKeys.length > 0 && (
@@ -32,7 +38,7 @@ export default function DueShortcutButtons({dueDate, dueTime, onChange}) {
                     role='group'
                     aria-label={t('todo.form.due_date_shortcuts')}
                 >
-                    {dateKeys.map((key) => {
+                    {visibleKeys.map((key) => {
                         const date = dates[key];
                         const dateText = formatShortcutDate(locale, date, now);
                         return (
@@ -46,6 +52,16 @@ export default function DueShortcutButtons({dueDate, dueTime, onChange}) {
                             />
                         );
                     })}
+                    {more.length > 0 && (
+                        <button
+                            type='button'
+                            className='todo-meta-fields__shortcut todo-meta-fields__shortcut--more'
+                            aria-expanded={expanded}
+                            onClick={() => setExpanded(!expanded)}
+                        >
+                            {expanded ? t('todo.form.due_date_shortcut_less') : t('todo.form.due_date_shortcut_more')}
+                        </button>
+                    )}
                 </div>
             )}
             <div

@@ -247,5 +247,7 @@
     "todo.admin.business_calendar.weekday.3": "Wednesday",
     "todo.admin.business_calendar.weekday.4": "Thursday",
     "todo.admin.business_calendar.weekday.5": "Friday",
-    "todo.admin.business_calendar.weekday.6": "Saturday"
+    "todo.admin.business_calendar.weekday.6": "Saturday",
+    "todo.form.due_date_shortcut_more": "More",
+    "todo.form.due_date_shortcut_less": "Less"
 }

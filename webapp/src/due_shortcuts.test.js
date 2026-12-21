@@ -6,6 +6,7 @@ import {
     isShortcutAvailable,
     normalizeBusinessCalendar,
     normalizeDueDateShortcuts,
+    splitDueDateShortcuts,
 } from './due_shortcuts';
 
 // 2026-12-22 is a Tuesday.
@@ -109,4 +110,13 @@ test('formatShortcutDate', () => {
     expect(formatShortcutDate('en', '2026-12-25', NOW)).toBe('Dec 25 (Fri)');
     expect(formatShortcutDate('en', '2027-03-31', NOW)).toBe('Mar 31, 2027 (Wed)');
     expect(formatShortcutDate('ja', '', NOW)).toBe('');
+});
+
+test('splitDueDateShortcuts keeps the buttons up to next weekend in front', () => {
+    expect(splitDueDateShortcuts(DUE_DATE_SHORTCUTS)).toEqual({
+        shown: ['today', 'tomorrow', 'this_week_end', 'next_week', 'next_week_end'],
+        more: DUE_DATE_SHORTCUTS.slice(5),
+    });
+    expect(splitDueDateShortcuts(['today', 'this_month_end'])).toEqual({shown: ['today'], more: ['this_month_end']});
+    expect(splitDueDateShortcuts(['today'])).toEqual({shown: ['today'], more: []});
 });

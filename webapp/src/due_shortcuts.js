@@ -22,6 +22,24 @@ export const DUE_DATE_SHORTCUTS = [
     'fiscal_year_end',
 ];
 
+// The date buttons up to this one are always shown; the others are shown after "More" is clicked.
+export const FIRST_HIDDEN_SHORTCUT_INDEX = DUE_DATE_SHORTCUTS.indexOf('next_week_end') + 1;
+
+// splitDueDateShortcuts splits the enabled buttons into the ones always shown and the ones behind
+// the "More" button.
+export function splitDueDateShortcuts(keys) {
+    const shown = [];
+    const more = [];
+    keys.forEach((key) => {
+        if (DUE_DATE_SHORTCUTS.indexOf(key) < FIRST_HIDDEN_SHORTCUT_INDEX) {
+            shown.push(key);
+        } else {
+            more.push(key);
+        }
+    });
+    return {shown, more};
+}
+
 export const WEEK_END_RULES = ['last_business_day', 'saturday', 'sunday'];
 
 export const DEFAULT_BUSINESS_CALENDAR = {closedWeekdays: [0, 6], weekEnd: 'last_business_day', holidays: []};

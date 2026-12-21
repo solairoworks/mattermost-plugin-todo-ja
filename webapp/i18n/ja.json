@@ -247,5 +247,7 @@
     "todo.admin.business_calendar.weekday.3": "水曜日",
     "todo.admin.business_calendar.weekday.4": "木曜日",
     "todo.admin.business_calendar.weekday.5": "金曜日",
-    "todo.admin.business_calendar.weekday.6": "土曜日"
+    "todo.admin.business_calendar.weekday.6": "土曜日",
+    "todo.form.due_date_shortcut_more": "さらに",
+    "todo.form.due_date_shortcut_less": "閉じる"
 }
