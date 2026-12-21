@@ -1,6 +1,6 @@
 // Added in this fork: value helpers for the localized System Console settings.
 
-import {ALL_RANKS} from '../../task_meta';
+import {ALL_RANKS, normalizeDueTimeShortcuts} from '../../task_meta';
 import {DEFAULT_DUE_COLORS, DUE_BANDS} from '../../task_dates';
 
 export const LANGUAGE_OPTIONS = ['en', 'ja'];
@@ -157,4 +157,31 @@ export function setDueColor(settings, band, field, color) {
         next[band] = own;
     }
     return next;
+}
+
+// parseDueTimeShortcuts reads the value of the due time shortcut setting: a JSON string of three
+// times (["09:00", "12:00", ""]), but a list is accepted too. An empty slot has no button. A
+// missing or broken value gives the defaults, like on the server.
+export function parseDueTimeShortcuts(value) {
+    let data = value;
+    if (typeof value === 'string') {
+        try {
+            data = value.trim() === '' ? null : JSON.parse(value);
+        } catch (e) {
+            data = null;
+        }
+    }
+    return normalizeDueTimeShortcuts(data);
+}
+
+// serializeDueTimeShortcuts turns the three slots into the stored JSON string.
+export function serializeDueTimeShortcuts(times) {
+    return JSON.stringify(normalizeDueTimeShortcuts(times));
+}
+
+// setDueTimeShortcut sets the time of one slot; an empty time removes its button.
+export function setDueTimeShortcut(times, index, time) {
+    const next = normalizeDueTimeShortcuts(times);
+    next[index] = String(time || '').slice(0, 5);
+    return normalizeDueTimeShortcuts(next);
 }

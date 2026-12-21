@@ -188,5 +188,12 @@
     "todo.admin.due_colors.sample.day_after": "Due in 2 days",
     "todo.admin.due_colors.sample.within_7_days": "4 days left",
     "todo.admin.due_colors.sample.this_month": "9 days left",
-    "todo.admin.due_colors.sample.default": "25 days left"
+    "todo.admin.due_colors.sample.default": "25 days left",
+    "todo.form.due_time_shortcuts": "Due time shortcuts",
+    "todo.form.due_time_none": "No time",
+    "todo.admin.due_time_shortcuts.label": "Due time shortcut buttons:",
+    "todo.admin.due_time_shortcuts.help": "Up to three times shown as buttons under the due time input of a Todo. Clicking a button sets that time. A 'No time' button that clears the time is always shown. A slot left empty has no button.",
+    "todo.admin.due_time_shortcuts.slot": "Button {number}",
+    "todo.admin.due_time_shortcuts.clear": "Clear",
+    "todo.admin.due_time_shortcuts.reset": "Reset to the default times (09:00, 12:00, 18:00)"
 }

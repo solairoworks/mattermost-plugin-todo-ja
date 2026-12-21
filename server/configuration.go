@@ -30,6 +30,8 @@ type configuration struct {
 	RankSettings rankSettings `json:"rank_settings"`
 	// DueColorSettings holds the colors of the due date labels (added in this fork).
 	DueColorSettings dueColorSettings `json:"due_color_settings"`
+	// DueTimeShortcuts holds the times of the due time shortcut buttons (added in this fork).
+	DueTimeShortcuts dueTimeShortcuts `json:"due_time_shortcuts"`
 }
 
 // retentionDays holds the history retention period in days. It accepts both JSON numbers and
@@ -149,7 +151,7 @@ func (p *Plugin) setConfiguration(configuration *configuration) {
 
 // Check whether client configuration are different
 func (p *Plugin) hasClientConfigChanged(prev *configuration, current *configuration) bool {
-	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings) || !reflect.DeepEqual(prev.DueColorSettings, current.DueColorSettings)
+	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings) || !reflect.DeepEqual(prev.DueColorSettings, current.DueColorSettings) || !reflect.DeepEqual(prev.DueTimeShortcuts, current.DueTimeShortcuts)
 }
 
 // clientConfig is the part of the configuration the webapp needs. It is also sent as a WebSocket
@@ -163,6 +165,8 @@ func (c *configuration) clientConfig() map[string]interface{} {
 		"rank_colors": gobSafe(c.RankSettings.clientColors()),
 		// due_colors holds the label colors of every due date band, defaults included.
 		"due_colors": gobSafe(c.DueColorSettings.resolved()),
+		// due_time_shortcuts holds the times of the three shortcut buttons ("" hides a button).
+		"due_time_shortcuts": gobSafe(c.DueTimeShortcuts.resolved()),
 	}
 }
 

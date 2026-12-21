@@ -70,6 +70,14 @@
                 "help_text": "Text and background colors of the due date label of a Todo, by how close the due date is (expired, today, tomorrow, the day after tomorrow, within 7 days, this month, other). The first matching band is used. When the plugin is enabled this is edited with color pickers; the stored value is a JSON text. / 期限が近いかどうか（期限切れ、本日、明日、明後日、7日以内、当月中、それ以外）ごとの、タスクの期限ラベルの文字色と背景色です。上から順に最初に当てはまる区分が使われます。プラグインが有効なときはカラーピッカーで編集します。保存される値は JSON 形式のテキストです。",
                 "placeholder": "",
                 "default": ""
+            },
+            {
+                "key": "due_time_shortcuts",
+                "display_name": "Due time shortcut buttons / 期限時刻のショートカットボタン:",
+                "type": "text",
+                "help_text": "Up to three times shown as buttons under the due time input of a Todo. Clicking a button sets that time; a No time button is always shown as well. Leave a slot empty to hide its button. When the plugin is enabled this is edited with time inputs; the stored value is a JSON text. Default: 09:00, 12:00, 18:00. / タスクの期限時刻の入力欄の下にボタンとして表示する時刻（最大3つ）です。ボタンを押すとその時刻が入ります。時刻を空にする「未設定」ボタンも常に表示されます。空にした枠のボタンは表示しません。プラグインが有効なときは時刻の入力欄で編集します。保存される値は JSON 形式のテキストです。既定値: 09:00, 12:00, 18:00",
+                "placeholder": "",
+                "default": ""
             }
         ]
     }

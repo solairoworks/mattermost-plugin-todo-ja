@@ -97,3 +97,23 @@ export function rankOptions(enabledRanks, currentRank) {
     }
     return options;
 }
+
+// Due time shortcut buttons (added in this fork). Must match defaultDueTimeShortcuts in
+// server/due_time_shortcuts.go.
+export const DUE_TIME_SHORTCUT_COUNT = 3;
+export const DEFAULT_DUE_TIME_SHORTCUTS = ['09:00', '12:00', '18:00'];
+const SHORTCUT_TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+// normalizeDueTimeShortcuts turns a list of times into the three slots. Invalid or missing times
+// give an empty slot, which has no button. A value that is not a list gives the defaults.
+export function normalizeDueTimeShortcuts(list) {
+    if (!Array.isArray(list)) {
+        return [...DEFAULT_DUE_TIME_SHORTCUTS];
+    }
+    const slots = [];
+    for (let i = 0; i < DUE_TIME_SHORTCUT_COUNT; i++) {
+        const time = typeof list[i] === 'string' ? list[i].trim() : '';
+        slots.push(SHORTCUT_TIME_PATTERN.test(time) ? time : '');
+    }
+    return slots;
+}

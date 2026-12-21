@@ -96,3 +96,28 @@
         padding-left: 0;
     }
 }
+
+.todo-admin-time-shortcuts {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    &__name {
+        min-width: 90px;
+        font-size: 14px;
+    }
+
+    &__input.form-control {
+        width: 140px;
+    }
+}
+
+.todo-admin-time-shortcuts__reset {
+    padding-left: 0;
+}

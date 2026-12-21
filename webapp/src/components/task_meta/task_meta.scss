@@ -43,7 +43,46 @@
         border-radius: 4px;
     }
 
+    &__shortcuts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 6px;
+    }
+
+    &__shortcut {
+        height: 24px;
+        padding: 0 10px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: var(--button-bg);
+        background: var(--center-channel-bg);
+        border: 1px solid rgba(var(--button-bg-rgb), 0.48);
+        border-radius: 12px;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            background: rgba(var(--button-bg-rgb), 0.08);
+        }
+
+        &--active {
+            color: var(--button-color);
+            background: var(--button-bg);
+            border-color: var(--button-bg);
+
+            &:hover:not(:disabled) {
+                background: var(--button-bg);
+            }
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.4;
+        }
+    }
+
     &__clear {
+        display: block;
         margin-top: 4px;
         padding: 0;
         font-size: 11px;

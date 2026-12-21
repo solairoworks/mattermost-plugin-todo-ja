@@ -188,5 +188,12 @@
     "todo.admin.due_colors.sample.day_after": "明後日まで",
     "todo.admin.due_colors.sample.within_7_days": "あと4日",
     "todo.admin.due_colors.sample.this_month": "あと9日",
-    "todo.admin.due_colors.sample.default": "あと25日"
+    "todo.admin.due_colors.sample.default": "あと25日",
+    "todo.form.due_time_shortcuts": "期限時刻のショートカット",
+    "todo.form.due_time_none": "未設定",
+    "todo.admin.due_time_shortcuts.label": "期限時刻のショートカットボタン:",
+    "todo.admin.due_time_shortcuts.help": "タスクの期限時刻の入力欄の下にボタンとして表示する時刻です（最大3つ）。ボタンを押すとその時刻が入ります。時刻を空にする「未設定」ボタンは常に表示されます。空にした枠のボタンは表示しません。",
+    "todo.admin.due_time_shortcuts.slot": "ボタン{number}",
+    "todo.admin.due_time_shortcuts.clear": "空にする",
+    "todo.admin.due_time_shortcuts.reset": "既定の時刻（09:00・12:00・18:00）に戻す"
 }

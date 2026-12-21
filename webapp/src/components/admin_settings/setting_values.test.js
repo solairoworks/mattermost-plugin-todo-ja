@@ -1,4 +1,4 @@
-import {getDueColor, numberInputText, parseDueColorSettings, parseNumberInput, parseRankSettings, serializeDueColorSettings, serializeRankSettings, setDueColor, setRankColor, toBool, toggleRank, toLanguage} from './setting_values';
+import {getDueColor, numberInputText, parseDueColorSettings, parseDueTimeShortcuts, parseNumberInput, parseRankSettings, serializeDueColorSettings, serializeDueTimeShortcuts, serializeRankSettings, setDueColor, setDueTimeShortcut, setRankColor, toBool, toggleRank, toLanguage} from './setting_values';
 
 describe('admin setting values', () => {
     test('toBool', () => {
@@ -115,5 +115,31 @@ describe('due date label color setting', () => {
 
     it('ignores an invalid color', () => {
         expect(setDueColor({today: {color: '#000000'}}, 'today', 'color', 'nope')).toEqual({});
+    });
+});
+
+describe('due time shortcut setting', () => {
+    test('missing or broken values give the defaults', () => {
+        const defaults = ['09:00', '12:00', '18:00'];
+        expect(parseDueTimeShortcuts()).toEqual(defaults);
+        expect(parseDueTimeShortcuts(null)).toEqual(defaults);
+        expect(parseDueTimeShortcuts('')).toEqual(defaults);
+        expect(parseDueTimeShortcuts('not json')).toEqual(defaults);
+        expect(parseDueTimeShortcuts('42')).toEqual(defaults);
+        expect(parseDueTimeShortcuts('{"a":1}')).toEqual(defaults);
+    });
+
+    test('stored string and list are both read, invalid slots are emptied', () => {
+        expect(parseDueTimeShortcuts('["08:30","","17:45"]')).toEqual(['08:30', '', '17:45']);
+        expect(parseDueTimeShortcuts(['9:00', '24:00', '10:00', '11:00'])).toEqual(['', '', '10:00']);
+        expect(parseDueTimeShortcuts('["07:00"]')).toEqual(['07:00', '', '']);
+    });
+
+    test('set and serialize', () => {
+        const times = setDueTimeShortcut(['09:00', '12:00', '18:00'], 1, '13:15');
+        expect(times).toEqual(['09:00', '13:15', '18:00']);
+        expect(setDueTimeShortcut(times, 2, '')).toEqual(['09:00', '13:15', '']);
+        expect(setDueTimeShortcut(times, 0, '06:05:00')).toEqual(['06:05', '13:15', '18:00']);
+        expect(serializeDueTimeShortcuts(['09:00', '', '18:00'])).toBe('["09:00","","18:00"]');
     });
 });
