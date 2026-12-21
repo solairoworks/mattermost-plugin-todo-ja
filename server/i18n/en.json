@@ -78,6 +78,7 @@
     "dm.declined_todo_card": "@%s declined the Todo you requested",
     "dm.completed_todo": "@%s completed a Todo you sent: %s",
     "dm.completed_todo_card": "@%s completed the Todo you requested",
+    "dm.completed_todo_by_requester_card": "@%s completed the Todo they requested of you",
     "dm.removed_received_todo": "@%s removed a Todo you received: %s",
     "dm.deleted_todo_card": "@%s deleted the Todo you received",
     "dm.declined_sent_todo": "@%s declined a Todo you sent: %s",

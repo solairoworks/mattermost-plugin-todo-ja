@@ -78,6 +78,7 @@
     "dm.declined_todo_card": "@%s さん があなたが依頼したタスクをお断りしました",
     "dm.completed_todo": "@%s さん があなたが依頼したタスクを完了しました: %s",
     "dm.completed_todo_card": "@%s さん があなたが依頼したタスクを完了しました",
+    "dm.completed_todo_by_requester_card": "@%s さん があなたに依頼したタスクを完了させました",
     "dm.removed_received_todo": "@%s さん があなたに依頼したタスクを削除しました: %s",
     "dm.deleted_todo_card": "@%s さん があなたに依頼したタスクを削除しました",
     "dm.declined_sent_todo": "@%s さん があなたが依頼したタスクを拒否しました: %s",

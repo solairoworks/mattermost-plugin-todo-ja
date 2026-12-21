@@ -25,7 +25,34 @@ import {
 } from './action_types';
 
 import {getPluginServerRoute} from './selectors';
+import {t} from './i18n';
 import {isSelfQuery, pinUserFirst} from './user_display';
+
+// showRequestError tells the user that a request to the server failed (added in this fork).
+const showRequestError = (dispatch, key) => {
+    dispatch({
+        type: OPEN_TODO_TOAST,
+        message: {icon: 'alert-circle-outline', message: t(key)},
+    });
+};
+
+// postToServer sends a request to the plugin server and shows an error toast when it fails.
+// It resolves to {data: true} on success and {error} on failure.
+const postToServer = async (dispatch, getState, path, method, body, errorKey) => {
+    try {
+        const resp = await fetch(getPluginServerRoute(getState()) + path, Client4.getOptions({
+            method,
+            body: JSON.stringify(body),
+        }));
+        if (!resp.ok) {
+            throw new Error(`Request to ${path} failed: ${resp.status}`);
+        }
+    } catch (error) {
+        showRequestError(dispatch, errorKey);
+        return {error};
+    }
+    return {data: true};
+};
 
 export const openAddCard = (postID) => (dispatch) => {
     dispatch({
@@ -131,19 +158,16 @@ export const telemetry = (event, properties) => async (dispatch, getState) => {
 
 // meta is the optional {dueDate, dueTime, rank} of the task.
 export const add = (message, postPermalink, description, sendTo, postID, meta = {}) => async (dispatch, getState) => {
-    await fetch(getPluginServerRoute(getState()) + '/add', Client4.getOptions({
-        method: 'post',
-        body: JSON.stringify({
-            send_to: sendTo,
-            message,
-            postPermalink,
-            description,
-            post_id: postID,
-            due_date: meta.dueDate || '',
-            due_time: meta.dueTime || '',
-            rank: meta.rank || '',
-        }),
-    }));
+    return postToServer(dispatch, getState, '/add', 'post', {
+        send_to: sendTo,
+        message,
+        postPermalink,
+        description,
+        post_id: postID,
+        due_date: meta.dueDate || '',
+        due_time: meta.dueTime || '',
+        rank: meta.rank || '',
+    }, 'todo.error.add');
 };
 
 // meta is the {dueDate, dueTime, rank} of the task after the edit.
@@ -154,17 +178,11 @@ export const editIssue = (postID, message, description, meta) => async (dispatch
         body.due_time = meta.dueTime || '';
         body.rank = meta.rank || '';
     }
-    await fetch(getPluginServerRoute(getState()) + '/edit', Client4.getOptions({
-        method: 'put',
-        body: JSON.stringify(body),
-    }));
+    return postToServer(dispatch, getState, '/edit', 'put', body, 'todo.error.edit');
 };
 
 export const changeAssignee = (id, assignee) => async (dispatch, getState) => {
-    await fetch(getPluginServerRoute(getState()) + '/change_assignment', Client4.getOptions({
-        method: 'post',
-        body: JSON.stringify({id, send_to: assignee}),
-    }));
+    return postToServer(dispatch, getState, '/change_assignment', 'post', {id, send_to: assignee}, 'todo.error.assign');
 };
 
 export const fetchAllIssueLists = (reminder = false) => async (dispatch, getState) => {
@@ -215,6 +233,7 @@ export const remove = (id, postId = '') => async (dispatch, getState) => {
         body: JSON.stringify(body),
     }));
     if (!resp.ok) {
+        showRequestError(dispatch, 'todo.error.remove');
         throw new Error(`Failed to remove issue: ${resp.status}`);
     }
     await dispatch(fetchAllIssueLists());
@@ -227,16 +246,14 @@ export const decline = (id, postId = '') => async (dispatch, getState) => {
         body: JSON.stringify(body),
     }));
     if (!resp.ok) {
+        showRequestError(dispatch, 'todo.error.decline');
         throw new Error(`Failed to decline issue: ${resp.status}`);
     }
     await dispatch(fetchAllIssueLists());
 };
 
 export const complete = (id) => async (dispatch, getState) => {
-    await fetch(getPluginServerRoute(getState()) + '/complete', Client4.getOptions({
-        method: 'post',
-        body: JSON.stringify({id}),
-    }));
+    return postToServer(dispatch, getState, '/complete', 'post', {id}, 'todo.error.complete');
 };
 
 export const accept = (id, postId = '') => async (dispatch, getState) => {
@@ -246,16 +263,14 @@ export const accept = (id, postId = '') => async (dispatch, getState) => {
         body: JSON.stringify(body),
     }));
     if (!resp.ok) {
+        showRequestError(dispatch, 'todo.error.accept');
         throw new Error(`Failed to accept issue: ${resp.status}`);
     }
     await dispatch(fetchAllIssueLists());
 };
 
 export const bump = (id) => async (dispatch, getState) => {
-    await fetch(getPluginServerRoute(getState()) + '/bump', Client4.getOptions({
-        method: 'post',
-        body: JSON.stringify({id}),
-    }));
+    return postToServer(dispatch, getState, '/bump', 'post', {id}, 'todo.error.bump');
 };
 
 export const requestHelp = (id) => async (dispatch, getState) => {
@@ -264,6 +279,7 @@ export const requestHelp = (id) => async (dispatch, getState) => {
         body: JSON.stringify({id}),
     }));
     if (!resp.ok) {
+        showRequestError(dispatch, 'todo.error.help');
         throw new Error(`Failed to request help: ${resp.status}`);
     }
 };

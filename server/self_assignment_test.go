@@ -106,7 +106,7 @@ func TestChangeAssignmentToSelf(t *testing.T) {
 		outIDs := listIDs(t, p.listManager, userID, OutListKey)
 		require.Len(t, outIDs, 1)
 
-		issue, oldOwner, receiverIssueID, err := p.listManager.ChangeAssignment(outIDs[0], userID, userID)
+		issue, oldOwner, receiverIssueID, _, err := p.listManager.ChangeAssignment(outIDs[0], userID, userID)
 		require.NoError(t, err)
 		require.NotNil(t, issue)
 		assert.Equal(t, other, oldOwner)

@@ -122,6 +122,15 @@ export function canBump(myList, issueList) {
     return false;
 }
 
+// getDeleteConfirmMessage returns the confirmation shown before deleting a task (added in this
+// fork). A received task names its requester; a sent task warns that the assignee is notified.
+export function getDeleteConfirmMessage(t, {isReceivedTask, isSentTask, requesterName}) {
+    if (isReceivedTask) {
+        return t('todo.confirm.delete.message_received', {user: requesterName});
+    }
+    return t(isSentTask ? 'todo.confirm.delete.message_sent' : 'todo.confirm.delete.message');
+}
+
 export function canComplete(list) {
     return list !== 'in';
 }

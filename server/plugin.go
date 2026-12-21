@@ -60,7 +60,7 @@ type ListManager interface {
 	// EditIssue updates the message, description and (when newMeta is not nil) the due date / time and rank on an issue
 	EditIssue(userID string, issueID string, newMessage string, newDescription string, newMeta *TaskMeta) (*EditResult, error)
 	// ChangeAssignment updates an issue to assign a different person
-	ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, err error)
+	ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, oldBotPostID string, err error)
 	// GetIssueForHelp retrieves the issue and requester userID for a help request
 	GetIssueForHelp(userID string, issueID string) (issue *Issue, requesterID string, err error)
 	// GetUserName returns the readable username from userID
@@ -349,6 +349,23 @@ func (p *Plugin) requestRelation(userID, foreignID string, userIsRequester bool)
 	return foreignName, userName
 }
 
+// trustedBotPostID returns postID only when it is a card the Todo bot sent in the DM with userID.
+// The ID comes from the request, so it must not be used to change any other post.
+func (p *Plugin) trustedBotPostID(postID, userID string) string {
+	if postID == "" {
+		return ""
+	}
+	post, appErr := p.API.GetPost(postID)
+	if appErr != nil || post == nil || post.UserId != p.BotUserID || post.Type != "custom_todo" {
+		return ""
+	}
+	channel, appErr := p.API.GetDirectChannel(userID, p.BotUserID)
+	if appErr != nil || channel == nil || channel.Id != post.ChannelId {
+		return ""
+	}
+	return postID
+}
+
 func (p *Plugin) updateBotPostResponseStatus(postID, status string) {
 	if postID == "" || status == "" {
 		return
@@ -522,6 +539,10 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 	p.trackEditIssue(userID)
 	p.sendRefreshEvent(userID, []string{list, MyListKey, InListKey, OutListKey})
 
+	unchanged := editRequest.Message == result.OldMessage &&
+		editRequest.Description == result.OldDescription &&
+		result.Meta == result.OldMeta
+
 	if foreignUserID != "" {
 		var lists []string
 		if list == OutListKey {
@@ -530,6 +551,11 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 			lists = []string{OutListKey}
 		}
 		p.sendRefreshEvent(foreignUserID, lists)
+
+		// Saving without any change must not notify the other party.
+		if unchanged {
+			return
+		}
 
 		userName := p.listManager.GetUserName(userID)
 		foreignName := p.listManager.GetUserName(foreignUserID)
@@ -579,7 +605,25 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	issue, oldOwner, receiverIssueID, err := p.listManager.ChangeAssignment(changeRequest.ID, userID, receiver.Id)
+	if receiver.Id != userID {
+		allowed, prefErr := p.getAllowIncomingTaskRequestsPreference(receiver.Id)
+		if prefErr != nil {
+			p.API.LogError("Error when getting allow incoming task request preference, err=", prefErr)
+			allowed = true
+		}
+		if !allowed {
+			p.PostBotCardDM(userID, &CardNotification{
+				CardType:      CardTypeBlocked,
+				HeaderMessage: translate(p.getUserLocale(userID), "command.send.blocked", receiver.Username),
+				Requester:     p.listManager.GetUserName(userID),
+				Assignee:      receiver.Username,
+			})
+			p.handleErrorWithCode(w, http.StatusForbidden, "The receiver does not accept task requests", errors.New("incoming task requests are blocked"))
+			return
+		}
+	}
+
+	issue, oldOwner, receiverIssueID, oldBotPostID, err := p.listManager.ChangeAssignment(changeRequest.ID, userID, receiver.Id)
 	if err != nil {
 		msg := "Unable to change the assignment of an issue"
 		p.API.LogWarn(msg, "err", err.Error())
@@ -605,6 +649,8 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	if oldOwner != "" && issue != nil {
+		// The old assignee's request card must not keep its accept / decline buttons.
+		p.updateBotPostResponseStatus(oldBotPostID, statusDeleted)
 		p.sendRefreshEvent(oldOwner, []string{InListKey, MyListKey})
 		oldOwnerHeader := p.localizeForUser(oldOwner, "dm.removed_from_todo_card", userName)
 		p.PostBotCardDM(oldOwner, &CardNotification{
@@ -646,7 +692,7 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	botPostID := acceptRequest.PostID
+	botPostID := p.trustedBotPostID(acceptRequest.PostID, userID)
 	if botPostID == "" && acceptedIssue != nil {
 		botPostID = acceptedIssue.BotPostID
 	}
@@ -725,7 +771,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	botPostID := declineRequest.PostID
+	botPostID := p.trustedBotPostID(declineRequest.PostID, userID)
 	if botPostID == "" && issue != nil {
 		botPostID = issue.BotPostID
 	}
@@ -828,9 +874,14 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	p.sendRefreshEvent(foreignID, []string{OutListKey})
+	p.sendRefreshEvent(foreignID, []string{OutListKey, InListKey, MyListKey})
 
-	headerMessage := p.localizeForUser(foreignID, "dm.completed_todo_card", userName)
+	// The requester completing the todo and the assignee completing it need different wording.
+	headerKey := "dm.completed_todo_card"
+	if listToUpdate == OutListKey {
+		headerKey = "dm.completed_todo_by_requester_card"
+	}
+	headerMessage := p.localizeForUser(foreignID, headerKey, userName)
 	p.PostBotCardDM(foreignID, &CardNotification{
 		CardType:      CardTypeCompleted,
 		HeaderMessage: headerMessage,
@@ -869,11 +920,15 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	botPostID := removeRequest.PostID
+	// isSender is true when the other party sent the todo to the user. Removing an accepted todo
+	// is a normal deletion, not a decline.
+	declined := isSender && (issue == nil || !issue.Accepted)
+
+	botPostID := p.trustedBotPostID(removeRequest.PostID, userID)
 	if botPostID == "" && issue != nil {
 		botPostID = issue.BotPostID
 	}
-	if isSender {
+	if declined {
 		p.updateBotPostResponseStatus(botPostID, statusDeclined)
 	} else {
 		p.updateBotPostResponseStatus(botPostID, statusDeleted)
@@ -888,7 +943,7 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	if issue != nil {
 		replyCardType := CardTypeDeleted
 		replyKey := "thread.removed_todo"
-		if isSender {
+		if declined {
 			replyCardType = CardTypeDeclined
 			replyKey = threadDeclinedTodoKey
 		}
@@ -920,7 +975,7 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	list := InListKey
 	cardType := CardTypeDeleted
 	headerKey := "dm.deleted_todo_card"
-	if isSender {
+	if declined {
 		list = OutListKey
 		cardType = CardTypeDeclined
 		headerKey = "dm.declined_todo_card"

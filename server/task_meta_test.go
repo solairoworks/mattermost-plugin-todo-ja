@@ -195,7 +195,7 @@ func TestChangeAssignmentCopiesMeta(t *testing.T) {
 
 	issue, err := lm.AddIssue(owner, "task", "", "", "", meta)
 	require.NoError(t, err)
-	_, _, receiverIssueID, err := lm.ChangeAssignment(issue.ID, owner, receiver)
+	_, _, receiverIssueID, _, err := lm.ChangeAssignment(issue.ID, owner, receiver)
 	require.NoError(t, err)
 	require.NotEmpty(t, receiverIssueID)
 

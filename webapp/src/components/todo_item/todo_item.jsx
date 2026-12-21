@@ -13,6 +13,7 @@ import {
     canAccept,
     canBump,
     canAssign,
+    getDeleteConfirmMessage,
     handleFormattedTextClick,
 } from '../../utils';
 import {
@@ -116,13 +117,6 @@ function TodoItem(props) {
         </div>
     );
 
-    const acceptButton = (
-        <AcceptButton
-            issueId={issue.id}
-            accept={accept}
-        />
-    );
-
     const onKeyDown = (e) => {
         const action = getFormKeyAction(e);
         if (action === FORM_KEY_ACTION.CANCEL) {
@@ -147,7 +141,12 @@ function TodoItem(props) {
 
     const actionButtons = (
         <div className='todo-action-buttons'>
-            {showAcceptControls && acceptButton}
+            {showAcceptControls && (
+                <AcceptButton
+                    issueId={issue.id}
+                    accept={accept}
+                />
+            )}
         </div>
     );
 
@@ -191,9 +190,12 @@ function TodoItem(props) {
         setHidden(true);
 
         const targetIssueId = issue.id;
-        completeTimeout.current = setTimeout(() => {
+        completeTimeout.current = setTimeout(async () => {
             completeTimeout.current = null;
-            complete(targetIssueId);
+            const result = await complete(targetIssueId);
+            if (result && result.error) {
+                undoCompleteTodo();
+            }
         }, 5000);
     }, [complete, openTodoToast, issue.id, t, undoCompleteTodo]);
 
@@ -251,10 +253,7 @@ function TodoItem(props) {
 
     const removeTodo = useCallback(() => {
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;
-        let confirmMsg = t('todo.confirm.delete.message');
-        if (isSentTask) {
-            confirmMsg = t('todo.confirm.delete.message_sent');
-        }
+        const confirmMsg = getDeleteConfirmMessage(t, {isReceivedTask, isSentTask, requesterName: foreignUserName});
 
         // eslint-disable-next-line no-alert
         if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
@@ -269,9 +268,9 @@ function TodoItem(props) {
         const targetIssueId = issue.id;
         removeTimeout.current = setTimeout(() => {
             removeTimeout.current = null;
-            remove(targetIssueId);
+            remove(targetIssueId).catch(undoRemoveTodo);
         }, 5000);
-    }, [isSentTask, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
+    }, [foreignUserName, isReceivedTask, isSentTask, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
 
     const saveEditedTodo = () => {
         setEditTodo(false);
@@ -335,9 +334,9 @@ function TodoItem(props) {
                                 className='todo-text'
                                 onClick={handleClick}
                             >
-                                {issue.edited_by_requester && (
+                                {issue.edited_by_receiver && (
                                     <div style={style.editedBadge}>
-                                        {t('todo.item.edited_by_requester')}
+                                        {t('todo.item.edited_by_receiver')}
                                     </div>
                                 )}
                                 <TaskMetaLine
