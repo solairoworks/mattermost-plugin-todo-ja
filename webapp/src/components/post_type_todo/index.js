@@ -4,8 +4,8 @@
 import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
-import {remove, complete, accept, decline, telemetry} from '../../actions';
-import {getInIssues, getSiteURL} from '../../selectors';
+import {remove, complete, accept, decline, telemetry, cardFollowUp, startReassign} from '../../actions';
+import {getInIssues, getSiteURL, getEnabledRanks} from '../../selectors';
 
 import PostTypeTodo from './post_type_todo';
 
@@ -16,6 +16,7 @@ function mapStateToProps(state, ownProps) {
     return {
         ...ownProps,
         inIssues,
+        enabledRanks: getEnabledRanks(state),
         siteURL: getSiteURL(state),
         pendingAnswer: inIssues.some((issue) => issue.id === issueId),
     };
@@ -29,6 +30,8 @@ function mapDispatchToProps(dispatch) {
             accept,
             decline,
             telemetry,
+            cardFollowUp,
+            startReassign,
         }, dispatch),
     };
 }

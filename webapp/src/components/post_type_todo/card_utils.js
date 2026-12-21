@@ -51,3 +51,20 @@ export function getCardTasks(propsData, cardType) {
 export function isChanged(oldValue, newValue) {
     return Boolean(oldValue) && oldValue !== newValue;
 }
+
+// buildReassignPrefill turns a declined task (a task of getCardTasks) into the values that fill
+// the new task form (added in this fork). A rank that is no longer enabled is dropped.
+export function buildReassignPrefill(task, enabledRanks) {
+    const meta = task.meta || {dueDate: '', dueTime: '', rank: ''};
+    const rankEnabled = (enabledRanks || []).some((item) => item.rank === meta.rank);
+    return {
+        message: task.todo,
+        description: task.description,
+        postPermalink: task.postPermalink,
+        meta: {
+            dueDate: meta.dueDate,
+            dueTime: meta.dueTime,
+            rank: rankEnabled ? meta.rank : '',
+        },
+    };
+}

@@ -30,6 +30,10 @@ class AddIssue extends React.PureComponent {
         message: PropTypes.string.isRequired,
         postPermalink: PropTypes.string,
         postID: PropTypes.string.isRequired,
+        prefill: PropTypes.shape({
+            description: PropTypes.string,
+            meta: PropTypes.object,
+        }),
         assignee: PropTypes.object,
         closeAddBox: PropTypes.func.isRequired,
         submit: PropTypes.func.isRequired,
@@ -54,11 +58,25 @@ class AddIssue extends React.PureComponent {
             previewMarkdown: false,
             isTyping: false,
             focusedField: '',
+            prefillSeen: props.prefill || null,
         };
         this.titleRef = React.createRef();
     }
 
     static getDerivedStateFromProps(props, state) {
+        // A task handed over from a declined card (added in this fork) replaces whatever the form holds.
+        if (props.prefill && props.prefill !== state.prefillSeen) {
+            return {
+                prefillSeen: props.prefill,
+                message: props.message,
+                postPermalink: props.postPermalink,
+                description: props.prefill.description || '',
+                meta: {...EMPTY_META, ...props.prefill.meta},
+                attachToThread: false,
+                previewMarkdown: false,
+                isTyping: false,
+            };
+        }
         if (state.isTyping) {
             return null;
         }

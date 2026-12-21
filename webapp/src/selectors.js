@@ -18,7 +18,12 @@ export const getEditingTodo = (state) => getPluginState(state).editingTodo;
 export const getTodoToast = (state) => getPluginState(state).todoToast;
 export const getShowRHSAction = (state) => getPluginState(state).rhsPluginAction;
 export const getRhsState = (state) => getPluginState(state).rhsState;
+export const getAddCardPrefill = (state) => getPluginState(state).addCardPrefill || null;
 export const getMessage = (state) => {
+    const prefill = getAddCardPrefill(state);
+    if (prefill) {
+        return prefill.message;
+    }
     const postID = getPluginState(state).postID;
     if (!postID) {
         return '';

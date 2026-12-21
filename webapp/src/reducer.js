@@ -77,6 +77,17 @@ const currentAssignee = (state = null, action) => {
     }
 };
 
+const addCardPrefill = (state = null, action) => {
+    switch (action.type) {
+    case OPEN_ADD_CARD:
+        return action.prefill || null;
+    case CLOSE_ADD_CARD:
+        return null;
+    default:
+        return state;
+    }
+};
+
 const postID = (state = '', action) => {
     switch (action.type) {
     case OPEN_ADD_CARD:
@@ -170,6 +181,7 @@ function rankConfig(state = {ranks: [], rankColors: {}, dueColors: DEFAULT_DUE_C
 export default combineReducers({
     currentAssignee,
     addCardVisible,
+    addCardPrefill,
     assigneeModalVisible,
     todoToast,
     editingTodo,

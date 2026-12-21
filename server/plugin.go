@@ -33,6 +33,11 @@ const (
 	statusDeclined  = "declined"
 	statusCompleted = "completed"
 	statusDeleted   = "deleted"
+
+	// Follow-up answers on a declined card (added in this fork).
+	propFollowUp     = "followUp"
+	followUpReassign = "reassign"
+	followUpAck      = "ack"
 )
 
 // ListManager represents the logic on the lists
@@ -149,6 +154,7 @@ func (p *Plugin) initializeAPI() {
 	p.router.HandleFunc("/complete", p.checkAuth(p.handleComplete)).Methods(http.MethodPost)
 	p.router.HandleFunc("/accept", p.checkAuth(p.handleAccept)).Methods(http.MethodPost)
 	p.router.HandleFunc("/decline", p.checkAuth(p.handleDecline)).Methods(http.MethodPost)
+	p.router.HandleFunc("/card_followup", p.checkAuth(p.handleCardFollowUp)).Methods(http.MethodPost)
 	p.router.HandleFunc("/bump", p.checkAuth(p.handleBump)).Methods(http.MethodPost)
 	p.router.HandleFunc("/telemetry", p.checkAuth(p.handleTelemetry)).Methods(http.MethodPost)
 	p.router.HandleFunc("/config", p.checkAuth(p.handleConfig)).Methods(http.MethodGet)
@@ -387,6 +393,49 @@ func (p *Plugin) updateBotPostResponseStatus(postID, status string) {
 	if _, appErr = p.API.UpdatePost(post); appErr != nil {
 		p.API.LogWarn("Unable to update bot post response status", "post_id", postID, "err", appErr.Error())
 	}
+}
+
+// handleCardFollowUp records that the requester answered a declined card ("ask someone
+// else" or "got it"), so the buttons stay hidden afterwards (added in this fork).
+func (p *Plugin) handleCardFollowUp(w http.ResponseWriter, r *http.Request) {
+	userID := r.Header.Get("Mattermost-User-ID")
+
+	req, err := GetCardFollowUpRequestPayloadFromJSON(r.Body)
+	if err != nil {
+		p.handleErrorWithCode(w, http.StatusBadRequest, "Unable to get card follow-up payload from JSON", err)
+		return
+	}
+	if err = req.IsValid(); err != nil {
+		p.handleErrorWithCode(w, http.StatusBadRequest, "Unable to validate card follow-up payload.", err)
+		return
+	}
+
+	postID := p.trustedBotPostID(req.PostID, userID)
+	if postID == "" {
+		p.handleErrorWithCode(w, http.StatusForbidden, "Not a card of this user", errors.New("untrusted card post"))
+		return
+	}
+
+	post, appErr := p.API.GetPost(postID)
+	if appErr != nil || post == nil {
+		p.handleErrorWithCode(w, http.StatusNotFound, "Unable to get card post", errors.New("card post not found"))
+		return
+	}
+	if cardType, _ := post.Props["cardType"].(string); cardType != CardTypeDeclined {
+		p.handleErrorWithCode(w, http.StatusBadRequest, "Only declined cards have follow-up buttons", errors.New("not a declined card"))
+		return
+	}
+	// The first answer wins; a second request changes nothing.
+	if answered, _ := post.Props[propFollowUp].(string); answered == "" {
+		post.Props[propFollowUp] = req.Action
+		if _, appErr = p.API.UpdatePost(post); appErr != nil {
+			p.handleErrorWithCode(w, http.StatusInternalServerError, "Unable to update card post", appErr)
+			return
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write([]byte(`{"status":"OK"}`))
 }
 
 func (p *Plugin) handleLists(w http.ResponseWriter, r *http.Request) {

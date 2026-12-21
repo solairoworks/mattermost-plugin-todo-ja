@@ -24,7 +24,7 @@ import {
     GET_HISTORY,
 } from './action_types';
 
-import {getPluginServerRoute} from './selectors';
+import {getPluginServerRoute, getShowRHSAction} from './selectors';
 import {t} from './i18n';
 import {isSelfQuery, pinUserFirst} from './user_display';
 import {resolveDueColors} from './task_dates';
@@ -57,11 +57,36 @@ const postToServer = async (dispatch, getState, path, method, body, errorKey) =>
     return {data: true};
 };
 
-export const openAddCard = (postID) => (dispatch) => {
+// prefill (added in this fork) fills the new task form: {message, description, postPermalink, meta}.
+export const openAddCard = (postID, prefill = null) => (dispatch) => {
     dispatch({
         type: OPEN_ADD_CARD,
         postID,
+        prefill,
     });
+};
+
+// Records which button of a declined card was pressed, so the buttons stay hidden (added in this fork).
+export const cardFollowUp = (postID, action) => async (dispatch, getState) => {
+    const resp = await fetch(getPluginServerRoute(getState()) + '/card_followup', Client4.getOptions({
+        method: 'post',
+        body: JSON.stringify({post_id: postID, action}),
+    }));
+    if (!resp.ok) {
+        showRequestError(dispatch, 'todo.error.card_followup');
+        throw new Error(`Failed to answer the card: ${resp.status}`);
+    }
+};
+
+// Opens the new task form filled with a declined task and asks who to give it to (added in this fork).
+export const startReassign = (prefill) => (dispatch, getState) => {
+    dispatch(removeAssignee());
+    dispatch(openAddCard('', prefill));
+    const showRHS = getShowRHSAction(getState());
+    if (showRHS) {
+        showRHS();
+    }
+    dispatch(openAssigneeModal());
 };
 
 export const closeAddCard = () => (dispatch) => {
