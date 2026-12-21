@@ -1,7 +1,9 @@
 import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
-import {add, openAssigneeModal, removeAssignee} from 'actions';
+import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
+
+import {add, openAssigneeModal, openTodoToast, removeAssignee} from 'actions';
 import {getMessage, getPostID, getAssignee, getCurrentTeamRoute, isAddCardVisible} from 'selectors';
 
 import AddIssue from './add_issue';
@@ -22,6 +24,7 @@ function mapStateToProps(state) {
         postPermalink,
         postID: getPostID(state),
         assignee: getAssignee(state),
+        currentUsername: (getCurrentUser(state) || {}).username || '',
     };
 }
 
@@ -29,6 +32,7 @@ const mapDispatchToProps = (dispatch) => bindActionCreators({
     removeAssignee,
     submit: add,
     openAssigneeModal,
+    openTodoToast,
 }, dispatch);
 
 export default connect(mapStateToProps, mapDispatchToProps)(AddIssue);

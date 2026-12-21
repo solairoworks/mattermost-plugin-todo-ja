@@ -8,6 +8,7 @@ import PropTypes from 'prop-types';
 
 import {useTranslate} from '../../i18n';
 
+import DueColorSettings from './due_color_settings';
 import RankSettings from './rank_settings';
 import SettingLayout from './setting_layout';
 import {LANGUAGE_OPTIONS, numberInputText, parseNumberInput, toBool, toLanguage} from './setting_values';
@@ -135,4 +136,5 @@ export const ADMIN_CONSOLE_SETTINGS = {
     default_language: DefaultLanguageSetting,
     history_retention_days: HistoryRetentionDaysSetting,
     rank_settings: RankSettings,
+    due_color_settings: DueColorSettings,
 };

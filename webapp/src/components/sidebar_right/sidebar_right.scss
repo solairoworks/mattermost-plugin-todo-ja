@@ -67,24 +67,6 @@
         }
     }
 
-    .todo-action-buttons {
-        margin: 8px 0;
-        padding: 2px;
-        display: flex;
-
-        &:empty {
-            display: none;
-        }
-
-        .btn {
-            flex-grow: 1;
-            text-align: center;
-            height: 100%;
-            margin-left: 5px;
-            margin-right: 5px;
-        }
-    }
-
     .todo-separator {
         font-size: 14px;
         text-transform: uppercase;

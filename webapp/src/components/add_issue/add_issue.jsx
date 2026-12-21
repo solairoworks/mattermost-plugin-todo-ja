@@ -34,6 +34,9 @@ class AddIssue extends React.PureComponent {
         theme: PropTypes.object.isRequired,
         openAssigneeModal: PropTypes.func.isRequired,
         removeAssignee: PropTypes.func.isRequired,
+        openTodoToast: PropTypes.func,
+        currentList: PropTypes.string,
+        currentUsername: PropTypes.string,
         t: PropTypes.func.isRequired,
     };
 
@@ -115,14 +118,29 @@ class AddIssue extends React.PureComponent {
             isTyping: false,
         });
 
-        if (attachToThread) {
-            submit(message, postPermalink, description, targetUsername, postID, meta);
-        } else {
-            submit(message, postPermalink, description, targetUsername, '', meta);
-        }
+        const request = submit(message, postPermalink, description, targetUsername, attachToThread ? postID : '', meta);
+        Promise.resolve(request).then((result) => {
+            if (!result || !result.error) {
+                this.tellWhereItWasAdded(targetUsername);
+            }
+        });
 
         removeAssignee();
         closeAddBox();
+    };
+
+    // A task for someone else is added to the sent tasks and any other task to the user's own
+    // tasks. When that is not the list being shown, say where the new task went.
+    tellWhereItWasAdded = (targetUsername) => {
+        const {currentList, currentUsername, openTodoToast, t} = this.props;
+        if (!openTodoToast) {
+            return;
+        }
+        const toSent = Boolean(targetUsername) && targetUsername !== currentUsername;
+        if ((toSent ? 'out' : 'my') === currentList) {
+            return;
+        }
+        openTodoToast({icon: 'check', message: t(toSent ? 'todo.toast.added_to_sent' : 'todo.toast.added_to_my')});
     };
 
     onKeyDown = (e) => {

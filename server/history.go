@@ -48,6 +48,11 @@ type HistoryEntry struct {
 	CreateAt      int64  `json:"create_at"`
 	Accepted      bool   `json:"accepted,omitempty"`
 
+	// AcceptAt, EditedBy and EditedAt are copied from the todo (added in this fork)
+	AcceptAt int64  `json:"accept_at,omitempty"`
+	EditedBy string `json:"edited_by,omitempty"`
+	EditedAt int64  `json:"edited_at,omitempty"`
+
 	// TaskMeta holds the due date, due time and rank of the todo (added in this fork)
 	TaskMeta
 
@@ -99,6 +104,9 @@ func newHistoryEntry(issue *Issue, list, status, user, actor string) *HistoryEnt
 		PostID:        issue.PostID,
 		CreateAt:      issue.CreateAt,
 		Accepted:      issue.Accepted,
+		AcceptAt:      issue.AcceptAt,
+		EditedBy:      issue.EditedBy,
+		EditedAt:      issue.EditedAt,
 		TaskMeta:      issue.TaskMeta,
 		List:          list,
 		Status:        status,

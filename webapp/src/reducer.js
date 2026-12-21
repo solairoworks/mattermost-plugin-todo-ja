@@ -1,5 +1,7 @@
 import {combineReducers} from 'redux';
 
+import {DEFAULT_DUE_COLORS} from './task_dates';
+
 import {
     GET_ASSIGNEE,
     REMOVE_ASSIGNEE,
@@ -147,11 +149,12 @@ function isTeamSidebarHidden(state = false, action) {
 }
 
 // ranks: the ranks an administrator enabled, as [{rank, color}]. rankColors: the colors of all
-// ranks that have one, including ranks that are no longer enabled.
-function rankConfig(state = {ranks: [], rankColors: {}}, action) {
+// ranks that have one, including ranks that are no longer enabled. dueColors: the colors of the
+// due date labels by band.
+function rankConfig(state = {ranks: [], rankColors: {}, dueColors: DEFAULT_DUE_COLORS}, action) {
     switch (action.type) {
     case SET_RANK_CONFIG:
-        return {ranks: action.ranks, rankColors: action.rankColors};
+        return {ranks: action.ranks, rankColors: action.rankColors, dueColors: action.dueColors};
     default:
         return state;
     }

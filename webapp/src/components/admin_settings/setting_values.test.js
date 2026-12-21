@@ -1,4 +1,4 @@
-import {numberInputText, parseNumberInput, parseRankSettings, serializeRankSettings, setRankColor, toBool, toggleRank, toLanguage} from './setting_values';
+import {getDueColor, numberInputText, parseDueColorSettings, parseNumberInput, parseRankSettings, serializeDueColorSettings, serializeRankSettings, setDueColor, setRankColor, toBool, toggleRank, toLanguage} from './setting_values';
 
 describe('admin setting values', () => {
     test('toBool', () => {
@@ -69,5 +69,51 @@ describe('rank settings', () => {
     test('serializeRankSettings round-trips', () => {
         const settings = {enabled: ['S', 'A'], colors: {S: '#ff0000'}};
         expect(parseRankSettings(serializeRankSettings(settings))).toEqual(settings);
+    });
+});
+
+describe('due date label color setting', () => {
+    it('reads the stored JSON string and keeps only colors that differ from the defaults', () => {
+        const value = '{"today":{"color":"#112233","background":"#ffe6d5"},"expired":{"color":"#C62828"},"soon":{"color":"#000000"}}';
+        expect(parseDueColorSettings(value)).toEqual({today: {color: '#112233'}});
+    });
+
+    it('accepts an object', () => {
+        expect(parseDueColorSettings({default: {background: '#abcdef'}})).toEqual({default: {background: '#abcdef'}});
+    });
+
+    it('gives no custom colors for broken or missing values', () => {
+        expect(parseDueColorSettings('')).toEqual({});
+        expect(parseDueColorSettings('not json')).toEqual({});
+        expect(parseDueColorSettings(null)).toEqual({});
+        expect(parseDueColorSettings('[1]')).toEqual({});
+        expect(parseDueColorSettings('{"today":{"color":"red"}}')).toEqual({});
+    });
+
+    it('serializes to an empty string without custom colors and round-trips otherwise', () => {
+        expect(serializeDueColorSettings({})).toBe('');
+        const settings = {tomorrow: {color: '#010203', background: '#040506'}};
+        expect(parseDueColorSettings(serializeDueColorSettings(settings))).toEqual(settings);
+    });
+
+    it('uses the default color until one is set', () => {
+        expect(getDueColor({}, 'today', 'color')).toBe('#c2410c');
+        expect(getDueColor({today: {color: '#000000'}}, 'today', 'color')).toBe('#000000');
+        expect(getDueColor({today: {color: '#000000'}}, 'today', 'background')).toBe('#ffe6d5');
+    });
+
+    it('sets a color, lower-cases it and drops it again when it equals the default', () => {
+        let settings = setDueColor({}, 'today', 'color', '#ABCDEF');
+        expect(settings).toEqual({today: {color: '#abcdef'}});
+        settings = setDueColor(settings, 'today', 'background', '#000000');
+        expect(settings).toEqual({today: {color: '#abcdef', background: '#000000'}});
+        settings = setDueColor(settings, 'today', 'color', '#c2410c');
+        expect(settings).toEqual({today: {background: '#000000'}});
+        settings = setDueColor(settings, 'today', 'background', '#ffe6d5');
+        expect(settings).toEqual({});
+    });
+
+    it('ignores an invalid color', () => {
+        expect(setDueColor({today: {color: '#000000'}}, 'today', 'color', 'nope')).toEqual({});
     });
 });

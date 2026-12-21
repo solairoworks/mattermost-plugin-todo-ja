@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/pkg/errors"
 )
@@ -351,6 +352,14 @@ func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription stri
 	}
 
 	isEditedByReceiver := list == InListKey || (list == MyListKey && ir.ForeignUserID != "")
+	// Saving without any change must not count as an edit.
+	changed := newMessage != issue.Message || newDescription != issue.Description || (newMeta != nil && *newMeta != issue.TaskMeta)
+	editor := ""
+	editedAt := int64(0)
+	if changed {
+		editor = l.GetUserName(userID)
+		editedAt = model.GetMillis()
+	}
 
 	if ir.ForeignIssueID != "" {
 		foreignIssue, foreignErr := l.store.GetIssue(ir.ForeignIssueID)
@@ -369,6 +378,10 @@ func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription stri
 			if isEditedByReceiver {
 				foreignIssue.EditedByReceiver = true
 			}
+			if changed {
+				foreignIssue.EditedBy = editor
+				foreignIssue.EditedAt = editedAt
+			}
 			foreignErr = l.store.SaveIssue(foreignIssue)
 			if foreignErr != nil {
 				l.api.LogError("cannot edit foreign issue after edit", "error", foreignErr.Error())
@@ -378,6 +391,10 @@ func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription stri
 
 	issue.Message = newMessage
 	issue.Description = newDescription
+	if changed {
+		issue.EditedBy = editor
+		issue.EditedAt = editedAt
+	}
 	if newMeta != nil {
 		issue.TaskMeta = *newMeta
 	}
@@ -481,7 +498,9 @@ func (l *listManager) AcceptIssue(userID, issueID string) (acceptedIssue *Issue,
 		}
 	}
 
+	acceptedAt := model.GetMillis()
 	issue.Accepted = true
+	issue.AcceptAt = acceptedAt
 	if saveErr := l.store.SaveIssue(issue); saveErr != nil {
 		l.api.LogError("cannot mark receiver issue as accepted", "error", saveErr.Error())
 	}
@@ -489,6 +508,7 @@ func (l *listManager) AcceptIssue(userID, issueID string) (acceptedIssue *Issue,
 	if ir.ForeignIssueID != "" {
 		if foreignIssue, foreignErr := l.store.GetIssue(ir.ForeignIssueID); foreignErr == nil && foreignIssue != nil {
 			foreignIssue.Accepted = true
+			foreignIssue.AcceptAt = acceptedAt
 			if saveErr := l.store.SaveIssue(foreignIssue); saveErr != nil {
 				l.api.LogError("cannot mark sender issue as accepted", "error", saveErr.Error())
 			}

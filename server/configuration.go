@@ -28,6 +28,8 @@ type configuration struct {
 	HistoryRetentionDays retentionDays `json:"history_retention_days"`
 	// RankSettings holds the usable ranks and their text colors (added in this fork).
 	RankSettings rankSettings `json:"rank_settings"`
+	// DueColorSettings holds the colors of the due date labels (added in this fork).
+	DueColorSettings dueColorSettings `json:"due_color_settings"`
 }
 
 // retentionDays holds the history retention period in days. It accepts both JSON numbers and
@@ -147,7 +149,7 @@ func (p *Plugin) setConfiguration(configuration *configuration) {
 
 // Check whether client configuration are different
 func (p *Plugin) hasClientConfigChanged(prev *configuration, current *configuration) bool {
-	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings)
+	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings) || !reflect.DeepEqual(prev.DueColorSettings, current.DueColorSettings)
 }
 
 // clientConfig is the part of the configuration the webapp needs. It is also sent as a WebSocket
@@ -159,6 +161,8 @@ func (c *configuration) clientConfig() map[string]interface{} {
 		// rank_colors also covers ranks that are no longer enabled, so that todos that still
 		// carry such a rank keep their color.
 		"rank_colors": gobSafe(c.RankSettings.clientColors()),
+		// due_colors holds the label colors of every due date band, defaults included.
+		"due_colors": gobSafe(c.DueColorSettings.resolved()),
 	}
 }
 

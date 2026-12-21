@@ -16,7 +16,7 @@ import {useTranslate} from '../../i18n';
 function ToDoIssues(props) {
     const t = useTranslate();
     const style = getStyle(props.theme);
-    const {theme, siteURL, accept, decline, complete, list, remove, bump, requestHelp, addVisible, issues} = props;
+    const {theme, siteURL, accept, decline, complete, list, remove, bump, requestHelp, addVisible, issues, isExpanded, onToggleExpand} = props;
 
     let emptyState = (
         <div style={style.completed.container}>
@@ -48,6 +48,8 @@ function ToDoIssues(props) {
             remove={remove}
             bump={bump}
             requestHelp={requestHelp}
+            expanded={isExpanded(issue.id)}
+            onToggleExpand={onToggleExpand}
             key={issue.id}
         />
     ));
@@ -65,6 +67,8 @@ ToDoIssues.propTypes = {
     bump: PropTypes.func.isRequired,
     requestHelp: PropTypes.func,
     list: PropTypes.string.isRequired,
+    isExpanded: PropTypes.func.isRequired,
+    onToggleExpand: PropTypes.func.isRequired,
 };
 
 const getStyle = makeStyleFromTheme((theme) => {

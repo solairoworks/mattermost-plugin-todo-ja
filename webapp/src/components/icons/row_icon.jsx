@@ -1,5 +1,5 @@
-// Added in this fork: the line icons shared by the notification cards and the task lists
-// (title, description, who asked whom, due date). Feather icons (MIT License), inline SVG.
+// Added in this fork: the line icons of the notification cards (title, description, who asked
+// whom, due date). Feather icons (MIT License), inline SVG. The task lists use line_icon.jsx.
 
 import React from 'react';
 import PropTypes from 'prop-types';
