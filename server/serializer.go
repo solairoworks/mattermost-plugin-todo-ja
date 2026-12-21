@@ -209,6 +209,38 @@ func (d *DeclineAPIRequest) IsValid() error {
 	return nil
 }
 
+// CardFollowUpAPIRequest records how the requester answered a declined card
+// (added in this fork). PostID is the Bot DM card post.
+type CardFollowUpAPIRequest struct {
+	PostID string `json:"post_id"`
+	Action string `json:"action"`
+}
+
+func GetCardFollowUpRequestPayloadFromJSON(data io.Reader) (*CardFollowUpAPIRequest, error) {
+	body := &CardFollowUpAPIRequest{}
+	if err := json.NewDecoder(data).Decode(&body); err != nil {
+		return nil, err
+	}
+
+	return body, nil
+}
+
+func (c *CardFollowUpAPIRequest) IsValid() error {
+	if c == nil {
+		return errors.New("invalid request body")
+	}
+
+	if c.PostID == "" {
+		return errors.New("post_id is required")
+	}
+
+	if c.Action != followUpReassign && c.Action != followUpAck {
+		return errors.New("action must be reassign or ack")
+	}
+
+	return nil
+}
+
 type CompleteAPIRequest struct {
 	ID string `json:"id"`
 }

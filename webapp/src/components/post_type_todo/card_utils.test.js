@@ -1,4 +1,4 @@
-import {getCardRelation, getCardTasks, isChanged, RELATION_NONE, RELATION_OWN, RELATION_PAIR} from './card_utils';
+import {buildReassignPrefill, getCardRelation, getCardTasks, isChanged, RELATION_NONE, RELATION_OWN, RELATION_PAIR} from './card_utils';
 
 const NO_META = {dueDate: '', dueTime: '', rank: ''};
 
@@ -62,5 +62,28 @@ describe('isChanged', () => {
         expect(isChanged('old', 'new')).toBe(true);
         expect(isChanged('same', 'same')).toBe(false);
         expect(isChanged('', 'new')).toBe(false);
+    });
+});
+
+describe('buildReassignPrefill', () => {
+    const task = {
+        todo: 'Write report',
+        description: 'details',
+        postPermalink: 'http://x/pl/1',
+        meta: {dueDate: '2026-12-27', dueTime: '18:00', rank: 'S'},
+    };
+
+    it('copies the task and keeps an enabled rank', () => {
+        expect(buildReassignPrefill(task, [{rank: 'S'}])).toEqual({
+            message: 'Write report',
+            description: 'details',
+            postPermalink: 'http://x/pl/1',
+            meta: {dueDate: '2026-12-27', dueTime: '18:00', rank: 'S'},
+        });
+    });
+
+    it('drops a rank that is no longer enabled', () => {
+        expect(buildReassignPrefill(task, [{rank: 'A'}]).meta.rank).toBe('');
+        expect(buildReassignPrefill(task, null).meta.rank).toBe('');
     });
 });

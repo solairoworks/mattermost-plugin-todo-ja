@@ -7,7 +7,8 @@ import {t} from '../../i18n';
 import {getOldTaskMeta} from '../../task_meta';
 
 import CardRows from './card_rows';
-import {getCardTasks} from './card_utils';
+import {buildReassignPrefill, getCardTasks} from './card_utils';
+import FollowUpButtons from './follow_up_buttons';
 import MentionText from './mention_text';
 
 export default class PostTypeTodo extends React.PureComponent {
@@ -18,7 +19,10 @@ export default class PostTypeTodo extends React.PureComponent {
             accept: PropTypes.func.isRequired,
             decline: PropTypes.func,
             remove: PropTypes.func.isRequired,
+            cardFollowUp: PropTypes.func,
+            startReassign: PropTypes.func,
         }).isRequired,
+        enabledRanks: PropTypes.array,
     };
 
     constructor(props) {
@@ -29,12 +33,34 @@ export default class PostTypeTodo extends React.PureComponent {
             isSubmitting: false,
             confirmingDecline: false,
             respondedStatus: propsData.respondedStatus || '',
+            followUp: '',
         };
     }
 
     getRespondedStatus = () => {
         const propsData = (this.props.post && this.props.post.props) || {};
         return propsData.respondedStatus || this.state.respondedStatus || '';
+    };
+
+    // Answer to a declined card (added in this fork): "reassign" or "ack" hides both buttons for good.
+    getFollowUp = () => {
+        const propsData = (this.props.post && this.props.post.props) || {};
+        return propsData.followUp || this.state.followUp || '';
+    };
+
+    answerFollowUp = (action) => {
+        const {post, actions, enabledRanks} = this.props;
+        if (this.getFollowUp()) {
+            return;
+        }
+        this.setState({followUp: action});
+        if (actions.cardFollowUp) {
+            Promise.resolve(actions.cardFollowUp(post.id, action)).catch(() => null);
+        }
+        if (action === 'reassign' && actions.startReassign) {
+            const propsData = (post && post.props) || {};
+            actions.startReassign(buildReassignPrefill(getCardTasks(propsData, 'declined')[0], enabledRanks));
+        }
     };
 
     getIssueID = () => {
@@ -388,6 +414,17 @@ export default class PostTypeTodo extends React.PureComponent {
                     </div>
                 );
             }
+        }
+
+        // Only the requester's own DM gets the buttons; a reply in a thread is seen by others too.
+        if (cardType === 'declined' && !post.root_id && !this.getFollowUp()) {
+            actionArea = (
+                <FollowUpButtons
+                    style={style}
+                    onReassign={() => this.answerFollowUp('reassign')}
+                    onAck={() => this.answerFollowUp('ack')}
+                />
+            );
         }
 
         return (
