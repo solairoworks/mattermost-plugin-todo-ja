@@ -81,7 +81,9 @@
         text-indent: 3px;
 
         &:before {
-            content: "\2022";
+            // Keep the escape: a non-ASCII character in the compiled CSS makes Sass add a
+            // byte order mark, which breaks the first selector of this file.
+            content: unquote("\"\\2022\"");
             margin-right: 8px;
         }
     }

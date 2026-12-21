@@ -35,3 +35,21 @@
         }
     }
 }
+
+// The link to the message the task was made from. It is not part of the title or the
+// description, so it cannot be edited or deleted by mistake.
+.todoplugin-source {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: 4px;
+    background: rgba(var(--center-channel-color-rgb), 0.06);
+    color: rgba(var(--center-channel-color-rgb), 0.64);
+
+    &__label {
+        flex: none;
+    }
+}

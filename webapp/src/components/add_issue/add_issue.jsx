@@ -17,6 +17,8 @@ import {getProfilePicture} from '../../utils';
 import {withI18n} from '../../i18n';
 import {FORM_KEY_ACTION, getFormKeyAction, getSubmitKeyLabel, hasTitle} from '../../form_keys';
 import TaskMetaFields from '../task_meta/task_meta_fields';
+import LineIcon from '../icons/line_icon';
+import PostPermalink from '../todo_item/post_permalink';
 
 const EMPTY_META = {dueDate: '', dueTime: '', rank: ''};
 
@@ -187,7 +189,6 @@ class AddIssue extends React.PureComponent {
 
         const {message, description, postPermalink, focusedField} = this.state;
         const style = getStyle(theme);
-        const formattedMessage = message.includes(`[Permalink](${postPermalink})`) ? message : message + (postPermalink ? `\n[Permalink](${postPermalink})` : '');
 
         return (
             <div className='AddIssueBox'>
@@ -201,7 +202,7 @@ class AddIssue extends React.PureComponent {
                                     style={style.markdown}
                                 >
                                     {PostUtils.messageHtmlToComponent(
-                                        PostUtils.formatText(formattedMessage),
+                                        PostUtils.formatText(message),
                                     )}
                                 </div>
                             ) : (
@@ -214,7 +215,7 @@ class AddIssue extends React.PureComponent {
                                         onKeyDown={(e) => this.onKeyDown(e)}
                                         onFocus={() => this.handleFocus('title')}
                                         onBlur={() => this.handleBlur('title')}
-                                        value={formattedMessage}
+                                        value={message}
                                         onChange={(e) => this.handleInputChange(e, 'message')}
                                     />
                                     <TextareaAutosize
@@ -235,6 +236,13 @@ class AddIssue extends React.PureComponent {
                                         </div>
                                     )}
                                 </React.Fragment>
+                            )}
+                            {postPermalink && (
+                                <div className='todoplugin-source'>
+                                    <LineIcon name='link'/>
+                                    <span className='todoplugin-source__label'>{t('todo.detail.source')}</span>
+                                    <PostPermalink postPermalink={postPermalink}/>
+                                </div>
                             )}
                         </div>
                         <TaskMetaFields
