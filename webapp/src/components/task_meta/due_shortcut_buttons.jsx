@@ -39,7 +39,6 @@ export default function DueShortcutButtons({dueDate, dueTime, onChange}) {
                             <ShortcutButton
                                 key={key}
                                 label={t(`todo.form.due_date_shortcut.${key}`)}
-                                detail={dateText}
                                 title={dateText || t('todo.form.due_date_shortcut_none')}
                                 active={Boolean(date) && dueDate === date}
                                 disabled={!isShortcutAvailable(date, now)}
@@ -80,8 +79,9 @@ DueShortcutButtons.propTypes = {
     onChange: PropTypes.func.isRequired,
 };
 
-// ShortcutButton is one button. The button of the current value is shown as pressed.
-function ShortcutButton({label, detail, title, active, disabled, onClick}) {
+// ShortcutButton is one button. The button of the current value is shown as pressed. The date a
+// date button sets is shown as its tooltip.
+function ShortcutButton({label, title, active, disabled, onClick}) {
     let className = 'todo-meta-fields__shortcut';
     if (active) {
         className += ' todo-meta-fields__shortcut--active';
@@ -96,14 +96,12 @@ function ShortcutButton({label, detail, title, active, disabled, onClick}) {
             onClick={onClick}
         >
             {label}
-            {detail ? <span className='todo-meta-fields__shortcut-detail'>{detail}</span> : null}
         </button>
     );
 }
 
 ShortcutButton.propTypes = {
     label: PropTypes.string.isRequired,
-    detail: PropTypes.string,
     title: PropTypes.string,
     active: PropTypes.bool.isRequired,
     disabled: PropTypes.bool.isRequired,
