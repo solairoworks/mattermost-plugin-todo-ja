@@ -9,6 +9,8 @@ import {useTranslate} from '../../i18n';
 import {getEnabledRanks} from '../../selectors';
 import {isPastDue, rankOptions} from '../../task_meta';
 
+import DueShortcutButtons from './due_shortcut_buttons';
+
 import './task_meta.scss';
 
 // value and initial are {dueDate, dueTime, rank}. The warning is not shown while the due date and
@@ -67,6 +69,11 @@ export default function TaskMetaFields({value, initial, onChange}) {
                     />
                 </label>
             </div>
+            <DueShortcutButtons
+                dueDate={value.dueDate}
+                dueTime={value.dueTime}
+                onChange={update}
+            />
             {(value.dueDate || value.dueTime) && (
                 <button
                     type='button'
@@ -100,3 +107,4 @@ TaskMetaFields.propTypes = {
     }),
     onChange: PropTypes.func.isRequired,
 };
+

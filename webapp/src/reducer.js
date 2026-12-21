@@ -154,7 +154,14 @@ function isTeamSidebarHidden(state = false, action) {
 function rankConfig(state = {ranks: [], rankColors: {}, dueColors: DEFAULT_DUE_COLORS}, action) {
     switch (action.type) {
     case SET_RANK_CONFIG:
-        return {ranks: action.ranks, rankColors: action.rankColors, dueColors: action.dueColors};
+        return {
+            ranks: action.ranks,
+            rankColors: action.rankColors,
+            dueColors: action.dueColors,
+            dueTimeShortcuts: action.dueTimeShortcuts,
+            dueDateShortcuts: action.dueDateShortcuts,
+            businessCalendar: action.businessCalendar,
+        };
     default:
         return state;
     }

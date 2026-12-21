@@ -96,3 +96,98 @@
         padding-left: 0;
     }
 }
+
+.todo-admin-time-shortcuts {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    &__name {
+        min-width: 90px;
+        font-size: 14px;
+    }
+
+    &__input.form-control {
+        width: 140px;
+    }
+}
+
+.todo-admin-time-shortcuts__reset {
+    padding-left: 0;
+}
+
+.todo-admin-date-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 4px 16px;
+
+    &__item {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0;
+        font-weight: 400;
+    }
+
+    &__desc {
+        font-size: 12px;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+    }
+
+    &__actions .btn-link {
+        padding-left: 0;
+        margin-right: 16px;
+    }
+}
+
+.todo-admin-calendar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &__title {
+        margin: 8px 0 0;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    &__weekdays {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+    }
+
+    &__weekday {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        font-weight: 400;
+    }
+
+    &__select.form-control {
+        width: 280px;
+    }
+
+    &__holidays.form-control {
+        height: auto;
+        font-family: monospace;
+    }
+
+    &__status {
+        font-size: 12px;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+    }
+
+    &__invalid {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--error-text);
+    }
+}

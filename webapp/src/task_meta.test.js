@@ -1,10 +1,12 @@
 import {
+    DEFAULT_DUE_TIME_SHORTCUTS,
     formatDue,
     getOldTaskMeta,
     getRankColor,
     getTaskMeta,
     hasTaskMeta,
     isPastDue,
+    normalizeDueTimeShortcuts,
     parseDue,
     rankOptions,
 } from './task_meta';
@@ -96,5 +98,17 @@ describe('rank helpers', () => {
         expect(rankOptions(enabled, 'A')).toEqual([{rank: 'S', retired: false}, {rank: 'A', retired: false}]);
         expect(rankOptions(enabled, 'F')).toEqual([{rank: 'S', retired: false}, {rank: 'A', retired: false}, {rank: 'F', retired: true}]);
         expect(rankOptions(null, '')).toEqual([]);
+    });
+});
+
+describe('normalizeDueTimeShortcuts', () => {
+    test('gives the defaults for a value that is not a list', () => {
+        expect(normalizeDueTimeShortcuts(null)).toEqual(DEFAULT_DUE_TIME_SHORTCUTS);
+        expect(normalizeDueTimeShortcuts('09:00')).toEqual(DEFAULT_DUE_TIME_SHORTCUTS);
+    });
+
+    test('keeps four valid slots', () => {
+        expect(normalizeDueTimeShortcuts(['10:00', '', 'x', '11:00', '12:00'])).toEqual(['10:00', '', '', '11:00']);
+        expect(normalizeDueTimeShortcuts([])).toEqual(['', '', '', '']);
     });
 });

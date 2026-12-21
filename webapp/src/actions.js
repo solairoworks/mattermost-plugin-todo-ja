@@ -28,6 +28,8 @@ import {getPluginServerRoute} from './selectors';
 import {t} from './i18n';
 import {isSelfQuery, pinUserFirst} from './user_display';
 import {resolveDueColors} from './task_dates';
+import {normalizeDueTimeShortcuts} from './task_meta';
+import {normalizeBusinessCalendar, normalizeDueDateShortcuts} from './due_shortcuts';
 
 // showRequestError tells the user that a request to the server failed (added in this fork).
 const showRequestError = (dispatch, key) => {
@@ -318,6 +320,9 @@ export function setRankConfig(data) {
         ranks: data && Array.isArray(data.ranks) ? data.ranks : [],
         rankColors: data && data.rank_colors && typeof data.rank_colors === 'object' ? data.rank_colors : {},
         dueColors: resolveDueColors(data && data.due_colors),
+        dueTimeShortcuts: normalizeDueTimeShortcuts(data && data.due_time_shortcuts),
+        dueDateShortcuts: normalizeDueDateShortcuts(data && data.due_date_shortcuts),
+        businessCalendar: normalizeBusinessCalendar(data && data.business_calendar),
     };
 }
 
