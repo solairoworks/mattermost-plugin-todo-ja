@@ -1,0 +1,390 @@
+// Added in this fork: the rows of the task lists and their details. The background tints are
+// translucent so that they work on light and dark themes.
+
+$received: #00838f;
+$sent: #b0399a;
+
+.todo-line-icon {
+    flex: none;
+}
+
+// The bar with the sort order and "expand all"
+.todo-toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 8px 14px 6px;
+    font-size: 12px;
+    color: rgba(var(--center-channel-color-rgb), 0.64);
+
+    &__sort {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        font-weight: 400;
+    }
+
+    // Same look as the list switcher in the RHS header (.todolist-header__dropdown), in a
+    // smaller size.
+    &__dropdown {
+        display: flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 4px 0 6px;
+        font-family: Metropolis, sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--center-channel-color);
+        background: transparent;
+        border: 0;
+        border-radius: 4px;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+
+    &__chevron {
+        margin-left: 2px;
+        font-size: 16px;
+    }
+
+    &__expand {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        align-self: flex-end;
+        padding: 2px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--center-channel-color);
+        background: var(--center-channel-bg);
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.24);
+        border-radius: 4px;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+}
+
+// A task row
+.todo-card {
+    padding: 9px 11px;
+    margin: 6px 10px;
+    color: var(--center-channel-color);
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.12);
+    border-radius: 6px;
+    background: rgba(var(--center-channel-color-rgb), 0.04);
+    transition: all 0.15s ease;
+
+    &--received {
+        background: rgba($received, 0.08);
+        border-color: rgba($received, 0.22);
+    }
+
+    &--sent {
+        background: rgba($sent, 0.08);
+        border-color: rgba($sent, 0.22);
+    }
+
+    // A request that waits for approval stands out with a dashed border.
+    &--pending {
+        background: rgba($received, 0.06);
+        border: 1px dashed #7fc1c7;
+    }
+
+    &--hidden {
+        height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+        overflow: hidden;
+        border-width: 0;
+    }
+
+    &--done &__title {
+        text-decoration: line-through;
+    }
+
+    &__head {
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid var(--button-bg);
+            outline-offset: 2px;
+        }
+    }
+
+    &--history &__title {
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+    }
+
+    &__status {
+        display: flex;
+        flex: none;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+
+        &--closed {
+            color: var(--error-text);
+            opacity: 0.7;
+        }
+    }
+
+    &__line1 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .todo-item__checkbox {
+            flex: none;
+            margin: 0;
+        }
+
+        .todo-rank {
+            flex: none;
+        }
+    }
+
+    &__title {
+        flex: 1;
+        min-width: 0;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    &__line2 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 4px 0 0 24px;
+        font-size: 12px;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+    }
+
+    &__dot {
+        margin: 0 4px;
+    }
+
+    &__pending-label {
+        font-weight: 600;
+        color: #a77700;
+    }
+
+    &__accept {
+        display: flex;
+        gap: 8px;
+        margin: 8px 0 0 24px;
+    }
+
+    &__edit {
+        width: 100%;
+    }
+}
+
+// More specific than the generic markdown rules of .todo-text
+.todo-card .todo-card__title p {
+    margin: 0;
+    overflow: hidden;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.todo-card--open .todo-card__title p {
+    overflow: visible;
+    white-space: pre-wrap;
+}
+
+.todo-due-badge {
+    flex: none;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    border-radius: 3px;
+}
+
+// Who a task came from or was given to
+.todo-relation {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+
+    &--received .todo-line-icon {
+        color: $received;
+    }
+
+    &--sent .todo-line-icon {
+        color: $sent;
+    }
+
+    &--self .todo-line-icon {
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+    }
+}
+
+.todo-user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    &__picture {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        object-fit: cover;
+
+        &--blank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            background: rgba(var(--center-channel-color-rgb), 0.16);
+        }
+    }
+}
+
+// The details that open under a row
+.todo-detail {
+    padding: 9px 11px;
+    margin: 9px 0 0 24px;
+    font-size: 12.5px;
+    background: rgba(var(--center-channel-color-rgb), 0.06);
+    border-radius: 6px;
+
+    &__description {
+        display: flex;
+        gap: 7px;
+        padding-bottom: 6px;
+        margin-bottom: 6px;
+        line-height: 1.6;
+        border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &__description-icon {
+        padding-top: 2px;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+    }
+
+    &__description-body {
+        flex: 1;
+        min-width: 0;
+
+        > p:first-child {
+            margin-top: 0;
+        }
+
+        > p:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 0;
+    }
+
+    &__label {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 5px;
+        width: 76px;
+        font-size: 12px;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+    }
+
+    &__value {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__sub {
+        margin-left: 6px;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+    }
+
+    &__buttons {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    &__spacer {
+        flex: 1;
+    }
+}
+
+// An icon button that shows its meaning when the mouse is over it
+.todo-icon-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 26px;
+    padding: 0;
+    color: var(--center-channel-color);
+    cursor: pointer;
+    background: var(--center-channel-bg);
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.24);
+    border-radius: 4px;
+
+    &:hover {
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+    }
+
+    &--primary {
+        color: var(--button-color);
+        background: var(--button-bg);
+        border-color: var(--button-bg);
+
+        &:hover {
+            background: var(--button-bg);
+            opacity: 0.88;
+        }
+    }
+
+    &--danger {
+        color: var(--error-text);
+        border-color: rgba(var(--error-text-color-rgb), 0.4);
+    }
+
+    &::after {
+        position: absolute;
+        bottom: calc(100% + 6px);
+        left: 50%;
+        z-index: 10;
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #fff;
+        white-space: nowrap;
+        pointer-events: none;
+        content: attr(data-tip);
+        background: #1f2329;
+        border-radius: 4px;
+        opacity: 0;
+        transform: translateX(-50%);
+        transition: opacity 0.12s;
+    }
+
+    &:first-child::after {
+        left: 0;
+        transform: none;
+    }
+
+    &:hover::after,
+    &:focus-visible::after {
+        opacity: 1;
+    }
+}

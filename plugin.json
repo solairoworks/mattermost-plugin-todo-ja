@@ -62,6 +62,14 @@
                 "help_text": "Ranks that can be set on a Todo and the text color of each rank. When the plugin is enabled this is edited with check boxes and color pickers; the stored value is a JSON text. Available ranks: SSS, SS, S, A, B, C, D, E, F, G, X, Y, Z. / タスクに設定できるランクと、ランクごとの文字色です。プラグインが有効なときはチェックボックスとカラーピッカーで編集します。保存される値は JSON 形式のテキストです。選べるランク: SSS, SS, S, A, B, C, D, E, F, G, X, Y, Z",
                 "placeholder": "",
                 "default": ""
+            },
+            {
+                "key": "due_color_settings",
+                "display_name": "Due date label colors / 期限ラベルの色:",
+                "type": "text",
+                "help_text": "Text and background colors of the due date label of a Todo, by how close the due date is (expired, today, tomorrow, the day after tomorrow, within 7 days, this month, other). The first matching band is used. When the plugin is enabled this is edited with color pickers; the stored value is a JSON text. / 期限が近いかどうか（期限切れ、本日、明日、明後日、7日以内、当月中、それ以外）ごとの、タスクの期限ラベルの文字色と背景色です。上から順に最初に当てはまる区分が使われます。プラグインが有効なときはカラーピッカーで編集します。保存される値は JSON 形式のテキストです。",
+                "placeholder": "",
+                "default": ""
             }
         ]
     }

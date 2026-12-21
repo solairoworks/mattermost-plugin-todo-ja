@@ -11,52 +11,6 @@
     border-radius: 4px;
 }
 
-.todo-due {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    color: rgba(var(--center-channel-color-rgb), 0.72);
-
-    &--overdue {
-        font-weight: 600;
-        color: var(--error-text);
-    }
-}
-
-.todo-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-
-    &__row {
-        display: flex;
-        align-items: flex-start;
-        gap: 8px;
-    }
-
-    &__body {
-        flex: 1;
-        min-width: 0;
-
-        > p:first-child {
-            margin-top: 0;
-        }
-
-        > p:last-child {
-            margin-bottom: 0;
-        }
-    }
-}
-
-.todo-meta-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
-}
-
 .todo-meta-fields {
     margin-top: 8px;
 

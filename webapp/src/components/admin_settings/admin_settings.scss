@@ -68,3 +68,31 @@
         color: rgba(63, 67, 80, 0.64);
     }
 }
+
+.todo-admin-due-colors {
+    margin-bottom: 4px;
+
+    th,
+    td {
+        padding: 4px 16px 4px 0;
+        vertical-align: middle;
+    }
+
+    th {
+        font-weight: 600;
+    }
+
+    // The sample uses the same look as the label in the task list.
+    .todo-due-badge {
+        display: inline-block;
+        padding: 1px 6px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 16px;
+        border-radius: 3px;
+    }
+
+    &__reset {
+        padding-left: 0;
+    }
+}

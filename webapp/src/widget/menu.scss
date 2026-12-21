@@ -264,7 +264,8 @@
         }
     }
 
-    .todolist-header .Menu {
+    .todolist-header .Menu,
+    .todo-toolbar .Menu {
         left: 0;
         right: auto;
         min-width: 160px;

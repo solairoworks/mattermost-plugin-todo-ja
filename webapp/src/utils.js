@@ -3,8 +3,6 @@ import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
 import {getPluginServerRoute} from './selectors';
 
-const PostUtils = window.PostUtils;
-
 export function isKeyPressed(e, keyCode) {
     if (!e) {
         return false;
@@ -193,16 +191,68 @@ export function getTodoPluginURL(state) {
     return `${getPluginServerRoute(state)}`;
 }
 
+// getInternalPath returns the path of a link inside this Mattermost site, relative to the
+// site's base path, or '' for a link that leaves the site.
+export function getInternalPath(href, origin, basename = '') {
+    if (!href || !origin) {
+        return '';
+    }
+    let url;
+    try {
+        url = new URL(href, origin);
+    } catch {
+        return '';
+    }
+    if (url.origin !== origin) {
+        return '';
+    }
+    let path = url.pathname + url.search + url.hash;
+    const base = (basename || '').replace(/\/+$/, '');
+    if (base) {
+        if (path === base) {
+            return '/';
+        }
+        if (!path.startsWith(base + '/')) {
+            return '';
+        }
+        path = path.slice(base.length);
+    }
+    return path;
+}
+
+// openInternalLink opens a link inside this Mattermost site in the center channel without
+// reloading the page. It returns false, and leaves the click to the browser, for a link to
+// another site, a click with a modifier key (new tab or window) or when Mattermost's router is
+// not available.
+export function openInternalLink(e, href) {
+    if (!e || e.defaultPrevented || (e.button && e.button !== 0) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return false;
+    }
+    if (typeof window === 'undefined') {
+        return false;
+    }
+    const history = window.WebappUtils && window.WebappUtils.browserHistory;
+    if (!history || typeof history.push !== 'function') {
+        return false;
+    }
+    const path = getInternalPath(href, window.location.origin, window.basename);
+    if (!path) {
+        return false;
+    }
+    e.preventDefault();
+    history.push(path);
+    return true;
+}
+
+// handleFormattedTextClick opens links to this site, such as a permalink in a task, without
+// reloading the page.
 export function handleFormattedTextClick(e) {
-    if (!e || !e.target) {
+    if (!e || !e.target || typeof e.target.closest !== 'function') {
         return;
     }
     const target = e.target.closest('a');
     if (!target) {
         return;
     }
-    const href = target.getAttribute('href');
-    if (href && PostUtils && typeof PostUtils.isSystemMessage === 'function') {
-        // Let Mattermost handle internal links
-    }
+    openInternalLink(e, target.getAttribute('href'));
 }

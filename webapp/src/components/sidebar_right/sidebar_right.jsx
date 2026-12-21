@@ -15,11 +15,12 @@ import Menu from '../../widget/menu';
 import MenuItem from '../../widget/menuItem';
 import MenuWrapper from '../../widget/menuWrapper';
 
-import ToDoIssues from '../todo_issues';
 import TodoHistory, {HistoryViewName, DeletedViewName} from '../todo_history';
 import {isKeyPressed} from '../../utils.js';
 import Constants from '../../constants';
 import {withI18n} from '../../i18n';
+
+import ActiveTasks from './active_tasks';
 
 import './sidebar_right.scss';
 
@@ -92,8 +93,6 @@ class SidebarRight extends React.PureComponent {
         this.state = {
             list: props.rhsState || MyListName,
             view: ActiveViewName,
-            showInbox: true,
-            showMy: true,
             addTodo: false,
         };
     }
@@ -103,8 +102,6 @@ class SidebarRight extends React.PureComponent {
         this.setState({
             list: nextList,
             view: ActiveViewName,
-            showInbox: true,
-            showMy: true,
         });
     }
 
@@ -137,16 +134,6 @@ class SidebarRight extends React.PureComponent {
         );
     }
 
-    toggleInbox() {
-        this.props.actions.telemetry('toggle_inbox', {action: this.state.showInbox ? 'collapse' : 'expand'});
-        this.setState({showInbox: !this.state.showInbox});
-    }
-
-    toggleMy() {
-        this.props.actions.telemetry('toggle_my', {action: this.state.showMy ? 'collapse' : 'expand'});
-        this.setState({showMy: !this.state.showMy});
-    }
-
     componentDidMount() {
         document.addEventListener('keydown', this.handleKeypress);
         this.props.actions.fetchAllIssueLists();
@@ -176,6 +163,8 @@ class SidebarRight extends React.PureComponent {
     }
 
     addTodoItem() {
+        // The form is part of the open tasks, so leave the history first.
+        this.setState({view: ActiveViewName});
         this.props.actions.openAddCard('');
     }
 
@@ -196,7 +185,6 @@ class SidebarRight extends React.PureComponent {
         const style = getStyle();
         let todos = [];
         let listHeading = t('todo.rhs.my_todos');
-        let addButton = '';
         let inboxList = [];
 
         switch (this.state.list) {
@@ -208,79 +196,12 @@ class SidebarRight extends React.PureComponent {
         case OutListName:
             todos = this.props.outIssues;
             listHeading = t('todo.rhs.sent_todos');
-            addButton = t('todo.rhs.request_todo');
             break;
         case MyListName:
         default:
             todos = this.props.myIssues;
-            addButton = t('todo.rhs.add_todo');
             inboxList = (this.props.inIssues || []).filter((issue) => !issue.accepted);
             break;
-        }
-
-        let inbox;
-
-        if (inboxList.length > 0) {
-            const actionName = this.state.showInbox ? (
-                <CompassIcon
-                    style={style.todoHeaderIcon}
-                    icon='chevron-down'
-                />
-            ) : (
-                <CompassIcon
-                    style={style.todoHeaderIcon}
-                    icon='chevron-right'
-                />
-            );
-            inbox = (
-                <div>
-                    <div
-                        className='todo-separator'
-                        onClick={() => this.toggleInbox()}
-                    >
-                        {actionName}
-                        <div>{t('todo.rhs.incoming_todos_count', {count: inboxList.length})}</div>
-                    </div>
-                    {this.state.showInbox && (
-                        <ToDoIssues
-                            issues={inboxList}
-                            theme={this.props.theme}
-                            list={InListName}
-                            remove={this.props.actions.remove}
-                            complete={this.props.actions.complete}
-                            accept={this.props.actions.accept}
-                            decline={this.props.actions.decline}
-                            bump={this.props.actions.bump}
-                            requestHelp={this.props.actions.requestHelp}
-                            siteURL={this.props.siteURL}
-                        />
-                    )}
-                </div>
-            );
-        }
-
-        let separator;
-        if ((inboxList.length > 0) && (todos.length > 0)) {
-            const actionName = this.state.showMy ? (
-                <CompassIcon
-                    style={style.todoHeaderIcon}
-                    icon='chevron-down'
-                />
-            ) : (
-                <CompassIcon
-                    style={style.todoHeaderIcon}
-                    icon='chevron-right'
-                />
-            );
-            separator = (
-                <div
-                    className='todo-separator'
-                    onClick={() => this.toggleMy()}
-                >
-                    {actionName}
-                    {t('todo.rhs.my_todos_count', {count: todos.length})}
-                </div>
-            );
         }
 
         return (
@@ -323,62 +244,54 @@ class SidebarRight extends React.PureComponent {
                                 />
                             </Menu>
                         </MenuWrapper>
-                        {this.state.list === MyListName && this.state.view === ActiveViewName && (
-                            <OverlayTrigger
-                                id='addOverlay'
-                                placement={'bottom'}
-                                overlay={(
-                                    <Tooltip
-                                        id='addTooltip'
-                                    >
-                                        <div className='shortcut-line'>
-                                            <mark className='shortcut-key shortcut-key--tooltip'>{'OPT'}</mark>
-                                            <mark className='shortcut-key shortcut-key--tooltip'>{'A'}</mark>
-                                        </div>
-                                    </Tooltip>
-                                )}
-                            >
-                                <div>
-                                    <Button
-                                        emphasis='primary'
-                                        icon={<CompassIcon icon='plus'/>}
-                                        size='small'
-                                        onClick={() => {
-                                            this.props.actions.telemetry('rhs_add', {
-                                                list: this.state.list,
-                                            });
-                                            this.addTodoItem();
-                                        }}
-                                    >
-                                        {addButton}
-                                    </Button>
-                                </div>
-                            </OverlayTrigger>
-                        )}
+                        <OverlayTrigger
+                            id='addOverlay'
+                            placement={'bottom'}
+                            overlay={(
+                                <Tooltip
+                                    id='addTooltip'
+                                >
+                                    <div className='shortcut-line'>
+                                        <mark className='shortcut-key shortcut-key--tooltip'>{'OPT'}</mark>
+                                        <mark className='shortcut-key shortcut-key--tooltip'>{'A'}</mark>
+                                    </div>
+                                </Tooltip>
+                            )}
+                        >
+                            <div>
+                                <Button
+                                    emphasis='primary'
+                                    icon={<CompassIcon icon='plus'/>}
+                                    size='small'
+                                    onClick={() => {
+                                        this.props.actions.telemetry('rhs_add', {
+                                            list: this.state.list,
+                                        });
+                                        this.addTodoItem();
+                                    }}
+                                >
+                                    {t('todo.rhs.add_todo')}
+                                </Button>
+                            </div>
+                        </OverlayTrigger>
                     </div>
                     {this.renderViewTabs()}
                     {this.state.view === ActiveViewName ? (
                         <div>
-                            {inbox}
-                            {separator}
                             <AddIssue
                                 theme={this.props.theme}
                                 closeAddBox={this.closeAddBox}
+                                currentList={this.state.list}
                             />
-                            {((inboxList.length === 0) || (this.state.showMy && todos.length > 0)) && (
-                                <ToDoIssues
-                                    issues={todos}
-                                    theme={this.props.theme}
-                                    list={this.state.list}
-                                    remove={this.props.actions.remove}
-                                    complete={this.props.actions.complete}
-                                    accept={this.props.actions.accept}
-                                    decline={this.props.actions.decline}
-                                    bump={this.props.actions.bump}
-                                    requestHelp={this.props.actions.requestHelp}
-                                    siteURL={this.props.siteURL}
-                                />
-                            )}
+                            <ActiveTasks
+                                key={this.state.list}
+                                todos={todos}
+                                inboxList={inboxList}
+                                list={this.state.list}
+                                theme={this.props.theme}
+                                siteURL={this.props.siteURL}
+                                actions={this.props.actions}
+                            />
                         </div>
                     ) : (
                         <TodoHistory

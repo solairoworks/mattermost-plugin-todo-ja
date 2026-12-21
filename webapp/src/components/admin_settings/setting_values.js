@@ -1,6 +1,7 @@
 // Added in this fork: value helpers for the localized System Console settings.
 
 import {ALL_RANKS} from '../../task_meta';
+import {DEFAULT_DUE_COLORS, DUE_BANDS} from '../../task_dates';
 
 export const LANGUAGE_OPTIONS = ['en', 'ja'];
 export const DEFAULT_LANGUAGE = 'en';
@@ -90,4 +91,70 @@ export function setRankColor(settings, rank, color) {
         delete colors[rank];
     }
     return {...settings, colors};
+}
+
+const DUE_COLOR_FIELDS = ['color', 'background'];
+
+// parseDueColorSettings reads the value of the due date label color setting. It is stored as a
+// JSON string ({"expired": {"color": "#ff0000", "background": "#ffeeee"}}), but an object is
+// accepted too. Only the colors that differ from the defaults are kept. Broken or missing values
+// give no custom colors.
+export function parseDueColorSettings(value) {
+    let data = value;
+    if (typeof value === 'string') {
+        try {
+            data = JSON.parse(value);
+        } catch (e) {
+            data = null;
+        }
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return {};
+    }
+
+    const settings = {};
+    DUE_BANDS.forEach((band) => {
+        const own = data[band];
+        if (!own || typeof own !== 'object') {
+            return;
+        }
+        DUE_COLOR_FIELDS.forEach((field) => {
+            const color = typeof own[field] === 'string' ? own[field].toLowerCase() : '';
+            if (COLOR_PATTERN.test(color) && color !== DEFAULT_DUE_COLORS[band][field]) {
+                settings[band] = {...settings[band], [field]: color};
+            }
+        });
+    });
+    return settings;
+}
+
+// serializeDueColorSettings turns the setting into the stored JSON string; no custom colors give
+// an empty string.
+export function serializeDueColorSettings(settings) {
+    return Object.keys(settings).length === 0 ? '' : JSON.stringify(settings);
+}
+
+// getDueColor returns the color in use for a band: the custom one or the default. field is
+// 'color' (text) or 'background'.
+export function getDueColor(settings, band, field) {
+    return (settings[band] && settings[band][field]) || DEFAULT_DUE_COLORS[band][field];
+}
+
+// setDueColor sets one color of a band. A color equal to the default is not stored.
+export function setDueColor(settings, band, field, color) {
+    const next = {...settings};
+    const own = {...next[band]};
+    const lower = String(color || '').toLowerCase();
+    if (COLOR_PATTERN.test(lower) && lower !== DEFAULT_DUE_COLORS[band][field]) {
+        own[field] = lower;
+    } else {
+        delete own[field];
+    }
+
+    if (Object.keys(own).length === 0) {
+        delete next[band];
+    } else {
+        next[band] = own;
+    }
+    return next;
 }

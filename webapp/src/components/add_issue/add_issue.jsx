@@ -17,6 +17,8 @@ import {getProfilePicture} from '../../utils';
 import {withI18n} from '../../i18n';
 import {FORM_KEY_ACTION, getFormKeyAction, getSubmitKeyLabel, hasTitle} from '../../form_keys';
 import TaskMetaFields from '../task_meta/task_meta_fields';
+import LineIcon from '../icons/line_icon';
+import PostPermalink from '../todo_item/post_permalink';
 
 const EMPTY_META = {dueDate: '', dueTime: '', rank: ''};
 
@@ -34,6 +36,9 @@ class AddIssue extends React.PureComponent {
         theme: PropTypes.object.isRequired,
         openAssigneeModal: PropTypes.func.isRequired,
         removeAssignee: PropTypes.func.isRequired,
+        openTodoToast: PropTypes.func,
+        currentList: PropTypes.string,
+        currentUsername: PropTypes.string,
         t: PropTypes.func.isRequired,
     };
 
@@ -115,14 +120,29 @@ class AddIssue extends React.PureComponent {
             isTyping: false,
         });
 
-        if (attachToThread) {
-            submit(message, postPermalink, description, targetUsername, postID, meta);
-        } else {
-            submit(message, postPermalink, description, targetUsername, '', meta);
-        }
+        const request = submit(message, postPermalink, description, targetUsername, attachToThread ? postID : '', meta);
+        Promise.resolve(request).then((result) => {
+            if (!result || !result.error) {
+                this.tellWhereItWasAdded(targetUsername);
+            }
+        });
 
         removeAssignee();
         closeAddBox();
+    };
+
+    // A task for someone else is added to the sent tasks and any other task to the user's own
+    // tasks. When that is not the list being shown, say where the new task went.
+    tellWhereItWasAdded = (targetUsername) => {
+        const {currentList, currentUsername, openTodoToast, t} = this.props;
+        if (!openTodoToast) {
+            return;
+        }
+        const toSent = Boolean(targetUsername) && targetUsername !== currentUsername;
+        if ((toSent ? 'out' : 'my') === currentList) {
+            return;
+        }
+        openTodoToast({icon: 'check', message: t(toSent ? 'todo.toast.added_to_sent' : 'todo.toast.added_to_my')});
     };
 
     onKeyDown = (e) => {
@@ -169,7 +189,6 @@ class AddIssue extends React.PureComponent {
 
         const {message, description, postPermalink, focusedField} = this.state;
         const style = getStyle(theme);
-        const formattedMessage = message.includes(`[Permalink](${postPermalink})`) ? message : message + (postPermalink ? `\n[Permalink](${postPermalink})` : '');
 
         return (
             <div className='AddIssueBox'>
@@ -183,7 +202,7 @@ class AddIssue extends React.PureComponent {
                                     style={style.markdown}
                                 >
                                     {PostUtils.messageHtmlToComponent(
-                                        PostUtils.formatText(formattedMessage),
+                                        PostUtils.formatText(message),
                                     )}
                                 </div>
                             ) : (
@@ -196,7 +215,7 @@ class AddIssue extends React.PureComponent {
                                         onKeyDown={(e) => this.onKeyDown(e)}
                                         onFocus={() => this.handleFocus('title')}
                                         onBlur={() => this.handleBlur('title')}
-                                        value={formattedMessage}
+                                        value={message}
                                         onChange={(e) => this.handleInputChange(e, 'message')}
                                     />
                                     <TextareaAutosize
@@ -217,6 +236,13 @@ class AddIssue extends React.PureComponent {
                                         </div>
                                     )}
                                 </React.Fragment>
+                            )}
+                            {postPermalink && (
+                                <div className='todoplugin-source'>
+                                    <LineIcon name='link'/>
+                                    <span className='todoplugin-source__label'>{t('todo.detail.source')}</span>
+                                    <PostPermalink postPermalink={postPermalink}/>
+                                </div>
                             )}
                         </div>
                         <TaskMetaFields
