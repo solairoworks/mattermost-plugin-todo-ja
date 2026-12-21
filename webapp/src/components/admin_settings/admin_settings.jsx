@@ -10,6 +10,8 @@ import {useTranslate} from '../../i18n';
 
 import DueColorSettings from './due_color_settings';
 import DueTimeShortcutSettings from './due_time_shortcut_settings';
+import DueDateShortcutSettings from './due_date_shortcut_settings';
+import BusinessCalendarSettings from './business_calendar_settings';
 import RankSettings from './rank_settings';
 import SettingLayout from './setting_layout';
 import {LANGUAGE_OPTIONS, numberInputText, parseNumberInput, toBool, toLanguage} from './setting_values';
@@ -138,5 +140,7 @@ export const ADMIN_CONSOLE_SETTINGS = {
     history_retention_days: HistoryRetentionDaysSetting,
     rank_settings: RankSettings,
     due_color_settings: DueColorSettings,
+    due_date_shortcuts: DueDateShortcutSettings,
     due_time_shortcuts: DueTimeShortcutSettings,
+    business_calendar: BusinessCalendarSettings,
 };

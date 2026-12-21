@@ -6,8 +6,10 @@ import PropTypes from 'prop-types';
 import {useSelector} from 'react-redux';
 
 import {useTranslate} from '../../i18n';
-import {getDueTimeShortcuts, getEnabledRanks} from '../../selectors';
+import {getEnabledRanks} from '../../selectors';
 import {isPastDue, rankOptions} from '../../task_meta';
+
+import DueShortcutButtons from './due_shortcut_buttons';
 
 import './task_meta.scss';
 
@@ -16,9 +18,6 @@ import './task_meta.scss';
 export default function TaskMetaFields({value, initial, onChange}) {
     const t = useTranslate();
     const enabledRanks = useSelector(getEnabledRanks);
-
-    // Empty slots have no button, and a time set twice gets one button.
-    const timeShortcuts = [...new Set(useSelector(getDueTimeShortcuts).filter(Boolean))];
 
     const options = rankOptions(enabledRanks, value.rank);
     const initialMeta = initial || {dueDate: '', dueTime: ''};
@@ -70,27 +69,11 @@ export default function TaskMetaFields({value, initial, onChange}) {
                     />
                 </label>
             </div>
-            <div
-                className='todo-meta-fields__shortcuts'
-                role='group'
-                aria-label={t('todo.form.due_time_shortcuts')}
-            >
-                {timeShortcuts.map((time) => (
-                    <TimeShortcutButton
-                        key={time}
-                        label={time}
-                        active={Boolean(value.dueDate) && value.dueTime === time}
-                        disabled={!value.dueDate}
-                        onClick={() => update({dueTime: time})}
-                    />
-                ))}
-                <TimeShortcutButton
-                    label={t('todo.form.due_time_none')}
-                    active={Boolean(value.dueDate) && !value.dueTime}
-                    disabled={!value.dueDate}
-                    onClick={() => update({dueTime: ''})}
-                />
-            </div>
+            <DueShortcutButtons
+                dueDate={value.dueDate}
+                dueTime={value.dueTime}
+                onChange={update}
+            />
             {(value.dueDate || value.dueTime) && (
                 <button
                     type='button'
@@ -125,29 +108,3 @@ TaskMetaFields.propTypes = {
     onChange: PropTypes.func.isRequired,
 };
 
-// TimeShortcutButton sets the due time with one click (added in this fork). The button of the
-// current time is shown as pressed.
-function TimeShortcutButton({label, active, disabled, onClick}) {
-    let className = 'todo-meta-fields__shortcut';
-    if (active) {
-        className += ' todo-meta-fields__shortcut--active';
-    }
-    return (
-        <button
-            type='button'
-            className={className}
-            aria-pressed={active}
-            disabled={disabled}
-            onClick={onClick}
-        >
-            {label}
-        </button>
-    );
-}
-
-TimeShortcutButton.propTypes = {
-    label: PropTypes.string.isRequired,
-    active: PropTypes.bool.isRequired,
-    disabled: PropTypes.bool.isRequired,
-    onClick: PropTypes.func.isRequired,
-};

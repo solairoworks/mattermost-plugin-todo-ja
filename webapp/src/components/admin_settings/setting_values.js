@@ -2,6 +2,7 @@
 
 import {ALL_RANKS, normalizeDueTimeShortcuts} from '../../task_meta';
 import {DEFAULT_DUE_COLORS, DUE_BANDS} from '../../task_dates';
+import {DEFAULT_BUSINESS_CALENDAR, DUE_DATE_SHORTCUTS, WEEK_END_RULES, normalizeDueDateShortcuts} from '../../due_shortcuts';
 
 export const LANGUAGE_OPTIONS = ['en', 'ja'];
 export const DEFAULT_LANGUAGE = 'en';
@@ -159,8 +160,8 @@ export function setDueColor(settings, band, field, color) {
     return next;
 }
 
-// parseDueTimeShortcuts reads the value of the due time shortcut setting: a JSON string of three
-// times (["09:00", "12:00", ""]), but a list is accepted too. An empty slot has no button. A
+// parseDueTimeShortcuts reads the value of the due time shortcut setting: a JSON string of four
+// times (["09:00", "12:00", "", ""]), but a list is accepted too. An empty slot has no button. A
 // missing or broken value gives the defaults, like on the server.
 export function parseDueTimeShortcuts(value) {
     let data = value;
@@ -184,4 +185,114 @@ export function setDueTimeShortcut(times, index, time) {
     const next = normalizeDueTimeShortcuts(times);
     next[index] = String(time || '').slice(0, 5);
     return normalizeDueTimeShortcuts(next);
+}
+
+function parseJSONSetting(value) {
+    if (typeof value !== 'string') {
+        return value;
+    }
+    if (value.trim() === '') {
+        return null;
+    }
+    try {
+        return JSON.parse(value);
+    } catch (e) {
+        return null;
+    }
+}
+
+// parseDueDateShortcuts reads the due date button setting: a JSON string of the keys of the
+// buttons to show. A missing or broken value shows every button, like on the server.
+export function parseDueDateShortcuts(value) {
+    return normalizeDueDateShortcuts(parseJSONSetting(value));
+}
+
+export function serializeDueDateShortcuts(keys) {
+    return JSON.stringify(normalizeDueDateShortcuts(keys));
+}
+
+export function toggleDueDateShortcut(keys, key, enabled) {
+    const set = new Set(keys);
+    if (enabled) {
+        set.add(key);
+    } else {
+        set.delete(key);
+    }
+    return DUE_DATE_SHORTCUTS.filter((k) => set.has(k));
+}
+
+const HOLIDAY_DATE_PATTERN = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/;
+
+function normalizeHolidayDate(text) {
+    const match = HOLIDAY_DATE_PATTERN.exec(text);
+    if (!match) {
+        return '';
+    }
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return '';
+    }
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+// parseHolidayText reads the holiday list typed in the System Console: one day per line, the date
+// (2027-01-01 or 2027/1/1) and an optional name, separated by a space, a tab or a comma (the
+// format of the Cabinet Office holiday CSV). It returns the holidays sorted by date and the
+// numbers of the lines that could not be read.
+export function parseHolidayText(text) {
+    const byDate = new Map();
+    const invalidLines = [];
+    String(text || '').split(/\r?\n/).forEach((line, index) => {
+        const trimmed = line.trim();
+        if (trimmed === '') {
+            return;
+        }
+        const match = (/^(\S+?)(?:[\s,]+(.*))?$/).exec(trimmed);
+        const date = match ? normalizeHolidayDate(match[1]) : '';
+        if (!date) {
+            invalidLines.push(index + 1);
+            return;
+        }
+        if (!byDate.has(date)) {
+            byDate.set(date, {date, name: (match[2] || '').trim()});
+        }
+    });
+    const holidays = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+    return {holidays, invalidLines};
+}
+
+// formatHolidayText turns holidays back into the text of the input.
+export function formatHolidayText(holidays) {
+    return holidays.map((h) => (h.name ? `${h.date} ${h.name}` : h.date)).join('\n');
+}
+
+// parseBusinessCalendar reads the business calendar setting
+// ({"closed_weekdays":[0,6],"week_end":"last_business_day","holidays":[{"date":"2027-01-01","name":"..."}]}).
+// A missing or broken value gives Saturday and Sunday closed and no holidays.
+export function parseBusinessCalendar(value) {
+    const data = parseJSONSetting(value);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        return {closedWeekdays: [...DEFAULT_BUSINESS_CALENDAR.closedWeekdays], weekEnd: DEFAULT_BUSINESS_CALENDAR.weekEnd, holidays: []};
+    }
+    const closed = Array.isArray(data.closed_weekdays) ? data.closed_weekdays : [];
+    const holidayList = Array.isArray(data.holidays) ? data.holidays : [];
+    const lines = holidayList.
+        filter((h) => h && typeof h.date === 'string').
+        map((h) => `${h.date} ${typeof h.name === 'string' ? h.name : ''}`);
+    return {
+        closedWeekdays: [0, 1, 2, 3, 4, 5, 6].filter((day) => closed.includes(day)),
+        weekEnd: WEEK_END_RULES.includes(data.week_end) ? data.week_end : DEFAULT_BUSINESS_CALENDAR.weekEnd,
+        holidays: parseHolidayText(lines.join('\n')).holidays,
+    };
+}
+
+export function serializeBusinessCalendar(calendar) {
+    return JSON.stringify({
+        closed_weekdays: calendar.closedWeekdays,
+        week_end: calendar.weekEnd,
+        holidays: calendar.holidays,
+    });
 }

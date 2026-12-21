@@ -1,4 +1,4 @@
-import {getDueColor, numberInputText, parseDueColorSettings, parseDueTimeShortcuts, parseNumberInput, parseRankSettings, serializeDueColorSettings, serializeDueTimeShortcuts, serializeRankSettings, setDueColor, setDueTimeShortcut, setRankColor, toBool, toggleRank, toLanguage} from './setting_values';
+import {formatHolidayText, getDueColor, numberInputText, parseBusinessCalendar, parseDueColorSettings, parseDueDateShortcuts, parseDueTimeShortcuts, parseHolidayText, parseNumberInput, parseRankSettings, serializeBusinessCalendar, serializeDueColorSettings, serializeDueDateShortcuts, serializeDueTimeShortcuts, serializeRankSettings, setDueColor, setDueTimeShortcut, setRankColor, toBool, toggleDueDateShortcut, toggleRank, toLanguage} from './setting_values';
 
 describe('admin setting values', () => {
     test('toBool', () => {
@@ -120,7 +120,7 @@ describe('due date label color setting', () => {
 
 describe('due time shortcut setting', () => {
     test('missing or broken values give the defaults', () => {
-        const defaults = ['09:00', '12:00', '18:00'];
+        const defaults = ['09:00', '12:00', '15:00', '18:00'];
         expect(parseDueTimeShortcuts()).toEqual(defaults);
         expect(parseDueTimeShortcuts(null)).toEqual(defaults);
         expect(parseDueTimeShortcuts('')).toEqual(defaults);
@@ -130,16 +130,53 @@ describe('due time shortcut setting', () => {
     });
 
     test('stored string and list are both read, invalid slots are emptied', () => {
-        expect(parseDueTimeShortcuts('["08:30","","17:45"]')).toEqual(['08:30', '', '17:45']);
-        expect(parseDueTimeShortcuts(['9:00', '24:00', '10:00', '11:00'])).toEqual(['', '', '10:00']);
-        expect(parseDueTimeShortcuts('["07:00"]')).toEqual(['07:00', '', '']);
+        expect(parseDueTimeShortcuts('["08:30","","17:45","19:00"]')).toEqual(['08:30', '', '17:45', '19:00']);
+        expect(parseDueTimeShortcuts(['9:00', '24:00', '10:00', '11:00', '12:00'])).toEqual(['', '', '10:00', '11:00']);
+        expect(parseDueTimeShortcuts('["07:00"]')).toEqual(['07:00', '', '', '']);
     });
 
     test('set and serialize', () => {
-        const times = setDueTimeShortcut(['09:00', '12:00', '18:00'], 1, '13:15');
-        expect(times).toEqual(['09:00', '13:15', '18:00']);
-        expect(setDueTimeShortcut(times, 2, '')).toEqual(['09:00', '13:15', '']);
-        expect(setDueTimeShortcut(times, 0, '06:05:00')).toEqual(['06:05', '13:15', '18:00']);
-        expect(serializeDueTimeShortcuts(['09:00', '', '18:00'])).toBe('["09:00","","18:00"]');
+        const times = setDueTimeShortcut(['09:00', '12:00', '15:00', '18:00'], 1, '13:15');
+        expect(times).toEqual(['09:00', '13:15', '15:00', '18:00']);
+        expect(setDueTimeShortcut(times, 2, '')).toEqual(['09:00', '13:15', '', '18:00']);
+        expect(setDueTimeShortcut(times, 0, '06:05:00')).toEqual(['06:05', '13:15', '15:00', '18:00']);
+        expect(serializeDueTimeShortcuts(['09:00', '', '18:00'])).toBe('["09:00","","18:00",""]');
+    });
+});
+
+describe('due date shortcut setting', () => {
+    test('parse, toggle and serialize', () => {
+        expect(parseDueDateShortcuts('')).toHaveLength(14);
+        expect(parseDueDateShortcuts('[]')).toEqual([]);
+        expect(parseDueDateShortcuts('["tomorrow","today","x"]')).toEqual(['today', 'tomorrow']);
+        expect(toggleDueDateShortcut(['tomorrow'], 'today', true)).toEqual(['today', 'tomorrow']);
+        expect(toggleDueDateShortcut(['today', 'tomorrow'], 'today', false)).toEqual(['tomorrow']);
+        expect(serializeDueDateShortcuts(['tomorrow', 'today'])).toBe('["today","tomorrow"]');
+    });
+});
+
+describe('business calendar setting', () => {
+    test('parseHolidayText reads dates, names and the CSV format', () => {
+        const text = '2027-01-11 成人の日\n\n2027/1/1,元日\nbad line\n2027-02-30 x\n2027-01-01 dup\n2027-05-03';
+        expect(parseHolidayText(text)).toEqual({
+            holidays: [
+                {date: '2027-01-01', name: '元日'},
+                {date: '2027-01-11', name: '成人の日'},
+                {date: '2027-05-03', name: ''},
+            ],
+            invalidLines: [4, 5],
+        });
+    });
+
+    test('formatHolidayText', () => {
+        expect(formatHolidayText([{date: '2027-01-01', name: '元日'}, {date: '2027-05-03', name: ''}])).toBe('2027-01-01 元日\n2027-05-03');
+    });
+
+    test('parse and serialize the setting', () => {
+        expect(parseBusinessCalendar('')).toEqual({closedWeekdays: [0, 6], weekEnd: 'last_business_day', holidays: []});
+        const value = '{"closed_weekdays":[6,0,9],"week_end":"sunday","holidays":[{"date":"2027-01-01","name":"元日"},{"date":"x"}]}';
+        const calendar = parseBusinessCalendar(value);
+        expect(calendar).toEqual({closedWeekdays: [0, 6], weekEnd: 'sunday', holidays: [{date: '2027-01-01', name: '元日'}]});
+        expect(serializeBusinessCalendar(calendar)).toBe('{"closed_weekdays":[0,6],"week_end":"sunday","holidays":[{"date":"2027-01-01","name":"元日"}]}');
     });
 });

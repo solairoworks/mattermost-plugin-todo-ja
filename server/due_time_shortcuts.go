@@ -11,16 +11,16 @@ import (
 
 // dueTimeShortcutCount is the number of time buttons an administrator can set. The "no time"
 // button is always shown in addition to them.
-const dueTimeShortcutCount = 3
+const dueTimeShortcutCount = 4
 
 // defaultDueTimeShortcuts are used while the setting has never been saved.
-var defaultDueTimeShortcuts = []string{"09:00", "12:00", "18:00"}
+var defaultDueTimeShortcuts = []string{"09:00", "12:00", "15:00", "18:00"}
 
 var dueTimeShortcutPattern = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
 // dueTimeShortcuts holds the times of the shortcut buttons (HH:MM). An empty slot hides its
 // button. The value is stored as a JSON string (or array) in the plugin setting, e.g.
-// ["09:00","12:00",""].
+// ["09:00","12:00","",""].
 type dueTimeShortcuts struct {
 	Times []string
 	Set   bool
@@ -57,7 +57,7 @@ func (d *dueTimeShortcuts) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// resolved returns the times of the three slots, with the defaults when the setting is not set.
+// resolved returns the times of the four slots, with the defaults when the setting is not set.
 // An empty string means that the slot has no button.
 func (d dueTimeShortcuts) resolved() []string {
 	if !d.Set {

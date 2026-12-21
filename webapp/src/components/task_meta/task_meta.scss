@@ -43,11 +43,23 @@
         border-radius: 4px;
     }
 
+    &__shortcut-groups {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 6px;
+    }
+
     &__shortcuts {
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
-        margin-top: 6px;
+    }
+
+    &__shortcut-detail {
+        margin-left: 4px;
+        font-size: 11px;
+        opacity: 0.72;
     }
 
     &__shortcut {

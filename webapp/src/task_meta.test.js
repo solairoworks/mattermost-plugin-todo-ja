@@ -107,8 +107,8 @@ describe('normalizeDueTimeShortcuts', () => {
         expect(normalizeDueTimeShortcuts('09:00')).toEqual(DEFAULT_DUE_TIME_SHORTCUTS);
     });
 
-    test('keeps three valid slots', () => {
-        expect(normalizeDueTimeShortcuts(['10:00', '', 'x', '11:00'])).toEqual(['10:00', '', '']);
-        expect(normalizeDueTimeShortcuts([])).toEqual(['', '', '']);
+    test('keeps four valid slots', () => {
+        expect(normalizeDueTimeShortcuts(['10:00', '', 'x', '11:00', '12:00'])).toEqual(['10:00', '', '', '11:00']);
+        expect(normalizeDueTimeShortcuts([])).toEqual(['', '', '', '']);
     });
 });

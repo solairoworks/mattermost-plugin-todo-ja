@@ -72,10 +72,26 @@
                 "default": ""
             },
             {
+                "key": "due_date_shortcuts",
+                "display_name": "Due date shortcut buttons / 期限日のショートカットボタン:",
+                "type": "text",
+                "help_text": "Buttons shown under the due date input of a Todo (today, tomorrow, this weekend, next week, next weekend, in 2 weeks, last business day / last day of this month, next month, this year and this fiscal year). Each button shows the date it sets. When the plugin is enabled this is edited with check boxes; the stored value is a JSON text. All buttons are shown by default. / タスクの期限日の入力欄の下に表示するボタン（今日、明日、今週末、来週、来週末、再来週、今月中・今月末、来月中・来月末、年内・年末、年度内・年度末）です。ボタンには実際に入る日付も表示されます。プラグインが有効なときはチェックボックスで編集します。保存される値は JSON 形式のテキストです。既定ではすべて表示します。",
+                "placeholder": "",
+                "default": ""
+            },
+            {
                 "key": "due_time_shortcuts",
                 "display_name": "Due time shortcut buttons / 期限時刻のショートカットボタン:",
                 "type": "text",
-                "help_text": "Up to three times shown as buttons under the due time input of a Todo. Clicking a button sets that time; a No time button is always shown as well. Leave a slot empty to hide its button. When the plugin is enabled this is edited with time inputs; the stored value is a JSON text. Default: 09:00, 12:00, 18:00. / タスクの期限時刻の入力欄の下にボタンとして表示する時刻（最大3つ）です。ボタンを押すとその時刻が入ります。時刻を空にする「未設定」ボタンも常に表示されます。空にした枠のボタンは表示しません。プラグインが有効なときは時刻の入力欄で編集します。保存される値は JSON 形式のテキストです。既定値: 09:00, 12:00, 18:00",
+                "help_text": "Up to four times shown as buttons under the due time input of a Todo. Clicking a button sets that time; a No time button is always shown as well. Leave a slot empty to hide its button. When the plugin is enabled this is edited with time inputs; the stored value is a JSON text. Default: 09:00, 12:00, 15:00, 18:00. / タスクの期限時刻の入力欄の下にボタンとして表示する時刻（最大4つ）です。ボタンを押すとその時刻が入ります。時刻を空にする「未設定」ボタンも常に表示されます。空にした枠のボタンは表示しません。プラグインが有効なときは時刻の入力欄で編集します。保存される値は JSON 形式のテキストです。既定値: 09:00, 12:00, 15:00, 18:00",
+                "placeholder": "",
+                "default": ""
+            },
+            {
+                "key": "business_calendar",
+                "display_name": "Business calendar (holidays) / 営業日カレンダー（祝祭日・休日）:",
+                "type": "text",
+                "help_text": "Closed weekdays (Saturday and Sunday by default), what the weekend buttons mean (the last business day of the week, Saturday or Sunday) and the holidays, used to find the last business day for the due date shortcut buttons. When the plugin is enabled this is edited with check boxes and a holiday list (one date per line); the stored value is a JSON text. / 期限日のショートカットボタンで最終営業日を求めるための、休業曜日（既定は土曜・日曜）、週末ボタンの扱い（その週の最終営業日・土曜日・日曜日）、休日の一覧です。プラグインが有効なときはチェックボックスと休日の一覧（1行に1日）で編集します。保存される値は JSON 形式のテキストです。",
                 "placeholder": "",
                 "default": ""
             }

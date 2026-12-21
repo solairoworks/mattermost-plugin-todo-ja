@@ -32,6 +32,10 @@ type configuration struct {
 	DueColorSettings dueColorSettings `json:"due_color_settings"`
 	// DueTimeShortcuts holds the times of the due time shortcut buttons (added in this fork).
 	DueTimeShortcuts dueTimeShortcuts `json:"due_time_shortcuts"`
+	// DueDateShortcuts holds the due date buttons to show (added in this fork).
+	DueDateShortcuts dueDateShortcuts `json:"due_date_shortcuts"`
+	// BusinessCalendar holds the closed weekdays and the holidays (added in this fork).
+	BusinessCalendar businessCalendar `json:"business_calendar"`
 }
 
 // retentionDays holds the history retention period in days. It accepts both JSON numbers and
@@ -151,7 +155,9 @@ func (p *Plugin) setConfiguration(configuration *configuration) {
 
 // Check whether client configuration are different
 func (p *Plugin) hasClientConfigChanged(prev *configuration, current *configuration) bool {
-	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings) || !reflect.DeepEqual(prev.DueColorSettings, current.DueColorSettings) || !reflect.DeepEqual(prev.DueTimeShortcuts, current.DueTimeShortcuts)
+	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings) || !reflect.DeepEqual(prev.DueColorSettings, current.DueColorSettings) ||
+		!reflect.DeepEqual(prev.DueTimeShortcuts, current.DueTimeShortcuts) || !reflect.DeepEqual(prev.DueDateShortcuts, current.DueDateShortcuts) ||
+		!reflect.DeepEqual(prev.BusinessCalendar, current.BusinessCalendar)
 }
 
 // clientConfig is the part of the configuration the webapp needs. It is also sent as a WebSocket
@@ -165,8 +171,12 @@ func (c *configuration) clientConfig() map[string]interface{} {
 		"rank_colors": gobSafe(c.RankSettings.clientColors()),
 		// due_colors holds the label colors of every due date band, defaults included.
 		"due_colors": gobSafe(c.DueColorSettings.resolved()),
-		// due_time_shortcuts holds the times of the three shortcut buttons ("" hides a button).
+		// due_time_shortcuts holds the times of the four shortcut buttons ("" hides a button).
 		"due_time_shortcuts": gobSafe(c.DueTimeShortcuts.resolved()),
+		// due_date_shortcuts holds the keys of the due date buttons to show.
+		"due_date_shortcuts": gobSafe(c.DueDateShortcuts.resolved()),
+		// business_calendar holds the closed weekdays and the holiday dates.
+		"business_calendar": gobSafe(c.BusinessCalendar.clientCalendar()),
 	}
 }
 

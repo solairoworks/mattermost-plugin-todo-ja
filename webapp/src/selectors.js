@@ -3,6 +3,7 @@ import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import manifest from './manifest';
 import {DEFAULT_DUE_COLORS} from './task_dates';
 import {DEFAULT_DUE_TIME_SHORTCUTS} from './task_meta';
+import {DEFAULT_BUSINESS_CALENDAR, DUE_DATE_SHORTCUTS} from './due_shortcuts';
 
 const {id: pluginId} = manifest;
 const getPluginState = (state) => state['plugins-' + pluginId] || {};
@@ -64,9 +65,18 @@ export const getPluginServerRoute = (state) => {
 export const isRhsVisible = (state) => getPluginState(state).isRhsVisible;
 export const isTeamSidebarVisible = (state) => !getPluginState(state).isTeamSidebarHidden;
 
-const EMPTY_RANK_CONFIG = {ranks: [], rankColors: {}, dueColors: DEFAULT_DUE_COLORS, dueTimeShortcuts: DEFAULT_DUE_TIME_SHORTCUTS};
+const EMPTY_RANK_CONFIG = {
+    ranks: [],
+    rankColors: {},
+    dueColors: DEFAULT_DUE_COLORS,
+    dueTimeShortcuts: DEFAULT_DUE_TIME_SHORTCUTS,
+    dueDateShortcuts: DUE_DATE_SHORTCUTS,
+    businessCalendar: DEFAULT_BUSINESS_CALENDAR,
+};
 export const getRankConfig = (state) => getPluginState(state).rankConfig || EMPTY_RANK_CONFIG;
 export const getEnabledRanks = (state) => getRankConfig(state).ranks;
 export const getRankColors = (state) => getRankConfig(state).rankColors;
 export const getDueColors = (state) => getRankConfig(state).dueColors || DEFAULT_DUE_COLORS;
 export const getDueTimeShortcuts = (state) => getRankConfig(state).dueTimeShortcuts || DEFAULT_DUE_TIME_SHORTCUTS;
+export const getDueDateShortcuts = (state) => getRankConfig(state).dueDateShortcuts || DUE_DATE_SHORTCUTS;
+export const getBusinessCalendar = (state) => getRankConfig(state).businessCalendar || DEFAULT_BUSINESS_CALENDAR;
