@@ -26,13 +26,29 @@ $sent: #b0399a;
         font-weight: 400;
     }
 
-    &__select {
-        padding: 0 2px;
+    // Same look as the list switcher in the RHS header (.todolist-header__dropdown), in a
+    // smaller size.
+    &__dropdown {
+        display: flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 4px 0 6px;
+        font-family: Metropolis, sans-serif;
+        font-size: 13px;
         font-weight: 600;
         color: var(--center-channel-color);
-        cursor: pointer;
         background: transparent;
         border: 0;
+        border-radius: 4px;
+
+        &:hover {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+
+    &__chevron {
+        margin-left: 2px;
+        font-size: 16px;
     }
 
     &__expand {
