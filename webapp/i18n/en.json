@@ -202,7 +202,7 @@
     "todo.form.due_date_shortcuts": "Due date shortcuts",
     "todo.form.due_date_shortcut_none": "There is no such day",
     "todo.admin.due_date_shortcuts.label": "Due date shortcut buttons:",
-    "todo.admin.due_date_shortcuts.help": "Choose the buttons shown under the due date input of a Todo. Each button also shows the date it sets. Days are counted from today on the viewer's computer, and the last business day follows the business calendar setting. A button whose day has passed cannot be clicked.",
+    "todo.admin.due_date_shortcuts.help": "Choose the buttons shown under the due date input of a Todo. Hover over a button to see the date it sets. Days are counted from today on the viewer's computer, and the last business day follows the business calendar setting. A button whose day has passed cannot be clicked.",
     "todo.admin.due_date_shortcuts.select_all": "Select all",
     "todo.admin.due_date_shortcuts.select_none": "Clear all",
     "todo.admin.business_calendar.label": "Business calendar (holidays):",

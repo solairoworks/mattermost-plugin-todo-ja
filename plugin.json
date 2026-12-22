@@ -75,7 +75,7 @@
                 "key": "due_date_shortcuts",
                 "display_name": "Due date shortcut buttons / 期限日のショートカットボタン:",
                 "type": "text",
-                "help_text": "Buttons shown under the due date input of a Todo (today, tomorrow, this weekend, next week, next weekend, in 2 weeks, last business day / last day of this month, next month, this year and this fiscal year). Each button shows the date it sets. When the plugin is enabled this is edited with check boxes; the stored value is a JSON text. All buttons are shown by default. / タスクの期限日の入力欄の下に表示するボタン（今日、明日、今週末、来週、来週末、再来週、今月中・今月末、来月中・来月末、年内・年末、年度内・年度末）です。ボタンには実際に入る日付も表示されます。プラグインが有効なときはチェックボックスで編集します。保存される値は JSON 形式のテキストです。既定ではすべて表示します。",
+                "help_text": "Buttons shown under the due date input of a Todo (today, tomorrow, this weekend, next week, next weekend, in 2 weeks, last business day / last day of this month, next month, this year and this fiscal year). Hover over a button to see the date it sets. When the plugin is enabled this is edited with check boxes; the stored value is a JSON text. All buttons are shown by default. / タスクの期限日の入力欄の下に表示するボタン（今日、明日、今週末、来週、来週末、再来週、今月中・今月末、来月中・来月末、年内・年末、年度内・年度末）です。実際に入る日付は、ボタンにマウスを乗せると表示されます。プラグインが有効なときはチェックボックスで編集します。保存される値は JSON 形式のテキストです。既定ではすべて表示します。",
                 "placeholder": "",
                 "default": ""
             },
