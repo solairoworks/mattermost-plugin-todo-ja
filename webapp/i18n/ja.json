@@ -202,7 +202,7 @@
     "todo.form.due_date_shortcuts": "期限日のショートカット",
     "todo.form.due_date_shortcut_none": "該当する日がありません",
     "todo.admin.due_date_shortcuts.label": "期限日のショートカットボタン:",
-    "todo.admin.due_date_shortcuts.help": "タスクの期限日の入力欄の下に表示するボタンを選びます。ボタンには実際に入る日付も表示されます。日付は閲覧者のPCの今日から数え、最終営業日は「営業日カレンダー」の設定で決まります。過ぎてしまった日のボタンは押せません。",
+    "todo.admin.due_date_shortcuts.help": "タスクの期限日の入力欄の下に表示するボタンを選びます。実際に入る日付は、ボタンにマウスを乗せると表示されます。日付は閲覧者のPCの今日から数え、最終営業日は「営業日カレンダー」の設定で決まります。過ぎてしまった日のボタンは押せません。",
     "todo.admin.due_date_shortcuts.select_all": "すべて選択",
     "todo.admin.due_date_shortcuts.select_none": "すべて解除",
     "todo.admin.business_calendar.label": "営業日カレンダー（祝祭日・休日）:",
