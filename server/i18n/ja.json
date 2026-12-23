@@ -8,6 +8,8 @@
     "card.own_task": "自分のタスク",
     "card.no_description": "説明なし",
     "card.due": "期限: %s",
+    "card.comment": "コメント: %s",
+    "card.decline_reason": "お断り理由: %s",
     "card.none": "なし",
     "issue.list.empty": "タスクはありません！",
     "command.root.description": "タスクリストを操作します。",

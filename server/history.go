@@ -69,6 +69,9 @@ type HistoryEntry struct {
 	Actor string `json:"actor,omitempty"`
 	// ClosedAt is the time the todo was completed or deleted
 	ClosedAt int64 `json:"closed_at"`
+	// DeclineReason is why the receiver declined the request. It is only set on declined todos
+	// (added in this fork).
+	DeclineReason string `json:"decline_reason,omitempty"`
 
 	// Restore is kept on the entry of an assignee who closed a received todo, so that they can
 	// reopen it (added in this fork). It is never sent to the webapp.

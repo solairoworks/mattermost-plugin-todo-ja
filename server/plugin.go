@@ -56,8 +56,11 @@ type ListManager interface {
 	CompleteIssue(userID, issueID string) (issue *Issue, foreignID string, listToUpdate string, err error)
 	// AcceptIssue adds the todo issueID of userID to myList while keeping it in inbox, and returns the issue, foreignUserID, and foreignIssueID if any
 	AcceptIssue(userID, issueID string) (acceptedIssue *Issue, foreignUserID string, foreignIssueID string, err error)
-	// RemoveIssue removes the todo issueID for userID and returns the issue, the foreign ID if any and whether the user sent the todo to someone else
-	RemoveIssue(userID, issueID string) (issue *Issue, foreignID string, isSender bool, listToUpdate string, err error)
+	// RemoveIssue removes the todo issueID for userID and returns the issue, the foreign ID if any and whether the user sent the todo to someone else.
+	// declineReason is kept in the history when the removal declines a request
+	RemoveIssue(userID, issueID, declineReason string) (issue *Issue, foreignID string, isSender bool, listToUpdate string, err error)
+	// IsPendingRequest reports whether removing the todo would decline a request of someone else
+	IsPendingRequest(userID, issueID string) bool
 	// PopIssue the first element of myList for userID and returns the issue and the foreign ID if any
 	PopIssue(userID string) (issue *Issue, foreignID string, err error)
 	// BumpIssue moves a issueID sent by userID to the top of its receiver inbox list
@@ -755,7 +758,13 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	issue, foreignID, isSender, listToUpdate, err := p.listManager.RemoveIssue(userID, declineRequest.ID)
+	reason, err := checkReason(declineRequest.Reason, p.getConfiguration().RequireDeclineReason)
+	if err != nil {
+		p.handleErrorWithCode(w, http.StatusBadRequest, "Unable to validate the reason for declining.", err)
+		return
+	}
+
+	issue, foreignID, isSender, listToUpdate, err := p.listManager.RemoveIssue(userID, declineRequest.ID, reason)
 	if err != nil {
 		msg := "Unable to decline issue"
 		p.API.LogError(msg, "err", err.Error())
@@ -797,6 +806,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	// The reason goes to the requester only: the thread reply above is seen by others too.
 	if foreignID != "" && issue != nil {
 		p.sendRefreshEvent(foreignID, []string{OutListKey})
 		headerMessage := p.localizeForUser(foreignID, "dm.declined_todo_card", userName)
@@ -811,6 +821,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
+			DeclineReason: reason,
 		})
 	}
 }
@@ -913,7 +924,13 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	issue, foreignID, isSender, listToUpdate, err := p.listManager.RemoveIssue(userID, removeRequest.ID)
+	// Deleting a request that was not accepted declines it, and /remove takes no reason.
+	if p.getConfiguration().RequireDeclineReason && p.listManager.IsPendingRequest(userID, removeRequest.ID) {
+		p.handleErrorWithCode(w, http.StatusBadRequest, "Unable to decline without a reason.", errReasonRequired)
+		return
+	}
+
+	issue, foreignID, isSender, listToUpdate, err := p.listManager.RemoveIssue(userID, removeRequest.ID, "")
 	if err != nil {
 		msg := "Unable to remove issue"
 		p.API.LogError(msg, "err", err.Error())
@@ -1074,6 +1091,12 @@ func (p *Plugin) handleHelp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	comment, err := checkReason(helpRequest.Comment, p.getConfiguration().RequireHelpComment)
+	if err != nil {
+		p.handleErrorWithCode(w, http.StatusBadRequest, "Unable to validate the help comment.", err)
+		return
+	}
+
 	issue, requesterID, err := p.listManager.GetIssueForHelp(userID, helpRequest.ID)
 	if err != nil || issue == nil || requesterID == "" {
 		msg := "Unable to get issue for help request"
@@ -1095,6 +1118,7 @@ func (p *Plugin) handleHelp(w http.ResponseWriter, r *http.Request) {
 		ActorName:     userName,
 		Requester:     p.listManager.GetUserName(requesterID),
 		Assignee:      userName,
+		Comment:       comment,
 	})
 }
 

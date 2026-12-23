@@ -21,16 +21,16 @@ describe('getCardRelation', () => {
 describe('getCardTasks', () => {
     it('returns the single todo of a card', () => {
         expect(getCardTasks({todo: 't', description: 'd', requester: 'a', assignee: 'b', postPermalink: 'p', issueID: 'x'}, 'request')).toEqual([
-            {key: 'task-0', taskId: '', todo: 't', description: 'd', requester: 'a', assignee: 'b', assignees: [], postPermalink: 'p', meta: NO_META},
+            {key: 'task-0', taskId: '', todo: 't', description: 'd', requester: 'a', assignee: 'b', assignees: [], postPermalink: 'p', comment: '', declineReason: '', meta: NO_META},
         ]);
     });
 
     it('fills missing values of old posts', () => {
         expect(getCardTasks({todo: 't'}, null)).toEqual([
-            {key: 'task-0', taskId: '', todo: 't', description: '', requester: '', assignee: '', assignees: [], postPermalink: '', meta: NO_META},
+            {key: 'task-0', taskId: '', todo: 't', description: '', requester: '', assignee: '', assignees: [], postPermalink: '', comment: '', declineReason: '', meta: NO_META},
         ]);
         expect(getCardTasks(null, 'accepted')).toEqual([
-            {key: 'task-0', taskId: '', todo: '', description: '', requester: '', assignee: '', assignees: [], postPermalink: '', meta: NO_META},
+            {key: 'task-0', taskId: '', todo: '', description: '', requester: '', assignee: '', assignees: [], postPermalink: '', comment: '', declineReason: '', meta: NO_META},
         ]);
     });
 
@@ -63,6 +63,11 @@ describe('getCardTasks', () => {
     it('reads the receivers of a task sent to several people', () => {
         const card = {todo: 't', assignees: [{username: 'ann', number: 1}, {username: 'bob'}, null, {number: 3}]};
         expect(getCardTasks(card, 'request')[0].assignees).toEqual([{username: 'ann', taskId: 'T-1'}, {username: 'bob', taskId: ''}]);
+    });
+
+    it('reads the help comment and the decline reason', () => {
+        expect(getCardTasks({todo: 't', comment: 'c'}, 'help')[0].comment).toBe('c');
+        expect(getCardTasks({todo: 't', declineReason: 'r'}, 'declined')[0].declineReason).toBe('r');
     });
 
     it('returns no todo for a broken reminder', () => {

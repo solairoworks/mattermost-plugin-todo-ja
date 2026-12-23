@@ -178,7 +178,7 @@ func TestHistoryRecording(t *testing.T) {
 
 		issue, err := lm.AddIssue(sender, "own", "", "", "", TaskMeta{})
 		require.NoError(t, err)
-		_, _, _, _, err = lm.RemoveIssue(sender, issue.ID)
+		_, _, _, _, err = lm.RemoveIssue(sender, issue.ID, "")
 		require.NoError(t, err)
 
 		entries := getHistory(t, lm, sender)
@@ -220,7 +220,7 @@ func TestHistoryRecording(t *testing.T) {
 
 		receiverIssueID, _, err := lm.SendIssue(sender, receiver, "task", "", "", "", TaskMeta{})
 		require.NoError(t, err)
-		_, _, _, _, err = lm.RemoveIssue(receiver, receiverIssueID)
+		_, _, _, _, err = lm.RemoveIssue(receiver, receiverIssueID, "")
 		require.NoError(t, err)
 
 		recv := getHistory(t, lm, receiver)
@@ -244,7 +244,7 @@ func TestHistoryRecording(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, out, 1)
 
-		_, _, _, _, err = lm.RemoveIssue(sender, out[0].ID)
+		_, _, _, _, err = lm.RemoveIssue(sender, out[0].ID, "")
 		require.NoError(t, err)
 
 		sent := getHistory(t, lm, sender)

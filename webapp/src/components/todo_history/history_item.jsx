@@ -123,6 +123,7 @@ export default function HistoryItem({entry, siteURL, expanded, onToggleExpand}) 
                     legacyEdited={false}
                     permalink={entry.postPermalink}
                     closed={{status: entry.status, at: entry.closed_at, actor: entry.actor}}
+                    declineReason={entry.decline_reason}
                     showElapsed={false}
                 >
                     {entry.restorable && !reopening && (

@@ -23,6 +23,8 @@ import {
     GET_ALL_ISSUES,
     GET_HISTORY,
     REMOVE_LISTED_ISSUE,
+    OPEN_REASON_MODAL,
+    CLOSE_REASON_MODAL,
 } from './action_types';
 
 import {getAllIssues, getPluginServerRoute, getShowRHSAction, getTodoToast} from './selectors';
@@ -148,6 +150,12 @@ export const closeAssigneeModal = () => (dispatch) => {
         type: CLOSE_ASSIGNEE_MODAL,
     });
 };
+
+// Added in this fork: asks for the comment of a help request, or the reason for declining.
+// request is {kind, issueId, userName}.
+export const openReasonModal = (request) => ({type: OPEN_REASON_MODAL, request});
+
+export const closeReasonModal = () => ({type: CLOSE_REASON_MODAL});
 
 export function closeRootModal() {
     return {
@@ -285,8 +293,8 @@ export const remove = (id, postId = '') => async (dispatch, getState) => {
     await dispatch(fetchAllIssueLists());
 };
 
-export const decline = (id, postId = '') => async (dispatch, getState) => {
-    const body = postId ? {id, post_id: postId} : {id};
+export const decline = (id, postId = '', reason = '') => async (dispatch, getState) => {
+    const body = postId ? {id, post_id: postId, reason} : {id, reason};
     const resp = await fetch(getPluginServerRoute(getState()) + '/decline', Client4.getOptions({
         method: 'post',
         body: JSON.stringify(body),
@@ -355,10 +363,10 @@ export const bump = (id) => async (dispatch, getState) => {
     return postToServer(dispatch, getState, '/bump', 'post', {id}, 'todo.error.bump');
 };
 
-export const requestHelp = (id) => async (dispatch, getState) => {
+export const requestHelp = (id, comment = '') => async (dispatch, getState) => {
     const resp = await fetch(getPluginServerRoute(getState()) + '/help', Client4.getOptions({
         method: 'post',
-        body: JSON.stringify({id}),
+        body: JSON.stringify({id, comment}),
     }));
     if (!resp.ok) {
         showRequestError(dispatch, 'todo.error.help');
@@ -402,6 +410,9 @@ export function setRankConfig(data) {
         dueTimeShortcuts: normalizeDueTimeShortcuts(data && data.due_time_shortcuts),
         dueDateShortcuts: normalizeDueDateShortcuts(data && data.due_date_shortcuts),
         businessCalendar: normalizeBusinessCalendar(data && data.business_calendar),
+        requireHelpComment: Boolean(data && data.require_help_comment),
+        requireDeclineReason: Boolean(data && data.require_decline_reason),
+        historyEnabled: !data || data.history_enabled !== false,
     };
 }
 

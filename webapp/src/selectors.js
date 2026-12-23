@@ -15,6 +15,7 @@ export const subMenu = (state) => getPluginState(state).subMenu;
 export const getPostID = (state) => getPluginState(state).postID;
 export const getAssignees = (state) => getPluginState(state).currentAssignees;
 export const getEditingTodo = (state) => getPluginState(state).editingTodo;
+export const getReasonModal = (state) => getPluginState(state).reasonModal || null;
 export const getTodoToast = (state) => getPluginState(state).todoToast;
 export const getShowRHSAction = (state) => getPluginState(state).rhsPluginAction;
 export const getRhsState = (state) => getPluginState(state).rhsState;
@@ -85,3 +86,6 @@ export const getDueColors = (state) => getRankConfig(state).dueColors || DEFAULT
 export const getDueTimeShortcuts = (state) => getRankConfig(state).dueTimeShortcuts || DEFAULT_DUE_TIME_SHORTCUTS;
 export const getDueDateShortcuts = (state) => getRankConfig(state).dueDateShortcuts || DUE_DATE_SHORTCUTS;
 export const getBusinessCalendar = (state) => getRankConfig(state).businessCalendar || DEFAULT_BUSINESS_CALENDAR;
+export const isHelpCommentRequired = (state) => Boolean(getRankConfig(state).requireHelpComment);
+export const isDeclineReasonRequired = (state) => Boolean(getRankConfig(state).requireDeclineReason);
+export const isHistoryEnabled = (state) => getRankConfig(state).historyEnabled !== false;

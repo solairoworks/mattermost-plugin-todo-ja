@@ -86,9 +86,7 @@ export default function ActiveTasks({todos, inboxList, list, theme, siteURL, act
         remove: actions.remove,
         complete: actions.complete,
         accept: actions.accept,
-        decline: actions.decline,
         bump: actions.bump,
-        requestHelp: actions.requestHelp,
         isExpanded: (id) => expansion.ids.includes(id),
         onToggleExpand: (id) => setExpansion((state) => toggleExpanded(state, id)),
     };

@@ -4,6 +4,7 @@ import manifest from './manifest';
 
 import Root from './components/root';
 import AssigneeModal from './components/assignee_modal';
+import ReasonModal from './components/reason';
 import SidebarRight from './components/sidebar_right';
 
 import {openAddCard, setShowRHSAction, telemetry, updateConfig, setHideTeamSidebar, setRankConfig, fetchAllIssueLists, fetchHistory} from './actions';
@@ -29,6 +30,7 @@ export default class Plugin {
         registry.registerReducer(reducer);
         registry.registerRootComponent(Root);
         registry.registerRootComponent(AssigneeModal);
+        registry.registerRootComponent(ReasonModal);
 
         registry.registerBottomTeamSidebarComponent(TeamSidebar);
 

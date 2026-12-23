@@ -314,6 +314,17 @@ $sent: #b0399a;
         min-width: 0;
     }
 
+    // The history has longer item names, such as who declined and why.
+    .todo-card--history & &__label {
+        width: 100px;
+    }
+
+    &__note {
+        display: block;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
     &__sub {
         margin-left: 6px;
         color: rgba(var(--center-channel-color-rgb), 0.56);

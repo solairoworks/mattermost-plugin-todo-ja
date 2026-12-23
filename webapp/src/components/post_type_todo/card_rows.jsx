@@ -35,6 +35,26 @@ ChangedText.propTypes = {
     mutedStyle: PropTypes.object,
 };
 
+// The comment of a help request or the reason for declining.
+function NoteRow({label, text, iconColor, style}) {
+    return (
+        <div style={style.row}>
+            <RowIcon
+                name='comment'
+                color={iconColor}
+            />
+            <span style={style.description}>{`${label} ${text}`}</span>
+        </div>
+    );
+}
+
+NoteRow.propTypes = {
+    label: PropTypes.string.isRequired,
+    text: PropTypes.string.isRequired,
+    iconColor: PropTypes.string.isRequired,
+    style: PropTypes.object.isRequired,
+};
+
 export default function CardRows({task, oldTodo, oldDescription, oldMeta, theme}) {
     const t = useTranslate();
     const currentUser = useSelector(getCurrentUser);
@@ -133,6 +153,22 @@ export default function CardRows({task, oldTodo, oldDescription, oldMeta, theme}
                     />
                 )}
             />
+            {task.comment && (
+                <NoteRow
+                    label={t('todo.post.comment_label')}
+                    text={task.comment}
+                    iconColor={iconColor}
+                    style={style}
+                />
+            )}
+            {task.declineReason && (
+                <NoteRow
+                    label={t('todo.post.decline_reason_label')}
+                    text={task.declineReason}
+                    iconColor={iconColor}
+                    style={style}
+                />
+            )}
         </div>
     );
 }
@@ -144,6 +180,8 @@ CardRows.propTypes = {
         requester: PropTypes.string,
         assignee: PropTypes.string,
         taskId: PropTypes.string,
+        comment: PropTypes.string,
+        declineReason: PropTypes.string,
         assignees: PropTypes.arrayOf(PropTypes.shape({
             username: PropTypes.string.isRequired,
             taskId: PropTypes.string,

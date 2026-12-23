@@ -18,7 +18,7 @@ import UserChip from './user_chip';
 
 import './task_view.scss';
 
-export default function TaskDetail({relation, description, createdAt, acceptAt, dueDate, dueTime, editedBy, editedAt, legacyEdited, permalink, closed, showElapsed, children}) {
+export default function TaskDetail({relation, description, createdAt, acceptAt, dueDate, dueTime, editedBy, editedAt, legacyEdited, permalink, closed, declineReason, showElapsed, children}) {
     const t = useTranslate();
     const locale = useSelector(getLocaleFromState);
     const elapsed = showElapsed ? getElapsedDays(createdAt) : 0;
@@ -87,6 +87,14 @@ export default function TaskDetail({relation, description, createdAt, acceptAt, 
                     <UserChip username={closed.actor}/>
                 </DetailRow>
             )}
+            {declineReason && (
+                <DetailRow
+                    icon='comment'
+                    label={t('todo.detail.decline_reason')}
+                >
+                    <span className='todo-detail__note'>{declineReason}</span>
+                </DetailRow>
+            )}
             {permalink && (
                 <DetailRow
                     icon='link'
@@ -116,6 +124,7 @@ TaskDetail.propTypes = {
         at: PropTypes.number,
         actor: PropTypes.string,
     }),
+    declineReason: PropTypes.string,
     showElapsed: PropTypes.bool,
     children: PropTypes.node,
 };

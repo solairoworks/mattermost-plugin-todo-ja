@@ -37,7 +37,7 @@ func TestReopenOwnIssue(t *testing.T) {
 			return err
 		},
 		"deleted": func(lm ListManager, id string) error {
-			_, _, _, _, err := lm.RemoveIssue(assignee, id)
+			_, _, _, _, err := lm.RemoveIssue(assignee, id, "")
 			return err
 		},
 	} {
@@ -100,7 +100,7 @@ func TestNotRestorable(t *testing.T) {
 		"declined request": func(t *testing.T, lm ListManager) (string, string) {
 			id, _, err := lm.SendIssue(requester, assignee, "task", "", "", "", TaskMeta{})
 			require.NoError(t, err)
-			_, _, _, _, err = lm.RemoveIssue(assignee, id)
+			_, _, _, _, err = lm.RemoveIssue(assignee, id, "")
 			require.NoError(t, err)
 			return assignee, id
 		},
@@ -113,7 +113,7 @@ func TestNotRestorable(t *testing.T) {
 		"sent to someone else": func(t *testing.T, lm ListManager) (string, string) {
 			sendAccepted(t, lm)
 			outID := listIDs(t, lm, requester, OutListKey)[0]
-			_, _, _, _, err := lm.RemoveIssue(requester, outID)
+			_, _, _, _, err := lm.RemoveIssue(requester, outID, "")
 			require.NoError(t, err)
 			return requester, outID
 		},
