@@ -2,9 +2,10 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
+import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
 
-import {add, openAssigneeModal, openTodoToast, removeAssignee} from 'actions';
-import {getMessage, getPostID, getAddCardPrefill, getAssignee, getCurrentTeamRoute, isAddCardVisible} from 'selectors';
+import {add, openAssigneeModal, openTodoToast, removeAssignee, setAssignees} from 'actions';
+import {getMessage, getPostID, getAddCardPrefill, getAssignees, getCurrentTeamRoute, isAddCardVisible} from 'selectors';
 
 import AddIssue from './add_issue';
 
@@ -27,13 +28,15 @@ function mapStateToProps(state) {
         message,
         postPermalink,
         postID: getPostID(state),
-        assignee: getAssignee(state),
+        assignees: getAssignees(state),
+        teammateNameDisplay: getTeammateNameDisplaySetting(state),
         currentUsername: (getCurrentUser(state) || {}).username || '',
     };
 }
 
 const mapDispatchToProps = (dispatch) => bindActionCreators({
     removeAssignee,
+    setAssignees,
     submit: add,
     openAssigneeModal,
     openTodoToast,

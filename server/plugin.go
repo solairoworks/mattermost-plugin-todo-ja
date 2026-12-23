@@ -245,98 +245,28 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if addRequest.SendTo == "" {
-		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID, addRequest.TaskMeta)
-		if err != nil {
-			p.API.LogError(ErrorMsgAddIssue, "err", err.Error())
-			p.handleErrorWithCode(w, http.StatusInternalServerError, ErrorMsgAddIssue, err)
-			return
-		}
+	if len(addRequest.SendToList) > 0 {
+		p.writeAddResponse(w, p.addForEach(userID, executorLocale, addRequest))
+		return
+	}
 
-		p.trackAddIssue(userID, sourceWebapp, addRequest.PostID != "")
+	outcome, failure := p.addTodoFor(userID, executorLocale, addRequest.SendTo, addRequest)
+	if failure != nil {
+		p.API.LogError(failure.title, "err", failure.err.Error())
+		p.handleErrorWithCode(w, failure.code, failure.title, failure.err)
+		return
+	}
 
-		// A todo kept for oneself is not announced in the thread: the bot reply
-		// would mention the executor and notify everyone following the thread.
+	switch {
+	case outcome.status != AddStatusAdded:
+	case outcome.receiver == "":
 		p.sendRefreshEvent(userID, []string{MyListKey})
-
-		return
+	default:
+		p.sendRefreshEvent(userID, []string{OutListKey})
+		p.replySentTodo(userID, executorLocale, addRequest, []CardAssignee{{Username: outcome.receiver, Number: outcome.number}})
 	}
 
-	receiver, appErr := p.API.GetUserByUsername(addRequest.SendTo)
-	if appErr != nil {
-		msg := "Unable to find user"
-		p.API.LogError(msg, "err", appErr.Error())
-		p.handleErrorWithCode(w, http.StatusInternalServerError, msg, appErr)
-		return
-	}
-
-	if receiver.Id == userID {
-		_, err = p.listManager.AddIssue(userID, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID, addRequest.TaskMeta)
-		if err != nil {
-			p.API.LogError(ErrorMsgAddIssue, "err", err.Error())
-			p.handleErrorWithCode(w, http.StatusInternalServerError, ErrorMsgAddIssue, err)
-			return
-		}
-
-		p.trackAddIssue(userID, sourceWebapp, addRequest.PostID != "")
-
-		// A todo kept for oneself is not announced in the thread: the bot reply
-		// would mention the executor and notify everyone following the thread.
-		p.sendRefreshEvent(userID, []string{MyListKey})
-		return
-	}
-
-	receiverAllowIncomingTaskRequestsPreference, err := p.getAllowIncomingTaskRequestsPreference(receiver.Id)
-	if err != nil {
-		p.API.LogError("Error when getting allow incoming task request preference, err=", err)
-		receiverAllowIncomingTaskRequestsPreference = true
-	}
-	if !receiverAllowIncomingTaskRequestsPreference {
-		p.PostBotCardDM(userID, &CardNotification{
-			CardType:      CardTypeBlocked,
-			HeaderMessage: translate(executorLocale, "command.send.blocked", receiver.Username),
-			Todo:          addRequest.Message,
-			Description:   addRequest.Description,
-			PostPermalink: addRequest.PostPermalink,
-			Meta:          addRequest.TaskMeta,
-			Requester:     p.listManager.GetUserName(userID),
-			Assignee:      receiver.Username,
-		})
-		return
-	}
-
-	issueID, number, err := p.listManager.SendIssue(userID, receiver.Id, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID, addRequest.TaskMeta)
-	if err != nil {
-		msg := "Unable to send issue"
-		p.API.LogError(msg, "err", err.Error())
-		p.handleErrorWithCode(w, http.StatusInternalServerError, msg, err)
-		return
-	}
-
-	p.trackSendIssue(userID, sourceWebapp, addRequest.PostID != "")
-
-	p.sendRefreshEvent(userID, []string{OutListKey})
-	p.sendRefreshEvent(receiver.Id, []string{InListKey})
-
-	senderName := p.listManager.GetUserName(userID)
-	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
-	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID, senderName, receiver.Username, addRequest.TaskMeta, number)
-	if botPost != nil {
-		_ = p.listManager.SetIssueBotPostID(issueID, botPost.Id)
-	}
-
-	p.postReplyIfNeeded(addRequest.PostID, executorLocale, &CardNotification{
-		CardType:      CardTypeRequest,
-		HeaderMessage: translate(executorLocale, "thread.sent_todo", senderName, addRequest.SendTo),
-		Todo:          addRequest.Message,
-		Description:   addRequest.Description,
-		PostPermalink: addRequest.PostPermalink,
-		Meta:          addRequest.TaskMeta,
-		Number:        number,
-		ActorName:     senderName,
-		Requester:     senderName,
-		Assignee:      receiver.Username,
-	})
+	p.writeAddResponse(w, []AddResult{{Username: addRequest.SendTo, Status: outcome.status}})
 }
 
 func (p *Plugin) postReplyIfNeeded(postID, locale string, card *CardNotification) {

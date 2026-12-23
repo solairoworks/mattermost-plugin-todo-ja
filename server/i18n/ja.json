@@ -91,6 +91,7 @@
     "dm.help_todo_card": "@%s さん がこのタスクについてヘルプを求めています",
     "dm.bumped_todo": "@%s さん があなたに依頼中のタスクについて、催促しました。",
     "thread.sent_todo": "@%s さん がこのスレッドに紐づいたタスクを @%s さん に送信しました",
+    "thread.sent_todo_bulk": "@%s さん がこのスレッドに紐づいたタスクを %d 人に送信しました",
     "thread.popped_todo": "@%s さん がこのスレッドに紐づいたタスクを先頭から削除しました",
     "thread.completed_todo": "@%s さん がこのスレッドに紐づいたタスクを完了させました",
     "thread.removed_todo": "@%s さん がこのスレッドに紐づいたタスクを削除しました",

@@ -4,6 +4,7 @@ import AsyncSelect from 'react-select/async';
 import {useSelector} from 'react-redux';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {components, CSSObjectWithLabel, ControlProps, OptionProps} from 'react-select';
+import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
 import {
     getColorStyles,
@@ -28,8 +29,14 @@ export type UserOption = {
 export type Theme = Record<string, string>;
 
 export type Props = {
-    value: UserOption | null;
-    onChange: (user: UserOption | null) => void;
+
+    // A list of users when isMulti is set (added in this fork), otherwise one user or null.
+    value: UserOption | UserOption[] | null;
+
+    // Receives what value holds: a list of users when isMulti is set, otherwise one user or null.
+    onChange: (selected: any) => void; // eslint-disable-line @typescript-eslint/no-explicit-any
+    isMulti?: boolean;
+    maxSelected?: number;
     placeholder: string;
     loadOptions: (inputValue: string, callback: (options: UserOption[]) => void) => void;
     theme: Theme;
@@ -152,7 +159,9 @@ const OptionRow = ({user, siteURL, isSelected, colorStyles}: OptionRowProps) => 
 
 export default class AutocompleteSelector extends Component<Props> {
     static propTypes = {
-        value: PropTypes.object,
+        value: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
+        isMulti: PropTypes.bool,
+        maxSelected: PropTypes.number,
         onChange: PropTypes.func.isRequired,
         placeholder: PropTypes.string.isRequired,
         loadOptions: PropTypes.func.isRequired,
@@ -189,11 +198,11 @@ export default class AutocompleteSelector extends Component<Props> {
         );
     };
 
-    renderOption = (optionProps: OptionProps<UserOption, false>) => {
+    renderOption = (optionProps: OptionProps<UserOption, boolean>) => {
         const colorStyles = getColorStyles(this.props.theme);
         const optionStyles = {
             styles: {
-                option: (base: CSSObjectWithLabel, state: OptionProps<UserOption, false>) => ({
+                option: (base: CSSObjectWithLabel, state: OptionProps<UserOption, boolean>) => ({
                     ...base,
                     backgroundColor: state.isFocused ? colorStyles.neutral30 : 'transparent',
                     color: colorStyles.neutral90,
@@ -216,14 +225,25 @@ export default class AutocompleteSelector extends Component<Props> {
         );
     };
 
-    handleSelectChange = (selected: UserOption | null) => {
-        if (typeof this.props.onChange === 'function') {
+    handleSelectChange = (selected: UserOption | readonly UserOption[] | null) => {
+        if (typeof this.props.onChange !== 'function') {
+            return;
+        }
+        if (this.props.isMulti) {
+            this.props.onChange(Array.isArray(selected) ? [...selected] : []);
+        } else {
             this.props.onChange(selected || null);
         }
     };
 
+    // No more users can be picked once the limit is reached.
+    isOptionDisabled = () => {
+        const {isMulti, value, maxSelected} = this.props;
+        return Boolean(isMulti && maxSelected && Array.isArray(value) && value.length >= maxSelected);
+    };
+
     render() {
-        const {value, placeholder, loadOptions, theme, isDisabled} = this.props;
+        const {value, placeholder, loadOptions, theme, isDisabled, isMulti} = this.props;
         const colorStyles = getColorStyles(theme);
 
         return (
@@ -232,6 +252,8 @@ export default class AutocompleteSelector extends Component<Props> {
                 defaultOptions={true}
                 isClearable={true}
                 isDisabled={isDisabled}
+                isMulti={Boolean(isMulti)}
+                isOptionDisabled={this.isOptionDisabled}
                 value={value || null}
                 onChange={this.handleSelectChange}
                 loadOptions={loadOptions}
@@ -241,7 +263,7 @@ export default class AutocompleteSelector extends Component<Props> {
                 components={{Option: this.renderOption}}
                 placeholder={placeholder}
                 styles={{
-                    control: (base: CSSObjectWithLabel, state: ControlProps<UserOption, false>) => ({
+                    control: (base: CSSObjectWithLabel, state: ControlProps<UserOption, boolean>) => ({
                         ...base,
                         backgroundColor: theme.centerChannelBg,
                         color: theme.centerChannelColor,
@@ -256,6 +278,21 @@ export default class AutocompleteSelector extends Component<Props> {
                         backgroundColor: theme.centerChannelBg,
                         color: theme.centerChannelColor,
                         zIndex: 9999,
+                    }),
+                    multiValue: (base: CSSObjectWithLabel) => ({
+                        ...base,
+                        alignItems: 'center',
+                        borderRadius: 14,
+                        backgroundColor: changeOpacity(theme.centerChannelColor, 0.08),
+                    }),
+                    multiValueLabel: (base: CSSObjectWithLabel) => ({
+                        ...base,
+                        color: theme.centerChannelColor,
+                    }),
+                    multiValueRemove: (base: CSSObjectWithLabel) => ({
+                        ...base,
+                        borderRadius: 14,
+                        color: theme.centerChannelColor,
                     }),
                     singleValue: (base: CSSObjectWithLabel) => ({
                         ...base,

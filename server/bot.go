@@ -37,6 +37,13 @@ type CardTask struct {
 	Number int64 `json:"number,omitempty"`
 }
 
+// CardAssignee is one of the people a todo was sent to at once, with the number of their copy
+// (added in this fork).
+type CardAssignee struct {
+	Username string `json:"username"`
+	Number   int64  `json:"number,omitempty"`
+}
+
 // CardNotification represents structured data for a card-style Bot post.
 type CardNotification struct {
 	CardType       string
@@ -59,6 +66,9 @@ type CardNotification struct {
 	OldMeta TaskMeta
 	// Number is shown as the task ID; 0 for a todo without one (added in this fork).
 	Number int64
+	// Assignees lists the receivers of the card that announces a todo sent to several people. Such a
+	// card has no Requester, Assignee or Number (added in this fork).
+	Assignees []CardAssignee
 }
 
 // PostBotDM posts a DM as the cloud bot user.
@@ -135,6 +145,9 @@ func cardProps(card *CardNotification) model.StringInterface {
 	}
 	if card.Number > 0 {
 		props["number"] = card.Number
+	}
+	if len(card.Assignees) > 0 {
+		props["assignees"] = gobSafe(card.Assignees)
 	}
 	setMetaProps(props, "", card.Meta)
 	setMetaProps(props, "old", card.OldMeta)
@@ -237,8 +250,8 @@ func cardChange(oldValue, newValue string) string {
 }
 
 // appendCardRows adds the rows of a card: title (with the task ID and the rank before it),
-// description, relation and, when set, the due date.
-func appendCardRows(lines []string, locale, viewer string, number int64, todo, description, requester, assignee string, meta, oldMeta TaskMeta) []string {
+// description, relation (or one row per assignee) and, when set, the due date.
+func appendCardRows(lines []string, locale, viewer string, number int64, todo, description, requester, assignee string, meta, oldMeta TaskMeta, assignees ...CardAssignee) []string {
 	lines = appendQuotedLines(lines, "📌 "+taskIDPrefix(number)+cardRankPrefix(locale, meta, oldMeta)+todo)
 	if strings.TrimSpace(description) == "" {
 		lines = append(lines, "> 📝 "+translate(locale, "card.no_description"))
@@ -247,6 +260,9 @@ func appendCardRows(lines []string, locale, viewer string, number int64, todo, d
 	}
 	if relation := cardRelation(locale, viewer, requester, assignee); relation != "" {
 		lines = append(lines, "> 👤 "+relation)
+	}
+	for _, to := range assignees {
+		lines = append(lines, strings.TrimSpace("> 👤 "+cardPersonLabel(locale, viewer, to.Username)+" "+formatTaskID(to.Number)))
 	}
 	if metaText := cardMetaText(locale, meta, oldMeta); metaText != "" {
 		lines = append(lines, "> "+metaText)
@@ -273,7 +289,7 @@ func buildCardMessage(locale, viewer string, card *CardNotification) string {
 		}
 		lines = appendCardRows(lines, locale, viewer, card.Number, cardChange(card.OldTodo, card.Todo), description, card.Requester, card.Assignee, card.Meta, card.OldMeta)
 	default:
-		lines = appendCardRows(lines, locale, viewer, card.Number, card.Todo, card.Description, card.Requester, card.Assignee, card.Meta, TaskMeta{})
+		lines = appendCardRows(lines, locale, viewer, card.Number, card.Todo, card.Description, card.Requester, card.Assignee, card.Meta, TaskMeta{}, card.Assignees...)
 	}
 
 	if card.PostPermalink != "" {

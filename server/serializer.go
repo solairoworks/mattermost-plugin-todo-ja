@@ -39,6 +39,9 @@ type AddAPIRequest struct {
 	Description   string `json:"description"`
 	SendTo        string `json:"send_to"`
 	PostID        string `json:"post_id"`
+	// SendToList adds a separate todo for each of these usernames (added in this fork). When it is
+	// set, SendTo is ignored.
+	SendToList []string `json:"send_to_list"`
 	// TaskMeta holds the optional due date, due time and rank (added in this fork)
 	TaskMeta
 }
@@ -67,7 +70,34 @@ func (a *AddAPIRequest) IsValid() error {
 	}
 	a.TaskMeta = meta
 
+	if len(a.SendToList) > 0 {
+		list, err := uniqueUsernames(a.SendToList)
+		if err != nil {
+			return err
+		}
+		a.SendToList = list
+	}
+
 	return nil
+}
+
+// uniqueUsernames drops repeated usernames, so that nobody gets the same todo twice (added in this fork).
+func uniqueUsernames(usernames []string) ([]string, error) {
+	seen := map[string]bool{}
+	unique := []string{}
+	for _, username := range usernames {
+		if username == "" {
+			return nil, errors.New("an assignee has no username")
+		}
+		if !seen[username] {
+			seen[username] = true
+			unique = append(unique, username)
+		}
+	}
+	if len(unique) > MaxBulkAssignees {
+		return nil, errors.Errorf("a todo can be added for at most %d people at once", MaxBulkAssignees)
+	}
+	return unique, nil
 }
 
 type EditAPIRequest struct {
