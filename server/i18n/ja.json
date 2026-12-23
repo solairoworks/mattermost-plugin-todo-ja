@@ -4,6 +4,7 @@
     "card.you": "あなた",
     "card.person": "@%s さん",
     "card.relation": "%s → %s",
+    "card.mention": "@%s さん、%s",
     "card.own_task": "自分のタスク",
     "card.no_description": "説明なし",
     "card.due": "期限: %s",
@@ -79,6 +80,8 @@
     "dm.completed_todo": "@%s さん があなたが依頼したタスクを完了しました: %s",
     "dm.completed_todo_card": "@%s さん があなたが依頼したタスクを完了しました",
     "dm.completed_todo_by_requester_card": "@%s さん があなたに依頼したタスクを完了させました",
+    "dm.reopened_todo_card": "@%s さん があなたが依頼したタスクの完了を取り消しました",
+    "dm.restored_todo_card": "@%s さん があなたが依頼したタスクの削除を取り消しました",
     "dm.removed_received_todo": "@%s さん があなたに依頼したタスクを削除しました: %s",
     "dm.deleted_todo_card": "@%s さん があなたに依頼したタスクを削除しました",
     "dm.declined_sent_todo": "@%s さん があなたが依頼したタスクを拒否しました: %s",
@@ -90,6 +93,8 @@
     "thread.popped_todo": "@%s さん がこのスレッドに紐づいたタスクを先頭から削除しました",
     "thread.completed_todo": "@%s さん がこのスレッドに紐づいたタスクを完了させました",
     "thread.removed_todo": "@%s さん がこのスレッドに紐づいたタスクを削除しました",
+    "thread.reopened_todo": "@%s さん がこのスレッドに紐づいたタスクの完了を取り消しました",
+    "thread.restored_todo": "@%s さん がこのスレッドに紐づいたタスクの削除を取り消しました",
     "thread.accepted_todo": "@%s さん がこのスレッドに紐づいたタスクを承認しました",
     "thread.declined_todo": "@%s さん がこのスレッドに紐づいたタスクをお断りしました"
 }

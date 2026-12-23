@@ -1,16 +1,19 @@
 // Added in this fork: a row of the history and of the deleted tasks. It looks like a row of the
 // open tasks (see todo_item.jsx) and opens the same kind of details.
 
-import React from 'react';
+import React, {useState} from 'react';
 import PropTypes from 'prop-types';
-import {useSelector} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 
+import {reopenIssue} from '../../actions';
 import {getLocaleFromState, useTranslate} from '../../i18n';
 import {formatShortDate} from '../../task_dates';
 import {handleFormattedTextClick} from '../../utils';
 import {getTaskMeta} from '../../task_meta';
+import {useDisplayName} from '../../user_display';
 import LineIcon from '../icons/line_icon';
 import RankBadge from '../task_meta/rank_badge';
+import IconButton from '../task_view/icon_button';
 import RelationLabel, {RELATION_RECEIVED, RELATION_SELF, RELATION_SENT} from '../task_view/relation_label';
 import TaskDetail from '../task_view/task_detail';
 
@@ -37,6 +40,24 @@ export default function HistoryItem({entry, siteURL, expanded, onToggleExpand}) 
     const meta = getTaskMeta(entry);
     const relation = getHistoryRelation(entry);
     const completed = entry.status === 'completed';
+    const dispatch = useDispatch();
+    const userName = useDisplayName(entry.user);
+    const [reopening, setReopening] = useState(false);
+
+    const handleReopen = async () => {
+        // Reopening a received task tells the requester, so ask first.
+        // eslint-disable-next-line no-alert
+        if (relation === RELATION_RECEIVED && !window.confirm(t('todo.confirm.reopen.message', {user: userName}))) {
+            return;
+        }
+        setReopening(true);
+        const result = await dispatch(reopenIssue(entry.id));
+
+        // On success the entry leaves the history, and this row with it.
+        if (result.error) {
+            setReopening(false);
+        }
+    };
 
     // Clicking a link must not open or close the details.
     const handleHeadClick = (e) => {
@@ -101,7 +122,18 @@ export default function HistoryItem({entry, siteURL, expanded, onToggleExpand}) 
                     permalink={entry.postPermalink}
                     closed={{status: entry.status, at: entry.closed_at, actor: entry.actor}}
                     showElapsed={false}
-                />
+                >
+                    {entry.restorable && !reopening && (
+                        <div className='todo-detail__buttons'>
+                            <IconButton
+                                variant='primary'
+                                icon='undo'
+                                label={t('todo.history.reopen')}
+                                onClick={handleReopen}
+                            />
+                        </div>
+                    )}
+                </TaskDetail>
             )}
         </div>
     );

@@ -66,6 +66,19 @@ type HistoryEntry struct {
 	Actor string `json:"actor,omitempty"`
 	// ClosedAt is the time the todo was completed or deleted
 	ClosedAt int64 `json:"closed_at"`
+
+	// Restore is kept on the entry of an assignee who closed a received todo, so that they can
+	// reopen it (added in this fork). It is never sent to the webapp.
+	Restore *RestoreInfo `json:"restore,omitempty"`
+	// Restorable tells the webapp that the user can reopen the todo (added in this fork).
+	Restorable bool `json:"restorable,omitempty"`
+}
+
+// RestoreInfo holds both copies of a received todo as they were when its assignee closed it.
+type RestoreInfo struct {
+	RequesterID  string `json:"requester_id"`
+	Issue        *Issue `json:"issue"`
+	ForeignIssue *Issue `json:"foreign_issue"`
 }
 
 // HistoryResponse is the payload returned by the history endpoint
@@ -80,6 +93,12 @@ type HistoryStore interface {
 	AddEntry(userID string, entry *HistoryEntry, retentionDays int) error
 	// GetEntries returns the history entries of userID within the retention period, newest first
 	GetEntries(userID string, retentionDays int) ([]*HistoryEntry, error)
+	// TakeEntry removes the newest entry accepted by match from the history of userID and returns
+	// it, or nil when there is none
+	TakeEntry(userID string, retentionDays int, match func(*HistoryEntry) bool) (*HistoryEntry, error)
+	// SetNoticePostID stores the requester's notice card on the entry of a received todo. issueID
+	// is the ID of either copy of the todo.
+	SetNoticePostID(userID, issueID, postID string, retentionDays int) error
 }
 
 func historyKey(userID string) string {
@@ -160,6 +179,56 @@ func (h *historyStore) AddEntry(userID string, entry *HistoryEntry, retentionDay
 		return nil
 	}
 
+	return h.update(userID, retentionDays, func(entries []*HistoryEntry) ([]*HistoryEntry, bool) {
+		return append(entries, entry), true
+	})
+}
+
+func (h *historyStore) TakeEntry(userID string, retentionDays int, match func(*HistoryEntry) bool) (*HistoryEntry, error) {
+	if userID == "" || retentionDays <= 0 {
+		return nil, nil
+	}
+
+	var taken *HistoryEntry
+	err := h.update(userID, retentionDays, func(entries []*HistoryEntry) ([]*HistoryEntry, bool) {
+		taken = nil
+		for i := len(entries) - 1; i >= 0; i-- {
+			if entries[i] != nil && match(entries[i]) {
+				taken = entries[i]
+				return append(entries[:i:i], entries[i+1:]...), true
+			}
+		}
+		return entries, false
+	})
+	if err != nil {
+		return nil, err
+	}
+	return taken, nil
+}
+
+func (h *historyStore) SetNoticePostID(userID, issueID, postID string, retentionDays int) error {
+	if userID == "" || issueID == "" || postID == "" || retentionDays <= 0 {
+		return nil
+	}
+
+	return h.update(userID, retentionDays, func(entries []*HistoryEntry) ([]*HistoryEntry, bool) {
+		for i := len(entries) - 1; i >= 0; i-- {
+			e := entries[i]
+			if e == nil || e.Restore == nil || e.Restore.Issue == nil {
+				continue
+			}
+			if e.ID == issueID || (e.Restore.ForeignIssue != nil && e.Restore.ForeignIssue.ID == issueID) {
+				e.Restore.Issue.NoticePostID = postID
+				return entries, true
+			}
+		}
+		return entries, false
+	})
+}
+
+// update applies change to the history of userID and saves it atomically. change returns false
+// when there is nothing to save.
+func (h *historyStore) update(userID string, retentionDays int, change func([]*HistoryEntry) ([]*HistoryEntry, bool)) error {
 	for i := 0; i < StoreRetries; i++ {
 		entries, original, err := h.load(userID)
 		if err != nil {
@@ -168,7 +237,10 @@ func (h *historyStore) AddEntry(userID string, entry *HistoryEntry, retentionDay
 			entries = []*HistoryEntry{}
 		}
 
-		entries = append(entries, entry)
+		entries, changed := change(entries)
+		if !changed {
+			return nil
+		}
 		entries = pruneHistory(entries, retentionDays, model.GetMillis())
 
 		value, err := json.Marshal(entries)

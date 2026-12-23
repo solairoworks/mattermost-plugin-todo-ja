@@ -283,7 +283,7 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 		p.sendRefreshEvent(foreignID, []string{OutListKey})
 
 		headerMessage := p.localizeForUser(foreignID, "dm.completed_todo_card", userName)
-		p.PostBotCardDM(foreignID, &CardNotification{
+		card := &CardNotification{
 			CardType:      CardTypeCompleted,
 			HeaderMessage: headerMessage,
 			Todo:          issue.Message,
@@ -293,7 +293,9 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 			ActorName:     userName,
 			Requester:     p.listManager.GetUserName(foreignID),
 			Assignee:      userName,
-		})
+		}
+		// RecordNoticePost does nothing unless the user is the assignee of the popped todo.
+		p.listManager.RecordNoticePost(extra.UserId, issue.ID, p.postRequesterNotice(foreignID, issue.NoticePostID, card))
 	}
 
 	p.sendRefreshEvent(extra.UserId, []string{MyListKey, InListKey})
