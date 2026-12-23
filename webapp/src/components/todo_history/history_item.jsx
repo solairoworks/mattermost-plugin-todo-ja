@@ -16,6 +16,7 @@ import RankBadge from '../task_meta/rank_badge';
 import IconButton from '../task_view/icon_button';
 import RelationLabel, {RELATION_RECEIVED, RELATION_SELF, RELATION_SENT} from '../task_view/relation_label';
 import TaskDetail from '../task_view/task_detail';
+import TaskId from '../task_view/task_id';
 
 import '../task_view/task_view.scss';
 
@@ -106,6 +107,7 @@ export default function HistoryItem({entry, siteURL, expanded, onToggleExpand}) 
                     />
                     <span className='todo-card__dot'>{'・'}</span>
                     <span>{t('todo.history.closed_line', {date: formatShortDate(locale, entry.closed_at), status: t(`todo.history.status.${entry.status}`)})}</span>
+                    <TaskId number={entry.number}/>
                 </div>
             </div>
             {expanded && (

@@ -101,7 +101,7 @@ func TestChangeAssignmentToSelf(t *testing.T) {
 
 	t.Run("todo sent to someone else comes back to my list", func(t *testing.T) {
 		p, _ := newSelfAssignmentPlugin(t)
-		_, err := p.listManager.SendIssue(userID, other, "task", "", "", "", TaskMeta{})
+		_, _, err := p.listManager.SendIssue(userID, other, "task", "", "", "", TaskMeta{})
 		require.NoError(t, err)
 		outIDs := listIDs(t, p.listManager, userID, OutListKey)
 		require.Len(t, outIDs, 1)

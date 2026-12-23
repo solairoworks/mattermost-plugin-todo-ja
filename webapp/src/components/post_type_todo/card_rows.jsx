@@ -73,6 +73,7 @@ export default function CardRows({task, oldTodo, oldDescription, oldMeta, theme}
                     style={style.title}
                     mutedStyle={style.removed}
                 />
+                {task.taskId && <span style={style.taskId}>{task.taskId}</span>}
             </div>
             <div style={style.row}>
                 <RowIcon
@@ -128,6 +129,7 @@ CardRows.propTypes = {
         description: PropTypes.string,
         requester: PropTypes.string,
         assignee: PropTypes.string,
+        taskId: PropTypes.string,
         meta: PropTypes.object.isRequired,
     }).isRequired,
     oldTodo: PropTypes.string,
@@ -158,6 +160,13 @@ function getStyle(theme) {
             color: changeOpacity(theme.centerChannelColor, 0.8),
             whiteSpace: 'pre-wrap',
             wordBreak: 'break-word',
+        },
+        taskId: {
+            marginLeft: 'auto',
+            flexShrink: 0,
+            fontSize: '12px',
+            fontWeight: 600,
+            color: changeOpacity(theme.centerChannelColor, 0.64),
         },
         removed: {
             color: changeOpacity(theme.centerChannelColor, 0.56),

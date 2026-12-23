@@ -75,7 +75,7 @@ func TestAcceptAndEditAreRecorded(t *testing.T) {
 	api, _ := newMemoryKVAPI(t)
 	lm := NewListManager(api, func() int { return 30 })
 
-	receiverIssueID, err := lm.SendIssue(sender, receiver, "task", "", "desc", "", TaskMeta{})
+	receiverIssueID, _, err := lm.SendIssue(sender, receiver, "task", "", "desc", "", TaskMeta{})
 	require.NoError(t, err)
 
 	in, err := lm.GetIssueList(receiver, InListKey)

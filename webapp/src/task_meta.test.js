@@ -1,6 +1,7 @@
 import {
     DEFAULT_DUE_TIME_SHORTCUTS,
     formatDue,
+    formatTaskId,
     getOldTaskMeta,
     getRankColor,
     getTaskMeta,
@@ -10,6 +11,18 @@ import {
     parseDue,
     rankOptions,
 } from './task_meta';
+
+describe('formatTaskId', () => {
+    it('shows the number of a task as its ID', () => {
+        expect(formatTaskId(128)).toBe('T-128');
+    });
+
+    it('shows nothing for a task without a number', () => {
+        expect(formatTaskId()).toBe('');
+        expect(formatTaskId(0)).toBe('');
+        expect(formatTaskId('128')).toBe('');
+    });
+});
 
 describe('getTaskMeta', () => {
     test('reads snake_case keys of issues', () => {

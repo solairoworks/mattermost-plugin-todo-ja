@@ -50,6 +50,7 @@ func issueFromHistory(e *HistoryEntry) *Issue {
 		EditedBy:      e.EditedBy,
 		EditedAt:      e.EditedAt,
 		TaskMeta:      e.TaskMeta,
+		Number:        e.Number,
 	}
 }
 
@@ -270,6 +271,7 @@ func (p *Plugin) notifyReopened(userID, executorLocale string, result *ReopenRes
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
 		Meta:          issue.TaskMeta,
+		Number:        issue.Number,
 		ActorName:     userName,
 		Requester:     requester,
 		Assignee:      assignee,

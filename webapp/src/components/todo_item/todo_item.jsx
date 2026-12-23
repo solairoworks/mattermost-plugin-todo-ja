@@ -22,6 +22,7 @@ import DueBadge from '../task_view/due_badge';
 import IconButton from '../task_view/icon_button';
 import RelationLabel, {getRelation, RELATION_RECEIVED, RELATION_SENT} from '../task_view/relation_label';
 import TaskDetail from '../task_view/task_detail';
+import TaskId from '../task_view/task_id';
 
 import TaskEditForm from './task_edit_form';
 import useItemActions from './use_item_actions';
@@ -163,6 +164,7 @@ function TodoItem(props) {
                     )}
                     <span className='todo-card__dot'>{'・'}</span>
                     <span>{formatAge(t, issue.create_at)}</span>
+                    <TaskId number={issue.number}/>
                 </div>
             </div>
             {showAcceptControls && (

@@ -31,6 +31,10 @@ type Issue struct {
 	// are replies in its thread. Only the assignee's copy has it.
 	NoticePostID string `json:"notice_post_id,omitempty"`
 
+	// Number is shown as the task ID, e.g. "T-128" (added in this fork). Both copies of a sent todo
+	// have the same number. It is 0 for todos made before this field existed.
+	Number int64 `json:"number,omitempty"`
+
 	// TaskMeta holds the optional due date, due time and rank (added in this fork).
 	TaskMeta
 }
@@ -70,7 +74,7 @@ func issuesListToString(issues []*ExtendedIssue, locale string) string {
 	str := "\n\n"
 
 	for _, issue := range issues {
-		str += fmt.Sprintf("* %s\n  * (%s)\n", issue.Message, formatIssueTime(locale, issue.CreateAt))
+		str += fmt.Sprintf("* %s%s\n  * (%s)\n", taskIDPrefix(issue.Number), issue.Message, formatIssueTime(locale, issue.CreateAt))
 	}
 
 	return str

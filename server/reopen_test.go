@@ -23,7 +23,7 @@ const (
 // sendAccepted sends a todo from requester to assignee, accepts it and returns the assignee's ID.
 func sendAccepted(t *testing.T, lm ListManager) string {
 	t.Helper()
-	id, err := lm.SendIssue(requester, assignee, "task", "", "desc", "", TaskMeta{Rank: "A"})
+	id, _, err := lm.SendIssue(requester, assignee, "task", "", "desc", "", TaskMeta{Rank: "A"})
 	require.NoError(t, err)
 	_, _, _, err = lm.AcceptIssue(assignee, id)
 	require.NoError(t, err)
@@ -98,7 +98,7 @@ func TestReopenReceivedIssue(t *testing.T) {
 func TestNotRestorable(t *testing.T) {
 	cases := map[string]func(t *testing.T, lm ListManager) (string, string){
 		"declined request": func(t *testing.T, lm ListManager) (string, string) {
-			id, err := lm.SendIssue(requester, assignee, "task", "", "", "", TaskMeta{})
+			id, _, err := lm.SendIssue(requester, assignee, "task", "", "", "", TaskMeta{})
 			require.NoError(t, err)
 			_, _, _, _, err = lm.RemoveIssue(assignee, id)
 			require.NoError(t, err)

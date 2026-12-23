@@ -191,7 +191,7 @@ func TestHistoryRecording(t *testing.T) {
 		api, _ := newMemoryKVAPI(t)
 		lm := NewListManager(api, func() int { return 30 })
 
-		receiverIssueID, err := lm.SendIssue(sender, receiver, "task", "", "", "", TaskMeta{})
+		receiverIssueID, _, err := lm.SendIssue(sender, receiver, "task", "", "", "", TaskMeta{})
 		require.NoError(t, err)
 		_, _, _, err = lm.AcceptIssue(receiver, receiverIssueID)
 		require.NoError(t, err)
@@ -218,7 +218,7 @@ func TestHistoryRecording(t *testing.T) {
 		api, _ := newMemoryKVAPI(t)
 		lm := NewListManager(api, func() int { return 30 })
 
-		receiverIssueID, err := lm.SendIssue(sender, receiver, "task", "", "", "", TaskMeta{})
+		receiverIssueID, _, err := lm.SendIssue(sender, receiver, "task", "", "", "", TaskMeta{})
 		require.NoError(t, err)
 		_, _, _, _, err = lm.RemoveIssue(receiver, receiverIssueID)
 		require.NoError(t, err)
@@ -238,7 +238,7 @@ func TestHistoryRecording(t *testing.T) {
 		api, _ := newMemoryKVAPI(t)
 		lm := NewListManager(api, func() int { return 30 })
 
-		_, err := lm.SendIssue(sender, receiver, "task", "", "", "", TaskMeta{})
+		_, _, err := lm.SendIssue(sender, receiver, "task", "", "", "", TaskMeta{})
 		require.NoError(t, err)
 		out, err := lm.GetIssueList(sender, OutListKey)
 		require.NoError(t, err)

@@ -153,7 +153,7 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 
 	message := strings.Join(args[1:], " ")
 
-	receiverIssueID, err := p.listManager.SendIssue(extra.UserId, receiver.Id, message, "", "", "", TaskMeta{})
+	receiverIssueID, number, err := p.listManager.SendIssue(extra.UserId, receiver.Id, message, "", "", "", TaskMeta{})
 	if err != nil {
 		return false, err
 	}
@@ -169,7 +169,7 @@ func (p *Plugin) runSendCommand(args []string, extra *model.CommandArgs) (bool, 
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
 
 	postPermalink := ""
-	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, message, "", postPermalink, receiverIssueID, senderName, receiver.Username, TaskMeta{})
+	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, message, "", postPermalink, receiverIssueID, senderName, receiver.Username, TaskMeta{}, number)
 	if botPost != nil {
 		_ = p.listManager.SetIssueBotPostID(receiverIssueID, botPost.Id)
 	}
@@ -290,6 +290,7 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			Meta:          issue.TaskMeta,
+			Number:        issue.Number,
 			ActorName:     userName,
 			Requester:     p.listManager.GetUserName(foreignID),
 			Assignee:      userName,
@@ -311,6 +312,7 @@ func (p *Plugin) runPopCommand(_ []string, extra *model.CommandArgs) (bool, erro
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			Meta:          issue.TaskMeta,
+			Number:        issue.Number,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,

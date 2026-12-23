@@ -44,8 +44,8 @@ const (
 type ListManager interface {
 	// AddIssue adds a todo to userID's myList with the message
 	AddIssue(userID, message, postPermalink, description, postID string, meta TaskMeta) (*Issue, error)
-	// SendIssue sends the todo with the message from senderID to receiverID and returns the receiver's issueID
-	SendIssue(senderID, receiverID, message, postPermalink, description, postID string, meta TaskMeta) (string, error)
+	// SendIssue sends the todo with the message from senderID to receiverID and returns the receiver's issueID and the task number
+	SendIssue(senderID, receiverID, message, postPermalink, description, postID string, meta TaskMeta) (string, int64, error)
 	// SetIssueBotPostID stores the Bot DM post ID associated with an issue
 	SetIssueBotPostID(issueID, botPostID string) error
 	// GetIssueList gets the todos on listID for userID
@@ -305,7 +305,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	issueID, err := p.listManager.SendIssue(userID, receiver.Id, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID, addRequest.TaskMeta)
+	issueID, number, err := p.listManager.SendIssue(userID, receiver.Id, addRequest.Message, addRequest.PostPermalink, addRequest.Description, addRequest.PostID, addRequest.TaskMeta)
 	if err != nil {
 		msg := "Unable to send issue"
 		p.API.LogError(msg, "err", err.Error())
@@ -320,7 +320,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 
 	senderName := p.listManager.GetUserName(userID)
 	receiverMessage := p.localizeForUser(receiver.Id, "dm.received_new_todo", senderName)
-	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID, senderName, receiver.Username, addRequest.TaskMeta)
+	botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, addRequest.Message, addRequest.Description, addRequest.PostPermalink, issueID, senderName, receiver.Username, addRequest.TaskMeta, number)
 	if botPost != nil {
 		_ = p.listManager.SetIssueBotPostID(issueID, botPost.Id)
 	}
@@ -332,6 +332,7 @@ func (p *Plugin) handleAdd(w http.ResponseWriter, r *http.Request) {
 		Description:   addRequest.Description,
 		PostPermalink: addRequest.PostPermalink,
 		Meta:          addRequest.TaskMeta,
+		Number:        number,
 		ActorName:     senderName,
 		Requester:     senderName,
 		Assignee:      receiver.Username,
@@ -521,6 +522,7 @@ func reminderTasks(userName string, issues []*ExtendedIssue) []CardTask {
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			TaskMeta:      issue.TaskMeta,
+			Number:        issue.Number,
 			Requester:     userName,
 		}
 		if issue.ForeignUser != "" {
@@ -633,6 +635,7 @@ func (p *Plugin) handleEdit(w http.ResponseWriter, r *http.Request) {
 			Assignee:       assignee,
 			Meta:           result.Meta,
 			OldMeta:        result.OldMeta,
+			Number:         result.Number,
 		})
 	}
 }
@@ -699,7 +702,7 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 		if targetIssueID == "" {
 			targetIssueID = changeRequest.ID
 		}
-		botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, targetIssueID, userName, receiver.Username, issue.TaskMeta)
+		botPost := p.PostBotCustomDM(receiver.Id, receiverMessage, issue.Message, issue.Description, issue.PostPermalink, targetIssueID, userName, receiver.Username, issue.TaskMeta, issue.Number)
 		if botPost != nil {
 			_ = p.listManager.SetIssueBotPostID(targetIssueID, botPost.Id)
 		}
@@ -716,6 +719,7 @@ func (p *Plugin) handleChangeAssignment(w http.ResponseWriter, r *http.Request) 
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			Meta:          issue.TaskMeta,
+			Number:        issue.Number,
 			ActorName:     userName,
 			Requester:     userName,
 			Assignee:      p.listManager.GetUserName(oldOwner),
@@ -777,6 +781,7 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 			Description:   acceptedIssue.Description,
 			PostPermalink: acceptedIssue.PostPermalink,
 			Meta:          acceptedIssue.TaskMeta,
+			Number:        acceptedIssue.Number,
 			ActorName:     userName,
 			Requester:     senderName,
 			Assignee:      userName,
@@ -795,6 +800,7 @@ func (p *Plugin) handleAccept(w http.ResponseWriter, r *http.Request) {
 			Description:   acceptedIssue.Description,
 			PostPermalink: acceptedIssue.PostPermalink,
 			Meta:          acceptedIssue.TaskMeta,
+			Number:        acceptedIssue.Number,
 			ActorName:     userName,
 			Requester:     senderName,
 			Assignee:      userName,
@@ -854,6 +860,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			Meta:          issue.TaskMeta,
+			Number:        issue.Number,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
@@ -870,6 +877,7 @@ func (p *Plugin) handleDecline(w http.ResponseWriter, r *http.Request) {
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			Meta:          issue.TaskMeta,
+			Number:        issue.Number,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
@@ -920,6 +928,7 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			Meta:          issue.TaskMeta,
+			Number:        issue.Number,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
@@ -945,6 +954,7 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
 		Meta:          issue.TaskMeta,
+		Number:        issue.Number,
 		ActorName:     userName,
 		Requester:     requester,
 		Assignee:      assignee,
@@ -1023,6 +1033,7 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 			Description:   issue.Description,
 			PostPermalink: issue.PostPermalink,
 			Meta:          issue.TaskMeta,
+			Number:        issue.Number,
 			ActorName:     userName,
 			Requester:     requester,
 			Assignee:      assignee,
@@ -1056,6 +1067,7 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
 		Meta:          issue.TaskMeta,
+		Number:        issue.Number,
 		ActorName:     userName,
 		Requester:     requester,
 		Assignee:      assignee,
@@ -1109,6 +1121,7 @@ func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {
 		Description:   todo.Description,
 		PostPermalink: todo.PostPermalink,
 		Meta:          todo.TaskMeta,
+		Number:        todo.Number,
 		ActorName:     userName,
 		Requester:     userName,
 		Assignee:      p.listManager.GetUserName(foreignUser),
@@ -1148,6 +1161,7 @@ func (p *Plugin) handleHelp(w http.ResponseWriter, r *http.Request) {
 		Description:   issue.Description,
 		PostPermalink: issue.PostPermalink,
 		Meta:          issue.TaskMeta,
+		Number:        issue.Number,
 		ActorName:     userName,
 		Requester:     p.listManager.GetUserName(requesterID),
 		Assignee:      userName,
