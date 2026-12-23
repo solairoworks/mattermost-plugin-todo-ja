@@ -112,22 +112,59 @@ class SidebarRight extends React.PureComponent {
         }
     }
 
-    renderViewTabs() {
+    // Switching the list keeps the current view, so the history of each list can be compared.
+    selectList(list) {
+        this.setState({list});
+    }
+
+    renderViewMenu() {
         const {t} = this.props;
         const views = [
             {name: ActiveViewName, label: t('todo.rhs.view.active')},
             {name: HistoryViewName, label: t('todo.rhs.view.history')},
             {name: DeletedViewName, label: t('todo.rhs.view.deleted')},
         ];
+        const current = views.find((v) => v.name === this.state.view) || views[0];
         return (
-            <div className='todolist-tabs todolist-tabs--views'>
-                {views.map((v) => (
+            <MenuWrapper>
+                <button
+                    className='todolist-header__dropdown'
+                >
+                    {current.label}
+                    <CompassIcon
+                        style={getStyle().todoHeaderIcon}
+                        icon='chevron-down'
+                    />
+                </button>
+                <Menu position='right'>
+                    {views.map((v) => (
+                        <MenuItem
+                            key={v.name}
+                            action={() => this.openView(v.name)}
+                            text={v.label}
+                        />
+                    ))}
+                </Menu>
+            </MenuWrapper>
+        );
+    }
+
+    renderListTabs() {
+        const {t} = this.props;
+        const lists = [
+            {name: MyListName, label: t('todo.rhs.my_todos')},
+            {name: InListName, label: t('todo.sidebar.incoming_todos')},
+            {name: OutListName, label: t('todo.rhs.sent_todos')},
+        ];
+        return (
+            <div className='todolist-tabs todolist-tabs--lists'>
+                {lists.map((l) => (
                     <div
-                        key={v.name}
-                        className={`todolist-tab ${this.state.view === v.name ? 'selected' : ''}`}
-                        onClick={() => this.openView(v.name)}
+                        key={l.name}
+                        className={`todolist-tab ${this.state.list === l.name ? 'selected' : ''}`}
+                        onClick={() => this.selectList(l.name)}
                     >
-                        {v.label}
+                        {l.label}
                     </div>
                 ))}
             </div>
@@ -182,20 +219,16 @@ class SidebarRight extends React.PureComponent {
 
     render() {
         const {t} = this.props;
-        const style = getStyle();
         let todos = [];
-        let listHeading = t('todo.rhs.my_todos');
         let inboxList = [];
 
         switch (this.state.list) {
         case InListName:
             todos = this.props.inIssues;
-            listHeading = t('todo.sidebar.incoming_todos');
             inboxList = [];
             break;
         case OutListName:
             todos = this.props.outIssues;
-            listHeading = t('todo.rhs.sent_todos');
             break;
         case MyListName:
         default:
@@ -216,34 +249,7 @@ class SidebarRight extends React.PureComponent {
                     className='SidebarRight'
                 >
                     <div className='todolist-header'>
-                        <MenuWrapper>
-                            <button
-                                className='todolist-header__dropdown'
-                            >
-                                {listHeading}
-                                <CompassIcon
-                                    style={style.todoHeaderIcon}
-                                    icon='chevron-down'
-                                />
-                            </button>
-                            <Menu position='right'>
-                                <MenuItem
-                                    onClick={() => this.openList(MyListName)}
-                                    action={() => this.openList(MyListName)}
-                                    text={t('todo.rhs.my_todos')}
-                                />
-                                <MenuItem
-                                    onClick={() => this.openList(InListName)}
-                                    action={() => this.openList(InListName)}
-                                    text={t('todo.sidebar.incoming_todos')}
-                                />
-                                <MenuItem
-                                    onClick={() => this.openList(OutListName)}
-                                    action={() => this.openList(OutListName)}
-                                    text={t('todo.rhs.sent_todos')}
-                                />
-                            </Menu>
-                        </MenuWrapper>
+                        {this.renderViewMenu()}
                         <OverlayTrigger
                             id='addOverlay'
                             placement={'bottom'}
@@ -275,7 +281,7 @@ class SidebarRight extends React.PureComponent {
                             </div>
                         </OverlayTrigger>
                     </div>
-                    {this.renderViewTabs()}
+                    {this.renderListTabs()}
                     {this.state.view === ActiveViewName ? (
                         <div>
                             <AddIssue
