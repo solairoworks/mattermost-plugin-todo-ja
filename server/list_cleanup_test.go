@@ -51,7 +51,7 @@ func TestRemoveAcceptedTodoIsDeletionNotDecline(t *testing.T) {
 	_, _, _, err = lm.AcceptIssue("bob", receiverIssueID)
 	require.NoError(t, err)
 
-	_, _, _, _, err = lm.RemoveIssue("bob", receiverIssueID)
+	_, _, _, _, err = lm.RemoveIssue("bob", receiverIssueID, "")
 	require.NoError(t, err)
 
 	for _, user := range []string{"alice", "bob"} {
@@ -67,7 +67,7 @@ func TestRemoveUnacceptedTodoIsDecline(t *testing.T) {
 
 	receiverIssueID, _, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
 	require.NoError(t, err)
-	_, _, _, _, err = lm.RemoveIssue("bob", receiverIssueID)
+	_, _, _, _, err = lm.RemoveIssue("bob", receiverIssueID, "")
 	require.NoError(t, err)
 
 	entries := getHistory(t, lm, "bob")

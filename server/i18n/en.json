@@ -8,6 +8,8 @@
     "card.own_task": "Your own Todo",
     "card.no_description": "No description",
     "card.due": "Due: %s",
+    "card.comment": "Comment: %s",
+    "card.decline_reason": "Reason for declining: %s",
     "card.none": "None",
     "issue.list.empty": "Nothing to do!",
     "command.root.description": "Interact with your Todo list.",

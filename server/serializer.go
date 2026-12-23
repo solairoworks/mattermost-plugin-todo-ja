@@ -216,6 +216,8 @@ func (a *AcceptAPIRequest) IsValid() error {
 type DeclineAPIRequest struct {
 	ID     string `json:"id"`
 	PostID string `json:"post_id,omitempty"`
+	// Reason is why the receiver declines the request (added in this fork).
+	Reason string `json:"reason,omitempty"`
 }
 
 func GetDeclineRequestPayloadFromJSON(data io.Reader) (*DeclineAPIRequest, error) {
@@ -349,6 +351,8 @@ func (b *BumpAPIRequest) IsValid() error {
 
 type HelpAPIRequest struct {
 	ID string `json:"id"`
+	// Comment tells the requester what the assignee needs help with (added in this fork).
+	Comment string `json:"comment,omitempty"`
 }
 
 func GetHelpIssuePayloadFromJSON(data io.Reader) (*HelpAPIRequest, error) {

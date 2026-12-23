@@ -42,6 +42,8 @@ function toTask(source, index) {
         assignee: asText(data.assignee),
         assignees: toAssignees(data.assignees),
         postPermalink: asText(data.postPermalink),
+        comment: asText(data.comment),
+        declineReason: asText(data.declineReason),
         meta: getTaskMeta(data),
     };
 }

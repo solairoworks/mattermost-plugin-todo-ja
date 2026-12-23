@@ -36,6 +36,10 @@ type configuration struct {
 	DueDateShortcuts dueDateShortcuts `json:"due_date_shortcuts"`
 	// BusinessCalendar holds the closed weekdays and the holidays (added in this fork).
 	BusinessCalendar businessCalendar `json:"business_calendar"`
+	// RequireHelpComment and RequireDeclineReason make the comment of a help request and the
+	// reason for declining a request mandatory (added in this fork).
+	RequireHelpComment   bool `json:"require_help_comment"`
+	RequireDeclineReason bool `json:"require_decline_reason"`
 }
 
 // retentionDays holds the history retention period in days. It accepts both JSON numbers and
@@ -157,7 +161,9 @@ func (p *Plugin) setConfiguration(configuration *configuration) {
 func (p *Plugin) hasClientConfigChanged(prev *configuration, current *configuration) bool {
 	return prev == nil || prev.HideTeamSidebar != current.HideTeamSidebar || !reflect.DeepEqual(prev.RankSettings, current.RankSettings) || !reflect.DeepEqual(prev.DueColorSettings, current.DueColorSettings) ||
 		!reflect.DeepEqual(prev.DueTimeShortcuts, current.DueTimeShortcuts) || !reflect.DeepEqual(prev.DueDateShortcuts, current.DueDateShortcuts) ||
-		!reflect.DeepEqual(prev.BusinessCalendar, current.BusinessCalendar)
+		!reflect.DeepEqual(prev.BusinessCalendar, current.BusinessCalendar) ||
+		prev.RequireHelpComment != current.RequireHelpComment || prev.RequireDeclineReason != current.RequireDeclineReason ||
+		(prev.GetHistoryRetentionDays() > 0) != (current.GetHistoryRetentionDays() > 0)
 }
 
 // clientConfig is the part of the configuration the webapp needs. It is also sent as a WebSocket
@@ -176,7 +182,11 @@ func (c *configuration) clientConfig() map[string]interface{} {
 		// due_date_shortcuts holds the keys of the due date buttons to show.
 		"due_date_shortcuts": gobSafe(c.DueDateShortcuts.resolved()),
 		// business_calendar holds the closed weekdays and the holiday dates.
-		"business_calendar": gobSafe(c.BusinessCalendar.clientCalendar()),
+		"business_calendar":      gobSafe(c.BusinessCalendar.clientCalendar()),
+		"require_help_comment":   c.RequireHelpComment,
+		"require_decline_reason": c.RequireDeclineReason,
+		// history_enabled tells whether closed todos, and with them decline reasons, are kept.
+		"history_enabled": c.GetHistoryRetentionDays() > 0,
 	}
 }
 

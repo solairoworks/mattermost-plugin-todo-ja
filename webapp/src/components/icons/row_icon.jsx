@@ -39,6 +39,7 @@ const ICON_PATHS = {
             />
         </React.Fragment>
     ),
+    comment: <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/>,
     due: (
         <React.Fragment>
             <circle
@@ -83,6 +84,6 @@ export default function RowIcon({name, color}) {
 }
 
 RowIcon.propTypes = {
-    name: PropTypes.oneOf(['title', 'description', 'people', 'due']).isRequired,
+    name: PropTypes.oneOf(['title', 'description', 'people', 'due', 'comment']).isRequired,
     color: PropTypes.string.isRequired,
 };

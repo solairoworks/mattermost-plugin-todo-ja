@@ -56,6 +56,22 @@
                 "default": 30
             },
             {
+                "key": "require_help_comment",
+                "display_name": "Require a comment when asking for help / ヘルプ要請時のコメント入力を必須にする:",
+                "type": "bool",
+                "help_text": "When true, a comment is required to ask for help. When false, the comment is optional. The comment is shown in the notification to the requester. / 有効にすると、コメントを入力しないとヘルプを要請できません。無効の場合、コメントは任意です。入力されたコメントは依頼者への通知に表示されます。",
+                "placeholder": "",
+                "default": false
+            },
+            {
+                "key": "require_decline_reason",
+                "display_name": "Require a reason when declining / お断り理由の入力を必須にする:",
+                "type": "bool",
+                "help_text": "When true, a reason is required to decline a Todo. When false, the reason is optional. The reason is shown in the notification to the requester and in the details of deleted Todos. / 有効にすると、理由を入力しないとタスク依頼をお断りできません。無効の場合、理由は任意です。入力された理由は依頼者への通知と、削除済みタスクの詳細に表示されます。",
+                "placeholder": "",
+                "default": false
+            },
+            {
                 "key": "rank_settings",
                 "display_name": "Ranks / ランク:",
                 "type": "text",

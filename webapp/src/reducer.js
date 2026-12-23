@@ -16,6 +16,8 @@ import {
     GET_ALL_ISSUES,
     GET_HISTORY,
     REMOVE_LISTED_ISSUE,
+    OPEN_REASON_MODAL,
+    CLOSE_REASON_MODAL,
     RECEIVED_SHOW_RHS_ACTION,
     UPDATE_RHS_STATE,
     SET_RHS_VISIBLE,
@@ -40,6 +42,18 @@ const assigneeModalVisible = (state = false, action) => {
         return true;
     case CLOSE_ASSIGNEE_MODAL:
         return false;
+    default:
+        return state;
+    }
+};
+
+// The help request or decline whose comment or reason is being typed.
+const reasonModal = (state = null, action) => {
+    switch (action.type) {
+    case OPEN_REASON_MODAL:
+        return action.request;
+    case CLOSE_REASON_MODAL:
+        return null;
     default:
         return state;
     }
@@ -181,6 +195,9 @@ function rankConfig(state = {ranks: [], rankColors: {}, dueColors: DEFAULT_DUE_C
             dueTimeShortcuts: action.dueTimeShortcuts,
             dueDateShortcuts: action.dueDateShortcuts,
             businessCalendar: action.businessCalendar,
+            requireHelpComment: action.requireHelpComment,
+            requireDeclineReason: action.requireDeclineReason,
+            historyEnabled: action.historyEnabled,
         };
     default:
         return state;
@@ -192,6 +209,7 @@ export default combineReducers({
     addCardVisible,
     addCardPrefill,
     assigneeModalVisible,
+    reasonModal,
     todoToast,
     editingTodo,
     postID,

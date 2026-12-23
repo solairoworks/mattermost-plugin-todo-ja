@@ -36,7 +36,7 @@ function renderMarkdown(text, siteURL) {
 }
 
 function TodoItem(props) {
-    const {issue, theme, siteURL, accept, decline, complete, list, remove, bump, requestHelp, openTodoToast, setEditingTodo, editIssue, expanded, onToggleExpand} = props;
+    const {issue, theme, siteURL, accept, complete, list, remove, bump, openTodoToast, setEditingTodo, editIssue, expanded, onToggleExpand} = props;
     const t = useTranslate();
     const foreignUserName = useDisplayName(issue.user);
 
@@ -59,9 +59,7 @@ function TodoItem(props) {
     const {done, hidden, startComplete, declineTodo, handleRequestHelp, removeTodo} = useItemActions({
         issue,
         complete,
-        decline,
         remove,
-        requestHelp,
         openTodoToast,
         isReceivedTask,
         isSentTask,
@@ -254,9 +252,7 @@ TodoItem.propTypes = {
     siteURL: PropTypes.string.isRequired,
     complete: PropTypes.func.isRequired,
     accept: PropTypes.func.isRequired,
-    decline: PropTypes.func,
     bump: PropTypes.func.isRequired,
-    requestHelp: PropTypes.func,
     list: PropTypes.string.isRequired,
     editIssue: PropTypes.func.isRequired,
     openAssigneeModal: PropTypes.func.isRequired,

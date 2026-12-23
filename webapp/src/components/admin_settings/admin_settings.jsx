@@ -74,6 +74,16 @@ export const HideTeamSidebarSetting = makeBoolSetting(
     'todo.admin.hide_team_sidebar.help',
 );
 
+export const RequireHelpCommentSetting = makeBoolSetting(
+    'todo.admin.require_help_comment.label',
+    'todo.admin.require_help_comment.help',
+);
+
+export const RequireDeclineReasonSetting = makeBoolSetting(
+    'todo.admin.require_decline_reason.label',
+    'todo.admin.require_decline_reason.help',
+);
+
 export function DefaultLanguageSetting({id, value, disabled, setByEnv, onChange}) {
     const t = useTranslate();
     const handleChange = useCallback((e) => onChange(id, e.target.value), [id, onChange]);
@@ -138,6 +148,8 @@ export const ADMIN_CONSOLE_SETTINGS = {
     hide_team_sidebar: HideTeamSidebarSetting,
     default_language: DefaultLanguageSetting,
     history_retention_days: HistoryRetentionDaysSetting,
+    require_help_comment: RequireHelpCommentSetting,
+    require_decline_reason: RequireDeclineReasonSetting,
     rank_settings: RankSettings,
     due_color_settings: DueColorSettings,
     due_date_shortcuts: DueDateShortcutSettings,

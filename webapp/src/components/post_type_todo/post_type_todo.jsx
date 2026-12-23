@@ -9,6 +9,7 @@ import {getOldTaskMeta} from '../../task_meta';
 import CardIcon from './card_icon';
 import CardRows from './card_rows';
 import {buildReassignPrefill, getCardTasks} from './card_utils';
+import DeclineConfirm from './decline_confirm';
 import FollowUpButtons from './follow_up_buttons';
 import MentionText from './mention_text';
 
@@ -24,6 +25,8 @@ export default class PostTypeTodo extends React.PureComponent {
             startReassign: PropTypes.func,
         }).isRequired,
         enabledRanks: PropTypes.array,
+        requireDeclineReason: PropTypes.bool,
+        historyEnabled: PropTypes.bool,
     };
 
     constructor(props) {
@@ -103,7 +106,7 @@ export default class PostTypeTodo extends React.PureComponent {
         this.setState({confirmingDecline: false});
     };
 
-    handleConfirmDecline = async () => {
+    handleConfirmDecline = async (reason) => {
         const {post, actions} = this.props;
         const issueID = this.getIssueID();
 
@@ -114,7 +117,7 @@ export default class PostTypeTodo extends React.PureComponent {
         const declineAction = actions.decline || actions.remove;
         this.setState({isSubmitting: true});
         try {
-            await declineAction(issueID, post.id);
+            await declineAction(issueID, post.id, reason);
             this.setState({
                 isSubmitting: false,
                 confirmingDecline: false,
@@ -248,31 +251,15 @@ export default class PostTypeTodo extends React.PureComponent {
                 );
             } else if (issueID && confirmingDecline) {
                 actionArea = (
-                    <div style={style.confirmBox}>
-                        <div style={style.confirmMessage}>
-                            {t('todo.confirm.decline.message')}
-                        </div>
-                        <div style={style.buttonRow}>
-                            <button
-                                type='button'
-                                className='btn btn-danger btn-sm'
-                                style={style.acceptButton}
-                                disabled={isSubmitting}
-                                onClick={this.handleConfirmDecline}
-                            >
-                                {t('todo.confirm.decline.confirm')}
-                            </button>
-                            <button
-                                type='button'
-                                className='btn btn-tertiary btn-sm'
-                                style={style.declineButton}
-                                disabled={isSubmitting}
-                                onClick={this.handleCancelDecline}
-                            >
-                                {t('todo.common.cancel')}
-                            </button>
-                        </div>
-                    </div>
+                    <DeclineConfirm
+                        required={this.props.requireDeclineReason}
+                        historyEnabled={this.props.historyEnabled}
+                        submitting={isSubmitting}
+                        onConfirm={this.handleConfirmDecline}
+                        onCancel={this.handleCancelDecline}
+                        style={style}
+                        theme={theme}
+                    />
                 );
             } else if (issueID) {
                 actionArea = (

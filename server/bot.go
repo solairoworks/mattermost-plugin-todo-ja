@@ -69,6 +69,10 @@ type CardNotification struct {
 	// Assignees lists the receivers of the card that announces a todo sent to several people. Such a
 	// card has no Requester, Assignee or Number (added in this fork).
 	Assignees []CardAssignee
+	// Comment is what a help request says and DeclineReason why a request was declined. Both are
+	// only put on the requester's DM (added in this fork).
+	Comment       string
+	DeclineReason string
 }
 
 // PostBotDM posts a DM as the cloud bot user.
@@ -148,6 +152,12 @@ func cardProps(card *CardNotification) model.StringInterface {
 	}
 	if len(card.Assignees) > 0 {
 		props["assignees"] = gobSafe(card.Assignees)
+	}
+	if card.Comment != "" {
+		props["comment"] = card.Comment
+	}
+	if card.DeclineReason != "" {
+		props["declineReason"] = card.DeclineReason
 	}
 	setMetaProps(props, "", card.Meta)
 	setMetaProps(props, "old", card.OldMeta)
@@ -270,6 +280,17 @@ func appendCardRows(lines []string, locale, viewer string, number int64, todo, d
 	return lines
 }
 
+// appendNoteRows adds the comment of a help request or the reason for declining, below the other rows.
+func appendNoteRows(lines []string, locale string, card *CardNotification) []string {
+	if card.Comment != "" {
+		lines = appendQuotedLines(lines, "💬 "+translate(locale, "card.comment", card.Comment))
+	}
+	if card.DeclineReason != "" {
+		lines = appendQuotedLines(lines, "💬 "+translate(locale, "card.decline_reason", card.DeclineReason))
+	}
+	return lines
+}
+
 // buildCardMessage builds the plain text version of a card with the same rows as the webapp card.
 func buildCardMessage(locale, viewer string, card *CardNotification) string {
 	lines := []string{fmt.Sprintf("> **%s**", card.HeaderMessage)}
@@ -290,6 +311,7 @@ func buildCardMessage(locale, viewer string, card *CardNotification) string {
 		lines = appendCardRows(lines, locale, viewer, card.Number, cardChange(card.OldTodo, card.Todo), description, card.Requester, card.Assignee, card.Meta, card.OldMeta)
 	default:
 		lines = appendCardRows(lines, locale, viewer, card.Number, card.Todo, card.Description, card.Requester, card.Assignee, card.Meta, TaskMeta{}, card.Assignees...)
+		lines = appendNoteRows(lines, locale, card)
 	}
 
 	if card.PostPermalink != "" {

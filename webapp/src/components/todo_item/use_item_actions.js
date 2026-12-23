@@ -5,18 +5,15 @@ import {useState, useRef, useCallback, useEffect} from 'react';
 import {useDispatch} from 'react-redux';
 
 import {getDeleteConfirmMessage} from '../../utils';
-import {
-    closeIssue,
-    decline as declineAction,
-    requestHelp as requestHelpAction,
-} from '../../actions';
+import {closeIssue, openReasonModal} from '../../actions';
 import {useTranslate} from '../../i18n';
 import {cancelPending, flushPending, schedulePending} from '../../pending_close';
+import {REASON_DECLINE, REASON_HELP} from '../../reason';
 
 const UNDO_DELAY_MS = 5000;
 const COMPLETE_ANIMATION_MS = 1000;
 
-export default function useItemActions({issue, complete, decline, remove, requestHelp, openTodoToast, isReceivedTask, isSentTask, foreignUserName}) {
+export default function useItemActions({issue, complete, remove, openTodoToast, isReceivedTask, isSentTask, foreignUserName}) {
     const t = useTranslate();
     const dispatch = useDispatch();
 
@@ -57,50 +54,22 @@ export default function useItemActions({issue, complete, decline, remove, reques
         }, COMPLETE_ANIMATION_MS);
     }, [complete, dispatch, issue.id, openTodoToast, t, undoCompleteTodo]);
 
-    const declineTodo = useCallback(async () => {
-        const confirmFn = typeof window === 'undefined' ? null : window.confirm;
-        const confirmMsg = t('todo.confirm.decline.message');
+    // Declining and asking for help are confirmed in a popup, where the reason or comment is typed.
+    const declineTodo = useCallback(() => {
+        dispatch(openReasonModal({kind: REASON_DECLINE, issueId: issue.id}));
+    }, [dispatch, issue.id]);
 
-        // eslint-disable-next-line no-alert
-        if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
-            return;
-        }
-
-        try {
-            if (typeof decline === 'function') {
-                await decline(issue.id);
-            } else {
-                await dispatch(declineAction(issue.id));
-            }
-            openTodoToast({icon: 'close-circle-outline', message: t('todo.toast.declined')});
-        } catch (error) {
-            // Keep item visible if decline fails
-        }
-    }, [decline, dispatch, issue.id, openTodoToast, t]);
-
-    const handleRequestHelp = useCallback(async () => {
-        const requesterName = foreignUserName;
-        const confirmFn = typeof window === 'undefined' ? null : window.confirm;
-        const confirmMsg = t('todo.confirm.help.message', {user: requesterName});
-
-        // eslint-disable-next-line no-alert
-        if (typeof confirmFn === 'function' && confirmFn(confirmMsg) === false) {
-            return;
-        }
-
-        try {
-            if (typeof requestHelp === 'function') {
-                await requestHelp(issue.id);
-            } else {
-                await dispatch(requestHelpAction(issue.id));
-            }
-            openTodoToast({icon: 'help-circle-outline', message: t('todo.toast.help_sent', {user: requesterName})});
-        } catch (error) {
-            // Keep current state if help request fails
-        }
-    }, [dispatch, foreignUserName, issue.id, openTodoToast, requestHelp, t]);
+    const handleRequestHelp = useCallback(() => {
+        dispatch(openReasonModal({kind: REASON_HELP, issueId: issue.id, userName: foreignUserName}));
+    }, [dispatch, foreignUserName, issue.id]);
 
     const removeTodo = useCallback(() => {
+        // Deleting a request that was not accepted declines it, so it asks for the reason too.
+        if (isReceivedTask && !issue.accepted) {
+            declineTodo();
+            return;
+        }
+
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;
         const confirmMsg = getDeleteConfirmMessage(t, {isReceivedTask, isSentTask, requesterName: foreignUserName});
 
@@ -113,7 +82,7 @@ export default function useItemActions({issue, complete, decline, remove, reques
         setHidden(true);
         const id = issue.id;
         schedulePending(id, () => dispatch(closeIssue(id, remove, undoRemoveTodo)), UNDO_DELAY_MS);
-    }, [dispatch, foreignUserName, isReceivedTask, isSentTask, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
+    }, [declineTodo, dispatch, foreignUserName, isReceivedTask, isSentTask, issue.accepted, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
 
     return {done, hidden, startComplete, declineTodo, handleRequestHelp, removeTodo};
 }
