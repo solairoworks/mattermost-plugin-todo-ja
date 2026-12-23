@@ -198,6 +198,7 @@ func TestReopenNotices(t *testing.T) {
 	require.Len(t, created, 5)
 	assert.Equal(t, notice.Id, last().RootId)
 	assert.Equal(t, CardTypeDeleted, last().Props["cardType"])
+	assert.Contains(t, last().Props["message"], "the Todo you requested")
 	call(p.handleReopen, id)
 	require.Len(t, created, 6)
 	assert.Equal(t, notice.Id, last().RootId)
@@ -210,4 +211,33 @@ func TestReopenNotices(t *testing.T) {
 	newNotice := last().Id
 	call(p.handleReopen, id)
 	assert.Equal(t, newNotice, last().RootId)
+}
+
+// The wording of a deletion depends on who reads it: the requester or the assignee.
+func TestDeletedCardWording(t *testing.T) {
+	for name, c := range map[string]struct{ actor, list, want string }{
+		"deleted by the assignee":  {assignee, InListKey, "dm.deleted_todo_by_assignee_card"},
+		"deleted by the requester": {requester, OutListKey, "dm.deleted_todo_card"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p, api := newSelfAssignmentPlugin(t)
+			p.BotUserID = "bot"
+			var header string
+			api.On("GetDirectChannel", mock.AnythingOfType("string"), "bot").Return(&model.Channel{Id: "dm"}, nil)
+			api.On("CreatePost", mock.Anything).Return(func(post *model.Post) (*model.Post, *model.AppError) {
+				header, _ = post.Props["message"].(string)
+				return post, nil
+			})
+			sendAccepted(t, p.listManager)
+
+			req := httptest.NewRequest(http.MethodPost, "/remove",
+				strings.NewReader(`{"id":"`+listIDs(t, p.listManager, c.actor, c.list)[0]+`"}`))
+			req.Header.Set("Mattermost-User-ID", c.actor)
+			w := httptest.NewRecorder()
+			p.handleRemove(w, req)
+
+			require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+			assert.Equal(t, translate(localeEN, c.want, "name_"+c.actor), header)
+		})
+	}
 }

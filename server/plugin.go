@@ -1036,6 +1036,10 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	list := InListKey
 	cardType := CardTypeDeleted
 	headerKey := "dm.deleted_todo_card"
+	// The requester reading about the assignee's deletion needs different wording (added in this fork).
+	if isSender {
+		headerKey = "dm.deleted_todo_by_assignee_card"
+	}
 	if declined {
 		list = OutListKey
 		cardType = CardTypeDeclined

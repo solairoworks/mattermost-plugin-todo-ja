@@ -84,6 +84,7 @@
     "dm.restored_todo_card": "@%s さん があなたが依頼したタスクの削除を取り消しました",
     "dm.removed_received_todo": "@%s さん があなたに依頼したタスクを削除しました: %s",
     "dm.deleted_todo_card": "@%s さん があなたに依頼したタスクを削除しました",
+    "dm.deleted_todo_by_assignee_card": "@%s さん があなたが依頼したタスクを削除しました",
     "dm.declined_sent_todo": "@%s さん があなたが依頼したタスクを拒否しました: %s",
     "dm.edited_todo_card": "@%s さん がタスクの内容を変更しました",
     "dm.removed_from_todo_card": "@%s さん があなたをこのタスクの担当から外しました",
