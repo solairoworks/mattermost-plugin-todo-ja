@@ -25,7 +25,7 @@ func TestCompleteBySenderCleansReceiverLists(t *testing.T) {
 		api, _ := newMemoryKVAPI(t)
 		lm := NewListManager(api, nil).(*listManager)
 
-		receiverIssueID, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
+		receiverIssueID, _, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
 		require.NoError(t, err)
 		if accepted {
 			_, _, _, err = lm.AcceptIssue("bob", receiverIssueID)
@@ -46,7 +46,7 @@ func TestRemoveAcceptedTodoIsDeletionNotDecline(t *testing.T) {
 	api, _ := newMemoryKVAPI(t)
 	lm := NewListManager(api, nil).(*listManager)
 
-	receiverIssueID, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
+	receiverIssueID, _, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
 	require.NoError(t, err)
 	_, _, _, err = lm.AcceptIssue("bob", receiverIssueID)
 	require.NoError(t, err)
@@ -65,7 +65,7 @@ func TestRemoveUnacceptedTodoIsDecline(t *testing.T) {
 	api, _ := newMemoryKVAPI(t)
 	lm := NewListManager(api, nil).(*listManager)
 
-	receiverIssueID, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
+	receiverIssueID, _, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
 	require.NoError(t, err)
 	_, _, _, _, err = lm.RemoveIssue("bob", receiverIssueID)
 	require.NoError(t, err)
@@ -79,7 +79,7 @@ func TestChangeAssignmentReturnsOldBotPostID(t *testing.T) {
 	api, _ := newMemoryKVAPI(t)
 	lm := NewListManager(api, nil).(*listManager)
 
-	receiverIssueID, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
+	receiverIssueID, _, err := lm.SendIssue("alice", "bob", "msg", "", "", "", TaskMeta{})
 	require.NoError(t, err)
 	require.NoError(t, lm.SetIssueBotPostID(receiverIssueID, "post1"))
 

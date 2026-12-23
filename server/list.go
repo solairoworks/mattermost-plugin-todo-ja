@@ -19,6 +19,9 @@ const (
 
 // ListStore represents the KVStore operations for lists
 type ListStore interface {
+	// NextIssueNumber returns the number for a new todo, shown as its task ID
+	NextIssueNumber() (int64, error)
+
 	// Issue related function
 	SaveIssue(issue *Issue) error
 	GetIssue(issueID string) (*Issue, error)
@@ -165,6 +168,7 @@ func (l *listManager) GetHistory(userID string) (*HistoryResponse, error) {
 
 func (l *listManager) AddIssue(userID, message, postPermalink, description, postID string, meta TaskMeta) (*Issue, error) {
 	issue := newIssue(message, postPermalink, description, postID, meta)
+	issue.Number = l.nextNumber()
 
 	if err := l.store.SaveIssue(issue); err != nil {
 		return nil, err
@@ -180,18 +184,21 @@ func (l *listManager) AddIssue(userID, message, postPermalink, description, post
 	return issue, nil
 }
 
-func (l *listManager) SendIssue(senderID, receiverID, message, postPermalink, description, postID string, meta TaskMeta) (string, error) {
+func (l *listManager) SendIssue(senderID, receiverID, message, postPermalink, description, postID string, meta TaskMeta) (string, int64, error) {
 	senderIssue := newIssue(message, postPermalink, description, postID, meta)
+	// Both copies of a sent todo show the same task ID.
+	senderIssue.Number = l.nextNumber()
 	if err := l.store.SaveIssue(senderIssue); err != nil {
-		return "", err
+		return "", 0, err
 	}
 
 	receiverIssue := newIssue(message, postPermalink, description, postID, meta)
+	receiverIssue.Number = senderIssue.Number
 	if err := l.store.SaveIssue(receiverIssue); err != nil {
 		if rollbackError := l.store.RemoveIssue(senderIssue.ID); rollbackError != nil {
 			l.api.LogError("cannot rollback sender issue after send error, Err=", err.Error())
 		}
-		return "", err
+		return "", 0, err
 	}
 
 	if err := l.store.AddReference(senderID, senderIssue.ID, OutListKey, receiverID, receiverIssue.ID); err != nil {
@@ -201,7 +208,7 @@ func (l *listManager) SendIssue(senderID, receiverID, message, postPermalink, de
 		if rollbackError := l.store.RemoveIssue(receiverIssue.ID); rollbackError != nil {
 			l.api.LogError("cannot rollback receiver issue after send error, Err=", err.Error())
 		}
-		return "", err
+		return "", 0, err
 	}
 
 	if err := l.store.AddReference(receiverID, receiverIssue.ID, InListKey, senderID, senderIssue.ID); err != nil {
@@ -214,10 +221,10 @@ func (l *listManager) SendIssue(senderID, receiverID, message, postPermalink, de
 		if rollbackError := l.store.RemoveReference(senderID, senderIssue.ID, OutListKey); rollbackError != nil {
 			l.api.LogError("cannot rollback sender list after send error, Err=", err.Error())
 		}
-		return "", err
+		return "", 0, err
 	}
 
-	return receiverIssue.ID, nil
+	return receiverIssue.ID, receiverIssue.Number, nil
 }
 
 func (l *listManager) SetIssueBotPostID(issueID, botPostID string) error {
@@ -339,6 +346,8 @@ type EditResult struct {
 	OldDescription string
 	OldMeta        TaskMeta
 	PostPermalink  string
+	// Number is shown as the task ID; 0 for a todo without one.
+	Number int64
 	// Meta is the due date, due time and rank after the edit.
 	Meta TaskMeta
 }
@@ -363,6 +372,7 @@ func (l *listManager) EditIssue(userID, issueID, newMessage, newDescription stri
 		OldDescription: issue.Description,
 		OldMeta:        issue.TaskMeta,
 		PostPermalink:  issue.PostPermalink,
+		Number:         issue.Number,
 	}
 
 	isEditedByReceiver := list == InListKey || (list == MyListKey && ir.ForeignUserID != "")
@@ -476,6 +486,7 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 	}
 
 	receiverIssue := newIssue(issue.Message, issue.PostPermalink, issue.Description, issue.PostID, issue.TaskMeta)
+	receiverIssue.Number = issue.Number
 	if err := l.store.SaveIssue(receiverIssue); err != nil {
 		return nil, "", "", "", err
 	}

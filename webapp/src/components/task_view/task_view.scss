@@ -169,6 +169,13 @@ $sent: #b0399a;
         margin: 0 4px;
     }
 
+    &__id {
+        margin-left: auto;
+        padding-left: 8px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
     &__pending-label {
         font-weight: 600;
         color: #a77700;

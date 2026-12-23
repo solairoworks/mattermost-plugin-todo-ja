@@ -1,7 +1,7 @@
 // Added in this fork: helpers for the notification card (title, description, relation and, when
 // set, the due date and rank).
 
-import {getTaskMeta} from '../../task_meta';
+import {formatTaskId, getTaskMeta} from '../../task_meta';
 
 export const RELATION_NONE = 'none';
 export const RELATION_OWN = 'own';
@@ -28,6 +28,7 @@ function toTask(source, index) {
     const data = source || {};
     return {
         key: `task-${index}`,
+        taskId: formatTaskId(data.number),
         todo: asText(data.todo),
         description: asText(data.description),
         requester: asText(data.requester),

@@ -13,6 +13,12 @@ function asText(value) {
     return typeof value === 'string' ? value : '';
 }
 
+// formatTaskId turns the number of a task into its task ID, e.g. "T-128". It returns an empty
+// string for a task made before task IDs existed.
+export function formatTaskId(number) {
+    return Number.isInteger(number) && number > 0 ? `T-${number}` : '';
+}
+
 // getTaskMeta reads the due date, due time and rank from an issue, a history entry or the props
 // of a card post. The server sends snake_case keys for issues and camelCase keys for card props.
 export function getTaskMeta(source) {

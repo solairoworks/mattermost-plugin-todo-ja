@@ -33,6 +33,8 @@ type CardTask struct {
 	PostPermalink string `json:"postPermalink,omitempty"`
 	// TaskMeta is the due date, due time and rank of the todo (added in this fork).
 	TaskMeta
+	// Number is shown as the task ID; 0 for a todo without one (added in this fork).
+	Number int64 `json:"number,omitempty"`
 }
 
 // CardNotification represents structured data for a card-style Bot post.
@@ -55,6 +57,8 @@ type CardNotification struct {
 	// edit (added in this fork).
 	Meta    TaskMeta
 	OldMeta TaskMeta
+	// Number is shown as the task ID; 0 for a todo without one (added in this fork).
+	Number int64
 }
 
 // PostBotDM posts a DM as the cloud bot user.
@@ -128,6 +132,9 @@ func cardProps(card *CardNotification) model.StringInterface {
 	}
 	if card.Assignee != "" {
 		props["assignee"] = card.Assignee
+	}
+	if card.Number > 0 {
+		props["number"] = card.Number
 	}
 	setMetaProps(props, "", card.Meta)
 	setMetaProps(props, "old", card.OldMeta)
@@ -229,10 +236,10 @@ func cardChange(oldValue, newValue string) string {
 	return fmt.Sprintf("~~%s~~ → %s", oldValue, newValue)
 }
 
-// appendCardRows adds the rows of a card: title (with the rank before it), description, relation
-// and, when set, the due date.
-func appendCardRows(lines []string, locale, viewer, todo, description, requester, assignee string, meta, oldMeta TaskMeta) []string {
-	lines = appendQuotedLines(lines, "📌 "+cardRankPrefix(locale, meta, oldMeta)+todo)
+// appendCardRows adds the rows of a card: title (with the task ID and the rank before it),
+// description, relation and, when set, the due date.
+func appendCardRows(lines []string, locale, viewer string, number int64, todo, description, requester, assignee string, meta, oldMeta TaskMeta) []string {
+	lines = appendQuotedLines(lines, "📌 "+taskIDPrefix(number)+cardRankPrefix(locale, meta, oldMeta)+todo)
 	if strings.TrimSpace(description) == "" {
 		lines = append(lines, "> 📝 "+translate(locale, "card.no_description"))
 	} else {
@@ -257,16 +264,16 @@ func buildCardMessage(locale, viewer string, card *CardNotification) string {
 			if i > 0 {
 				lines = append(lines, ">")
 			}
-			lines = appendCardRows(lines, locale, viewer, task.Todo, task.Description, task.Requester, task.Assignee, task.TaskMeta, TaskMeta{})
+			lines = appendCardRows(lines, locale, viewer, task.Number, task.Todo, task.Description, task.Requester, task.Assignee, task.TaskMeta, TaskMeta{})
 		}
 	case CardTypeEdited:
 		description := card.Description
 		if strings.TrimSpace(description) != "" || strings.TrimSpace(card.OldDescription) != "" {
 			description = cardChange(card.OldDescription, card.Description)
 		}
-		lines = appendCardRows(lines, locale, viewer, cardChange(card.OldTodo, card.Todo), description, card.Requester, card.Assignee, card.Meta, card.OldMeta)
+		lines = appendCardRows(lines, locale, viewer, card.Number, cardChange(card.OldTodo, card.Todo), description, card.Requester, card.Assignee, card.Meta, card.OldMeta)
 	default:
-		lines = appendCardRows(lines, locale, viewer, card.Todo, card.Description, card.Requester, card.Assignee, card.Meta, TaskMeta{})
+		lines = appendCardRows(lines, locale, viewer, card.Number, card.Todo, card.Description, card.Requester, card.Assignee, card.Meta, TaskMeta{})
 	}
 
 	if card.PostPermalink != "" {
@@ -276,7 +283,7 @@ func buildCardMessage(locale, viewer string, card *CardNotification) string {
 }
 
 // PostBotCustomDM posts a DM as the cloud bot user using custom post with action buttons.
-func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermalink, issueID, requester, assignee string, meta TaskMeta) *model.Post {
+func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermalink, issueID, requester, assignee string, meta TaskMeta, number int64) *model.Post {
 	return p.PostBotCardDM(userID, &CardNotification{
 		CardType:      CardTypeRequest,
 		HeaderMessage: message,
@@ -287,6 +294,7 @@ func (p *Plugin) PostBotCustomDM(userID, message, todo, description, postPermali
 		Requester:     requester,
 		Assignee:      assignee,
 		Meta:          meta,
+		Number:        number,
 	})
 }
 

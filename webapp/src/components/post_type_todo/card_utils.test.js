@@ -21,16 +21,16 @@ describe('getCardRelation', () => {
 describe('getCardTasks', () => {
     it('returns the single todo of a card', () => {
         expect(getCardTasks({todo: 't', description: 'd', requester: 'a', assignee: 'b', postPermalink: 'p', issueID: 'x'}, 'request')).toEqual([
-            {key: 'task-0', todo: 't', description: 'd', requester: 'a', assignee: 'b', postPermalink: 'p', meta: NO_META},
+            {key: 'task-0', taskId: '', todo: 't', description: 'd', requester: 'a', assignee: 'b', postPermalink: 'p', meta: NO_META},
         ]);
     });
 
     it('fills missing values of old posts', () => {
         expect(getCardTasks({todo: 't'}, null)).toEqual([
-            {key: 'task-0', todo: 't', description: '', requester: '', assignee: '', postPermalink: '', meta: NO_META},
+            {key: 'task-0', taskId: '', todo: 't', description: '', requester: '', assignee: '', postPermalink: '', meta: NO_META},
         ]);
         expect(getCardTasks(null, 'accepted')).toEqual([
-            {key: 'task-0', todo: '', description: '', requester: '', assignee: '', postPermalink: '', meta: NO_META},
+            {key: 'task-0', taskId: '', todo: '', description: '', requester: '', assignee: '', postPermalink: '', meta: NO_META},
         ]);
     });
 
@@ -50,6 +50,14 @@ describe('getCardTasks', () => {
         const tasks = getCardTasks({tasks: [{todo: 'a', due_date: '2026-12-25', due_time: '18:00', rank: 'S'}, {todo: 'b'}]}, 'reminder');
         expect(tasks[0].meta).toEqual(meta);
         expect(tasks[1].meta).toEqual(NO_META);
+    });
+
+    it('reads the task ID of a card and of each reminder task', () => {
+        expect(getCardTasks({todo: 't', number: 128}, 'request')[0].taskId).toBe('T-128');
+
+        const tasks = getCardTasks({tasks: [{todo: 'a', number: 1}, {todo: 'b'}]}, 'reminder');
+        expect(tasks[0].taskId).toBe('T-1');
+        expect(tasks[1].taskId).toBe('');
     });
 
     it('returns no todo for a broken reminder', () => {

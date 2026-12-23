@@ -149,7 +149,7 @@ func TestListManagerKeepsMetaOnBothSides(t *testing.T) {
 	api, _ := newMemoryKVAPI(t)
 	lm := NewListManager(api, func() int { return 30 })
 
-	receiverIssueID, err := lm.SendIssue(sender, receiver, "task", "", "", "", meta)
+	receiverIssueID, _, err := lm.SendIssue(sender, receiver, "task", "", "", "", meta)
 	require.NoError(t, err)
 
 	in, err := lm.GetIssueList(receiver, InListKey)
