@@ -24,6 +24,13 @@ function asText(value) {
     return typeof value === 'string' ? value : '';
 }
 
+// The receivers of a card that announces a task sent to several people.
+function toAssignees(list) {
+    return (Array.isArray(list) ? list : []).
+        filter((item) => item && asText(item.username)).
+        map((item) => ({username: item.username, taskId: formatTaskId(item.number)}));
+}
+
 function toTask(source, index) {
     const data = source || {};
     return {
@@ -33,6 +40,7 @@ function toTask(source, index) {
         description: asText(data.description),
         requester: asText(data.requester),
         assignee: asText(data.assignee),
+        assignees: toAssignees(data.assignees),
         postPermalink: asText(data.postPermalink),
         meta: getTaskMeta(data),
     };

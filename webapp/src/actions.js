@@ -41,10 +41,11 @@ const showRequestError = (dispatch, key) => {
 };
 
 // postToServer sends a request to the plugin server and shows an error toast when it fails.
-// It resolves to {data: true} on success and {error} on failure.
+// It resolves to {data: true, response} on success and {error} on failure.
 const postToServer = async (dispatch, getState, path, method, body, errorKey, options = {}) => {
+    let resp;
     try {
-        const resp = await fetch(getPluginServerRoute(getState()) + path, Client4.getOptions({
+        resp = await fetch(getPluginServerRoute(getState()) + path, Client4.getOptions({
             ...options,
             method,
             body: JSON.stringify(body),
@@ -56,7 +57,7 @@ const postToServer = async (dispatch, getState, path, method, body, errorKey, op
         showRequestError(dispatch, errorKey);
         return {error};
     }
-    return {data: true};
+    return {data: true, response: resp};
 };
 
 // prefill (added in this fork) fills the new task form: {message, description, postPermalink, meta}.
@@ -110,10 +111,10 @@ export const closeTodoToast = () => (dispatch) => {
     });
 };
 
-export const getAssignee = (assignee) => (dispatch) => {
+export const setAssignees = (assignees) => (dispatch) => {
     dispatch({
         type: GET_ASSIGNEE,
-        assignee,
+        assignees,
     });
 };
 
@@ -186,10 +187,13 @@ export const telemetry = (event, properties) => async (dispatch, getState) => {
     }));
 };
 
-// meta is the optional {dueDate, dueTime, rank} of the task.
-export const add = (message, postPermalink, description, sendTo, postID, meta = {}) => async (dispatch, getState) => {
-    return postToServer(dispatch, getState, '/add', 'post', {
-        send_to: sendTo,
+// meta is the optional {dueDate, dueTime, rank} of the task. usernames are the assignees: each one
+// gets a task of their own, and none means the user's own task. On success it resolves to
+// {data: true, results}, where results tells for each assignee whether the task was added.
+export const add = (message, postPermalink, description, usernames, postID, meta = {}) => async (dispatch, getState) => {
+    const result = await postToServer(dispatch, getState, '/add', 'post', {
+        send_to: usernames.length === 1 ? usernames[0] : '',
+        send_to_list: usernames.length > 1 ? usernames : [],
         message,
         postPermalink,
         description,
@@ -198,6 +202,17 @@ export const add = (message, postPermalink, description, sendTo, postID, meta = 
         due_time: meta.dueTime || '',
         rank: meta.rank || '',
     }, 'todo.error.add');
+    if (result.error) {
+        return result;
+    }
+
+    let results = [];
+    try {
+        ({results = []} = await result.response.json());
+    } catch (error) {
+        // The task was added; only the details of the answer are missing.
+    }
+    return {data: true, results};
 };
 
 // meta is the {dueDate, dueTime, rank} of the task after the edit.

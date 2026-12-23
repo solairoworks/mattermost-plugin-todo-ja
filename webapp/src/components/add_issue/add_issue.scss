@@ -53,3 +53,41 @@
         flex: none;
     }
 }
+
+// The people chosen for the new task, one pill each.
+.todoplugin-assignees {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.todoplugin-assignee {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    border-radius: 12px;
+    background: rgba(var(--center-channel-color-rgb), 0.08);
+    font-weight: 600;
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    &__name {
+        padding-left: 10px !important;
+    }
+
+    &__remove {
+        padding: 0 6px 0 4px !important;
+        color: rgba(var(--center-channel-color-rgb), 0.56);
+
+        &:hover {
+            color: var(--center-channel-color);
+        }
+    }
+}

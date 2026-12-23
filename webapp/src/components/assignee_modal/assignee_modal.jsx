@@ -9,12 +9,12 @@ const AssigneeModal = (
         close,
         autocompleteUsers,
         theme,
-        getAssignee,
+        setAssignees,
         removeAssignee,
         removeEditingTodo,
         changeAssignee,
         editingTodo,
-        currentAssignee,
+        currentAssignees,
     },
 ) => {
     if (!visible) {
@@ -26,9 +26,9 @@ const AssigneeModal = (
             autocompleteUsers={autocompleteUsers}
             changeAssignee={changeAssignee}
             close={close}
-            currentAssignee={currentAssignee}
+            currentAssignees={currentAssignees}
             editingTodo={editingTodo}
-            getAssignee={getAssignee}
+            setAssignees={setAssignees}
             removeAssignee={removeAssignee}
             removeEditingTodo={removeEditingTodo}
             theme={theme}
@@ -41,9 +41,9 @@ AssigneeModal.propTypes = {
     close: PropTypes.func.isRequired,
     theme: PropTypes.object.isRequired,
     autocompleteUsers: PropTypes.func.isRequired,
-    getAssignee: PropTypes.func.isRequired,
+    setAssignees: PropTypes.func.isRequired,
     editingTodo: PropTypes.string,
-    currentAssignee: PropTypes.object,
+    currentAssignees: PropTypes.array.isRequired,
     removeAssignee: PropTypes.func.isRequired,
     removeEditingTodo: PropTypes.func.isRequired,
     changeAssignee: PropTypes.func.isRequired,

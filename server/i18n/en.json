@@ -91,6 +91,7 @@
     "dm.help_todo_card": "@%s requested help with this Todo",
     "dm.bumped_todo": "@%s bumped a Todo you received.",
     "thread.sent_todo": "@%s sent @%s a todo attached to this thread",
+    "thread.sent_todo_bulk": "@%s sent a todo attached to this thread to %d people",
     "thread.popped_todo": "@%s popped a todo attached to this thread",
     "thread.completed_todo": "@%s completed a todo attached to this thread",
     "thread.removed_todo": "@%s removed a todo attached to this thread",

@@ -38,7 +38,8 @@ ChangedText.propTypes = {
 export default function CardRows({task, oldTodo, oldDescription, oldMeta, theme}) {
     const t = useTranslate();
     const currentUser = useSelector(getCurrentUser);
-    const displayName = useDisplayNames([task.requester, task.assignee]);
+    const assignees = task.assignees || [];
+    const displayName = useDisplayNames([task.requester, task.assignee, ...assignees.map((to) => to.username)]);
     const style = getStyle(theme);
     const iconColor = changeOpacity(theme.centerChannelColor, 0.56);
 
@@ -108,6 +109,19 @@ export default function CardRows({task, oldTodo, oldDescription, oldMeta, theme}
                     </span>
                 </div>
             )}
+            {assignees.map((to) => (
+                <div
+                    key={to.username}
+                    style={style.row}
+                >
+                    <RowIcon
+                        name='people'
+                        color={iconColor}
+                    />
+                    <span style={style.relation}>{renderPerson(to.username)}</span>
+                    {to.taskId && <span style={style.taskId}>{to.taskId}</span>}
+                </div>
+            ))}
             <CardMetaRow
                 meta={task.meta}
                 oldMeta={oldMeta}
@@ -130,6 +144,10 @@ CardRows.propTypes = {
         requester: PropTypes.string,
         assignee: PropTypes.string,
         taskId: PropTypes.string,
+        assignees: PropTypes.arrayOf(PropTypes.shape({
+            username: PropTypes.string.isRequired,
+            taskId: PropTypes.string,
+        })),
         meta: PropTypes.object.isRequired,
     }).isRequired,
     oldTodo: PropTypes.string,

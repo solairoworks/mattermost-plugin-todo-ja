@@ -15,6 +15,7 @@ import './add_issue.scss';
 import CompassIcon from '../icons/compassIcons';
 import {getProfilePicture} from '../../utils';
 import {withI18n} from '../../i18n';
+import {getAddedToast} from '../../bulk_assign';
 import {FORM_KEY_ACTION, getFormKeyAction, getSubmitKeyLabel, hasTitle} from '../../form_keys';
 import TaskMetaFields from '../task_meta/task_meta_fields';
 import LineIcon from '../icons/line_icon';
@@ -34,12 +35,14 @@ class AddIssue extends React.PureComponent {
             description: PropTypes.string,
             meta: PropTypes.object,
         }),
-        assignee: PropTypes.object,
+        assignees: PropTypes.array.isRequired,
+        teammateNameDisplay: PropTypes.string,
         closeAddBox: PropTypes.func.isRequired,
         submit: PropTypes.func.isRequired,
         theme: PropTypes.object.isRequired,
         openAssigneeModal: PropTypes.func.isRequired,
         removeAssignee: PropTypes.func.isRequired,
+        setAssignees: PropTypes.func.isRequired,
         openTodoToast: PropTypes.func,
         currentList: PropTypes.string,
         currentUsername: PropTypes.string,
@@ -58,6 +61,7 @@ class AddIssue extends React.PureComponent {
             previewMarkdown: false,
             isTyping: false,
             focusedField: '',
+            hintField: 'title',
             prefillSeen: props.prefill || null,
         };
         this.titleRef = React.createRef();
@@ -124,9 +128,9 @@ class AddIssue extends React.PureComponent {
     };
 
     submit = () => {
-        const {submit, postID, assignee, closeAddBox, removeAssignee} = this.props;
+        const {submit, postID, assignees, closeAddBox, removeAssignee} = this.props;
         const {message, postPermalink, description, meta, attachToThread} = this.state;
-        const targetUsername = assignee?.username || '';
+        const usernames = assignees.map((assignee) => assignee.username);
 
         this.setState({
             message: '',
@@ -138,10 +142,10 @@ class AddIssue extends React.PureComponent {
             isTyping: false,
         });
 
-        const request = submit(message, postPermalink, description, targetUsername, attachToThread ? postID : '', meta);
+        const request = submit(message, postPermalink, description, usernames, attachToThread ? postID : '', meta);
         Promise.resolve(request).then((result) => {
             if (!result || !result.error) {
-                this.tellWhereItWasAdded(targetUsername);
+                this.tellWhatWasAdded(assignees, result && result.results);
             }
         });
 
@@ -149,18 +153,26 @@ class AddIssue extends React.PureComponent {
         closeAddBox();
     };
 
-    // A task for someone else is added to the sent tasks and any other task to the user's own
-    // tasks. When that is not the list being shown, say where the new task went.
-    tellWhereItWasAdded = (targetUsername) => {
-        const {currentList, currentUsername, openTodoToast, t} = this.props;
+    // Say where the task went when it is not on screen, how many were added, or who did not get it.
+    tellWhatWasAdded = (assignees, results) => {
+        const {currentList, currentUsername, teammateNameDisplay, openTodoToast, t} = this.props;
         if (!openTodoToast) {
             return;
         }
-        const toSent = Boolean(targetUsername) && targetUsername !== currentUsername;
-        if ((toSent ? 'out' : 'my') === currentList) {
-            return;
+        const toast = getAddedToast({results, assignees, currentUsername, currentList, teammateNameDisplay, t});
+        if (toast) {
+            openTodoToast(toast);
         }
-        openTodoToast({icon: 'check', message: t(toSent ? 'todo.toast.added_to_sent' : 'todo.toast.added_to_my')});
+    };
+
+    removeOne = (user) => {
+        const {assignees, setAssignees, removeAssignee} = this.props;
+        const rest = assignees.filter((assignee) => assignee.id !== user.id);
+        if (rest.length > 0) {
+            setAssignees(rest);
+        } else {
+            removeAssignee();
+        }
     };
 
     onKeyDown = (e) => {
@@ -182,7 +194,7 @@ class AddIssue extends React.PureComponent {
     };
 
     handleFocus = (field) => {
-        this.setState({focusedField: field});
+        this.setState({focusedField: field, hintField: field});
     };
 
     handleBlur = (field) => {
@@ -199,13 +211,13 @@ class AddIssue extends React.PureComponent {
     };
 
     render() {
-        const {assignee, visible, theme, t} = this.props;
+        const {assignees, visible, theme, t} = this.props;
 
         if (!visible) {
             return null;
         }
 
-        const {message, description, postPermalink, focusedField} = this.state;
+        const {message, description, postPermalink, focusedField, hintField} = this.state;
         const style = getStyle(theme);
 
         return (
@@ -245,14 +257,13 @@ class AddIssue extends React.PureComponent {
                                         onFocus={() => this.handleFocus('description')}
                                         onBlur={() => this.handleBlur('description')}
                                     />
-                                    {focusedField && (
-                                        <div
-                                            className='todoplugin-key-hint'
-                                            style={style.keyHint}
-                                        >
-                                            {t(focusedField === 'title' ? 'todo.form.title_hint' : 'todo.form.description_hint', {key: getSubmitKeyLabel()})}
-                                        </div>
-                                    )}
+                                    {/* Hidden rather than removed: the buttons below must not move when a field loses focus, or the click on them misses. */}
+                                    <div
+                                        className='todoplugin-key-hint'
+                                        style={{...style.keyHint, visibility: focusedField ? 'visible' : 'hidden'}}
+                                    >
+                                        {t(hintField === 'title' ? 'todo.form.title_hint' : 'todo.form.description_hint', {key: getSubmitKeyLabel()})}
+                                    </div>
                                 </React.Fragment>
                             )}
                             {postPermalink && (
@@ -283,8 +294,11 @@ class AddIssue extends React.PureComponent {
                             </div>
                         )}
 
-                        <div style={style.chipsContainer}>
-                            {!assignee && (
+                        <div
+                            className='todoplugin-assignees'
+                            style={style.chipsContainer}
+                        >
+                            {assignees.length === 0 && (
                                 <Chip
                                     icon={<CompassIcon icon='account-outline'/>}
                                     onClick={() => this.props.openAssigneeModal()}
@@ -292,21 +306,42 @@ class AddIssue extends React.PureComponent {
                                     {t('todo.form.assign_to')}
                                 </Chip>
                             )}
-                            {assignee && (
-                                <button
-                                    type='button'
-                                    style={style.assigneeContainer}
-                                    onClick={() => this.props.openAssigneeModal()}
+                            {assignees.map((user) => (
+                                <span
+                                    key={user.id}
+                                    className='todoplugin-assignee'
                                 >
-                                    <img
-                                        style={style.assigneeImage}
-                                        src={getProfilePicture(assignee)}
-                                        alt={assignee.username}
-                                    />
-                                    <span><UserDisplayName user={assignee}/></span>
-                                </button>
-                            )}
+                                    <button
+                                        type='button'
+                                        className='todoplugin-assignee__name'
+                                        onClick={() => this.props.openAssigneeModal()}
+                                    >
+                                        <img
+                                            style={style.assigneeImage}
+                                            src={getProfilePicture(user)}
+                                            alt={user.username}
+                                        />
+                                        <span><UserDisplayName user={user}/></span>
+                                    </button>
+                                    <button
+                                        type='button'
+                                        className='todoplugin-assignee__remove'
+                                        aria-label={t('todo.form.remove_assignee', {name: user.username})}
+                                        onClick={() => this.removeOne(user)}
+                                    >
+                                        <CompassIcon icon='close'/>
+                                    </button>
+                                </span>
+                            ))}
                         </div>
+                        {assignees.length > 1 && (
+                            <div
+                                className='todoplugin-key-hint'
+                                style={style.keyHint}
+                            >
+                                {t('todo.form.bulk_note', {count: assignees.length})}
+                            </div>
+                        )}
                     </div>
                 </div>
                 <div
@@ -326,7 +361,7 @@ class AddIssue extends React.PureComponent {
                         onClick={this.submit}
                         disabled={!hasTitle(message)}
                     >
-                        {t('todo.common.save')}
+                        {assignees.length > 1 ? t('todo.form.save_count', {count: assignees.length}) : t('todo.common.save')}
                     </Button>
                 </div>
             </div>
@@ -369,17 +404,6 @@ const getStyle = makeStyleFromTheme((theme) => {
             height: 12,
             marginRight: 6,
             borderRadius: 12,
-        },
-        assigneeContainer: {
-            borderRadius: 50,
-            backgroundColor: changeOpacity(theme.centerChannelColor, 0.08),
-            height: 24,
-            padding: '4px 10px',
-            fontWeight: 600,
-            alignItems: 'center',
-            justifyContent: 'center',
-            display: 'inline-flex',
-            border: 0,
         },
         buttons: {
             marginTop: 16,

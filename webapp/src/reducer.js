@@ -67,12 +67,15 @@ const editingTodo = (state = null, action) => {
     }
 };
 
-const currentAssignee = (state = null, action) => {
+// The people chosen for the new task. Several can be chosen: each gets a task of their own.
+const NO_ASSIGNEES = [];
+
+const currentAssignees = (state = NO_ASSIGNEES, action) => {
     switch (action.type) {
     case GET_ASSIGNEE:
-        return action.assignee;
+        return action.assignees;
     case REMOVE_ASSIGNEE:
-        return null;
+        return NO_ASSIGNEES;
     default:
         return state;
     }
@@ -185,7 +188,7 @@ function rankConfig(state = {ranks: [], rankColors: {}, dueColors: DEFAULT_DUE_C
 }
 
 export default combineReducers({
-    currentAssignee,
+    currentAssignees,
     addCardVisible,
     addCardPrefill,
     assigneeModalVisible,

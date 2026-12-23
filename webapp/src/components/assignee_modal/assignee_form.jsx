@@ -7,6 +7,7 @@ import IconButton from '../../widget/iconButton/iconButton';
 
 import CompassIcon from '../icons/compassIcons';
 
+import {MAX_BULK_ASSIGNEES} from '../../bulk_assign';
 import {useEscapeKey} from '../../hooks/useEscapeKey';
 import {useTranslate} from '../../i18n';
 
@@ -15,31 +16,33 @@ const AssigneeForm = (
         close,
         autocompleteUsers,
         theme,
-        getAssignee,
+        setAssignees,
         removeAssignee,
         removeEditingTodo,
         changeAssignee,
         editingTodo,
-        currentAssignee,
+        currentAssignees,
     },
 ) => {
     const t = useTranslate();
 
-    // When opened from the add card, start from the user already chosen there.
-    // When changing the assignee of an existing todo, always start empty.
-    const [assignee, setAssignee] = useState(editingTodo ? null : (currentAssignee || null));
+    // Changing the assignee of an existing todo takes one person and always starts empty. A new todo
+    // can be given to several people, and starts from those already chosen on the add card.
+    const isChange = Boolean(editingTodo);
+    const [assignee, setAssignee] = useState(null);
+    const [selected, setSelected] = useState(currentAssignees);
 
     const submit = useCallback(() => {
         if (editingTodo && assignee) {
             changeAssignee(editingTodo, assignee.username);
             removeEditingTodo();
-        } else if (assignee) {
-            getAssignee(assignee);
+        } else if (!editingTodo && selected.length > 0) {
+            setAssignees(selected);
         } else {
             removeAssignee();
         }
         close();
-    }, [close, changeAssignee, removeAssignee, getAssignee, assignee, removeEditingTodo, editingTodo]);
+    }, [close, changeAssignee, removeAssignee, setAssignees, assignee, selected, removeEditingTodo, editingTodo]);
 
     const closeModal = useCallback(() => {
         removeEditingTodo();
@@ -50,9 +53,12 @@ const AssigneeForm = (
     // is not treated as a change of assignee for a previous todo.
     useEscapeKey(closeModal);
 
-    const changeAssigneeDropdown = (selected) => {
-        setAssignee(selected || null);
-    };
+    let note = '';
+    if (!isChange && selected.length >= MAX_BULK_ASSIGNEES) {
+        note = t('todo.assignee_modal.limit', {max: MAX_BULK_ASSIGNEES});
+    } else if (!isChange && selected.length > 1) {
+        note = t('todo.assignee_modal.selected', {count: selected.length});
+    }
 
     const style = getStyle(theme);
 
@@ -71,12 +77,15 @@ const AssigneeForm = (
                 <AutocompleteSelector
                     autoFocus={true}
                     id='send_to_user'
-                    value={assignee}
+                    value={isChange ? assignee : selected}
+                    isMulti={!isChange}
+                    maxSelected={MAX_BULK_ASSIGNEES}
                     loadOptions={autocompleteUsers}
-                    onChange={changeAssigneeDropdown}
+                    onChange={isChange ? setAssignee : setSelected}
                     placeholder={''}
                     theme={theme}
                 />
+                {note && <div style={style.note}>{note}</div>}
                 <div
                     className='todoplugin-button-container'
                     style={style.buttons}
@@ -92,7 +101,7 @@ const AssigneeForm = (
                         emphasis='primary'
                         size='medium'
                         onClick={submit}
-                        disabled={!assignee && (Boolean(editingTodo) || !currentAssignee)}
+                        disabled={isChange ? !assignee : selected.length === 0 && currentAssignees.length === 0}
                     >
                         {t('todo.assignee_modal.assign')}
                     </Button>
@@ -106,9 +115,9 @@ AssigneeForm.propTypes = {
     close: PropTypes.func.isRequired,
     theme: PropTypes.object.isRequired,
     autocompleteUsers: PropTypes.func.isRequired,
-    getAssignee: PropTypes.func.isRequired,
+    setAssignees: PropTypes.func.isRequired,
     editingTodo: PropTypes.string,
-    currentAssignee: PropTypes.object,
+    currentAssignees: PropTypes.array.isRequired,
     removeAssignee: PropTypes.func.isRequired,
     removeEditingTodo: PropTypes.func.isRequired,
     changeAssignee: PropTypes.func.isRequired,
@@ -138,6 +147,11 @@ const getStyle = (theme) => ({
     },
     buttons: {
         marginTop: 24,
+    },
+    note: {
+        marginTop: 8,
+        fontSize: 12,
+        opacity: 0.72,
     },
     heading: {
         fontSize: 20,

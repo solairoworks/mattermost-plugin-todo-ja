@@ -17,6 +17,7 @@ export default function TaskEditForm({theme, message, setMessage, description, s
     const style = getStyle(theme);
     const titleRef = useRef(null);
     const [focusedField, setFocusedField] = useState('');
+    const [hintField, setHintField] = useState('title');
 
     const onKeyDown = (e) => {
         const action = getFormKeyAction(e);
@@ -36,6 +37,11 @@ export default function TaskEditForm({theme, message, setMessage, description, s
         }
     };
 
+    const handleFocus = (field) => {
+        setFocusedField(field);
+        setHintField(field);
+    };
+
     const handleBlur = (field) => {
         setFocusedField((current) => (current === field ? '' : current));
     };
@@ -50,7 +56,7 @@ export default function TaskEditForm({theme, message, setMessage, description, s
                 autoFocus={true}
                 onKeyDown={(e) => onKeyDown(e)}
                 onChange={(e) => setMessage(e.target.value)}
-                onFocus={() => setFocusedField('title')}
+                onFocus={() => handleFocus('title')}
                 onBlur={() => handleBlur('title')}
             />
             <TextareaAutosize
@@ -59,17 +65,16 @@ export default function TaskEditForm({theme, message, setMessage, description, s
                 value={description}
                 onKeyDown={(e) => onKeyDown(e)}
                 onChange={(e) => setDescription(e.target.value)}
-                onFocus={() => setFocusedField('description')}
+                onFocus={() => handleFocus('description')}
                 onBlur={() => handleBlur('description')}
             />
-            {focusedField && (
-                <div
-                    className='todoplugin-key-hint'
-                    style={style.keyHint}
-                >
-                    {t(focusedField === 'title' ? 'todo.form.title_hint' : 'todo.form.description_hint', {key: getSubmitKeyLabel()})}
-                </div>
-            )}
+            {/* Hidden rather than removed: the buttons below must not move when a field loses focus, or the click on them misses. */}
+            <div
+                className='todoplugin-key-hint'
+                style={{...style.keyHint, visibility: focusedField ? 'visible' : 'hidden'}}
+            >
+                {t(hintField === 'title' ? 'todo.form.title_hint' : 'todo.form.description_hint', {key: getSubmitKeyLabel()})}
+            </div>
             <TaskMetaFields
                 value={meta}
                 initial={initialMeta}

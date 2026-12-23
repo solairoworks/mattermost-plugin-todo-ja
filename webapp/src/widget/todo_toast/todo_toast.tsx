@@ -11,6 +11,9 @@ export type TodoToastProps = {
         icon?: string;
         message: string;
         undo?: () => void;
+
+        // Stays until it is closed (added in this fork).
+        persist?: boolean;
     } | null;
     closeTodoToast: () => void;
 };
@@ -41,7 +44,7 @@ const TodoToast = ({todoToast, closeTodoToast}: TodoToastProps) => {
         clearTimer();
         setDismissed(false);
 
-        if (todoToast && todoToast.message) {
+        if (todoToast && todoToast.message && !todoToast.persist) {
             timerRef.current = setTimeout(() => {
                 timerRef.current = null;
                 setDismissed(true);
