@@ -65,6 +65,13 @@
                 color: rgba(var(--button-bg-rgb), 1);
             }
         }
+
+        // The list names are long, so keep the three tabs on one line at the default RHS width.
+        &--lists .todolist-tab {
+            flex: 1 1 auto;
+            font-size: 13px;
+            padding: 14px 6px;
+        }
     }
 
     .todo-separator {
