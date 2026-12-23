@@ -19,6 +19,7 @@ const (
 	CardTypeBumped    = "bumped"
 	CardTypeReminder  = "reminder"
 	CardTypeBlocked   = "blocked"
+	CardTypeReopened  = "reopened"
 )
 
 // CardTask is one todo shown in a card. Requester and Assignee are usernames;

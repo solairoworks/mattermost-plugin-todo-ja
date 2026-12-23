@@ -1,22 +1,15 @@
-import React, {useCallback} from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 
 import CompassIcon from '../icons/compassIcons';
 
 const CompleteButton = (props) => {
-    const {markAsDone, completeToast} = props;
-
-    const markTodoAsDone = useCallback(() => {
-        markAsDone();
-        setTimeout(() => {
-            completeToast();
-        }, 1000);
-    }, [markAsDone, completeToast]);
+    const {active, onComplete} = props;
 
     return (
         <button
-            className={`todo-item__checkbox ${props.active ? 'todo-item__checkbox--active' : ''}`}
-            onClick={markTodoAsDone}
+            className={`todo-item__checkbox ${active ? 'todo-item__checkbox--active' : ''}`}
+            onClick={active ? null : onComplete}
         >
             <CompassIcon
                 icon='check'
@@ -28,8 +21,7 @@ const CompleteButton = (props) => {
 
 CompleteButton.propTypes = {
     active: PropTypes.bool,
-    completeToast: PropTypes.func.isRequired,
-    markAsDone: PropTypes.func.isRequired,
+    onComplete: PropTypes.func.isRequired,
 };
 
 export default CompleteButton;

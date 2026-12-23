@@ -6,10 +6,12 @@ import {useDispatch} from 'react-redux';
 
 import {getDeleteConfirmMessage} from '../../utils';
 import {
+    closeIssue,
     decline as declineAction,
     requestHelp as requestHelpAction,
 } from '../../actions';
 import {useTranslate} from '../../i18n';
+import {cancelPending, flushPending, schedulePending} from '../../pending_close';
 
 const UNDO_DELAY_MS = 5000;
 const COMPLETE_ANIMATION_MS = 1000;
@@ -20,60 +22,40 @@ export default function useItemActions({issue, complete, decline, remove, reques
 
     const [done, setDone] = useState(false);
     const [hidden, setHidden] = useState(false);
-    const completeTimeout = useRef(null);
-    const removeTimeout = useRef(null);
+    const animationTimeout = useRef(null);
 
+    // Leaving the list, the view or the sidebar ends the time to undo: what is waiting is sent now.
     useEffect(() => {
         return () => {
-            if (completeTimeout.current) {
-                clearTimeout(completeTimeout.current);
-            }
-            if (removeTimeout.current) {
-                clearTimeout(removeTimeout.current);
-            }
+            clearTimeout(animationTimeout.current);
+            flushPending(issue.id);
         };
-    }, []);
+    }, [issue.id]);
 
     const undoRemoveTodo = useCallback(() => {
-        if (removeTimeout.current) {
-            clearTimeout(removeTimeout.current);
-            removeTimeout.current = null;
-        }
+        cancelPending(issue.id);
         setHidden(false);
-    }, []);
+    }, [issue.id]);
 
     const undoCompleteTodo = useCallback(() => {
-        if (completeTimeout.current) {
-            clearTimeout(completeTimeout.current);
-            completeTimeout.current = null;
-        }
+        clearTimeout(animationTimeout.current);
+        cancelPending(issue.id);
         setHidden(false);
         setDone(false);
-    }, []);
+    }, [issue.id]);
 
-    const completeToast = useCallback(() => {
-        if (completeTimeout.current) {
-            clearTimeout(completeTimeout.current);
-        }
-        openTodoToast({icon: 'check', message: t('todo.toast.completed'), undo: undoCompleteTodo});
-
-        setHidden(true);
-
-        const targetIssueId = issue.id;
-        completeTimeout.current = setTimeout(async () => {
-            completeTimeout.current = null;
-            const result = await complete(targetIssueId);
-            if (result && result.error) {
-                undoCompleteTodo();
-            }
-        }, UNDO_DELAY_MS);
-    }, [complete, openTodoToast, issue.id, t, undoCompleteTodo]);
-
-    // startComplete shows the task as done for a moment, then completes it with the undo toast.
+    // startComplete shows the task as done for a moment, then hides it with the undo toast. It is
+    // completed when the time to undo is over.
     const startComplete = useCallback(() => {
+        const id = issue.id;
         setDone(true);
-        setTimeout(completeToast, COMPLETE_ANIMATION_MS);
-    }, [completeToast]);
+        schedulePending(id, () => dispatch(closeIssue(id, complete, undoCompleteTodo)), COMPLETE_ANIMATION_MS + UNDO_DELAY_MS);
+        clearTimeout(animationTimeout.current);
+        animationTimeout.current = setTimeout(() => {
+            openTodoToast({icon: 'check', message: t('todo.toast.completed'), undo: undoCompleteTodo});
+            setHidden(true);
+        }, COMPLETE_ANIMATION_MS);
+    }, [complete, dispatch, issue.id, openTodoToast, t, undoCompleteTodo]);
 
     const declineTodo = useCallback(async () => {
         const confirmFn = typeof window === 'undefined' ? null : window.confirm;
@@ -127,17 +109,11 @@ export default function useItemActions({issue, complete, decline, remove, reques
             return;
         }
 
-        if (removeTimeout.current) {
-            clearTimeout(removeTimeout.current);
-        }
         openTodoToast({icon: 'trash-can-outline', message: t('todo.toast.deleted'), undo: undoRemoveTodo});
         setHidden(true);
-        const targetIssueId = issue.id;
-        removeTimeout.current = setTimeout(() => {
-            removeTimeout.current = null;
-            remove(targetIssueId).catch(undoRemoveTodo);
-        }, UNDO_DELAY_MS);
-    }, [foreignUserName, isReceivedTask, isSentTask, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
+        const id = issue.id;
+        schedulePending(id, () => dispatch(closeIssue(id, remove, undoRemoveTodo)), UNDO_DELAY_MS);
+    }, [dispatch, foreignUserName, isReceivedTask, isSentTask, issue.id, remove, openTodoToast, t, undoRemoveTodo]);
 
-    return {done, setDone, hidden, completeToast, startComplete, declineTodo, handleRequestHelp, removeTodo};
+    return {done, hidden, startComplete, declineTodo, handleRequestHelp, removeTodo};
 }

@@ -72,6 +72,12 @@ type ListManager interface {
 	GetUserName(userID string) string
 	// GetHistory returns the completed / deleted todos of userID within the retention period
 	GetHistory(userID string) (*HistoryResponse, error)
+	// ReopenIssue puts a todo that userID completed or deleted back into the open lists
+	ReopenIssue(userID, issueID string) (*ReopenResult, error)
+	// SetIssueNoticePostID stores the card of the requester's DM that later cards reply to
+	SetIssueNoticePostID(issueID, postID string) error
+	// RecordNoticePost stores that card for a todo userID just closed, to be used when reopening it
+	RecordNoticePost(userID, issueID, postID string)
 }
 
 // Plugin implements the interface expected by the Mattermost server to communicate between the server and plugin processes.
@@ -150,6 +156,7 @@ func (p *Plugin) initializeAPI() {
 	p.router.HandleFunc("/add", p.checkAuth(p.handleAdd)).Methods(http.MethodPost)
 	p.router.HandleFunc("/lists", p.checkAuth(p.handleLists)).Methods(http.MethodGet)
 	p.router.HandleFunc("/history", p.checkAuth(p.handleHistory)).Methods(http.MethodGet)
+	p.router.HandleFunc("/reopen", p.checkAuth(p.handleReopen)).Methods(http.MethodPost)
 	p.router.HandleFunc("/remove", p.checkAuth(p.handleRemove)).Methods(http.MethodPost)
 	p.router.HandleFunc("/complete", p.checkAuth(p.handleComplete)).Methods(http.MethodPost)
 	p.router.HandleFunc("/accept", p.checkAuth(p.handleAccept)).Methods(http.MethodPost)
@@ -931,7 +938,7 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		headerKey = "dm.completed_todo_by_requester_card"
 	}
 	headerMessage := p.localizeForUser(foreignID, headerKey, userName)
-	p.PostBotCardDM(foreignID, &CardNotification{
+	card := &CardNotification{
 		CardType:      CardTypeCompleted,
 		HeaderMessage: headerMessage,
 		Todo:          issue.Message,
@@ -941,7 +948,12 @@ func (p *Plugin) handleComplete(w http.ResponseWriter, r *http.Request) {
 		ActorName:     userName,
 		Requester:     requester,
 		Assignee:      assignee,
-	})
+	}
+	if listToUpdate == OutListKey {
+		p.PostBotCardDM(foreignID, card)
+		return
+	}
+	p.listManager.RecordNoticePost(userID, issue.ID, p.postRequesterNotice(foreignID, issue.NoticePostID, card))
 }
 
 func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
@@ -1024,6 +1036,10 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	list := InListKey
 	cardType := CardTypeDeleted
 	headerKey := "dm.deleted_todo_card"
+	// The requester reading about the assignee's deletion needs different wording (added in this fork).
+	if isSender {
+		headerKey = "dm.deleted_todo_by_assignee_card"
+	}
 	if declined {
 		list = OutListKey
 		cardType = CardTypeDeclined
@@ -1033,7 +1049,7 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 	p.sendRefreshEvent(foreignID, []string{list})
 
 	headerMessage := p.localizeForUser(foreignID, headerKey, userName)
-	p.PostBotCardDM(foreignID, &CardNotification{
+	card := &CardNotification{
 		CardType:      cardType,
 		HeaderMessage: headerMessage,
 		Todo:          issue.Message,
@@ -1043,7 +1059,13 @@ func (p *Plugin) handleRemove(w http.ResponseWriter, r *http.Request) {
 		ActorName:     userName,
 		Requester:     requester,
 		Assignee:      assignee,
-	})
+	}
+	// Only the assignee of an accepted todo can reopen it, so only that notice starts a thread.
+	if !isSender || declined {
+		p.PostBotCardDM(foreignID, card)
+		return
+	}
+	p.listManager.RecordNoticePost(userID, removeRequest.ID, p.postRequesterNotice(foreignID, issue.NoticePostID, card))
 }
 
 func (p *Plugin) handleBump(w http.ResponseWriter, r *http.Request) {

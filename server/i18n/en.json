@@ -4,6 +4,7 @@
     "card.you": "You",
     "card.person": "@%s",
     "card.relation": "%s → %s",
+    "card.mention": "@%s %s",
     "card.own_task": "Your own Todo",
     "card.no_description": "No description",
     "card.due": "Due: %s",
@@ -79,8 +80,11 @@
     "dm.completed_todo": "@%s completed a Todo you sent: %s",
     "dm.completed_todo_card": "@%s completed the Todo you requested",
     "dm.completed_todo_by_requester_card": "@%s completed the Todo they requested of you",
+    "dm.reopened_todo_card": "@%s reopened the completed Todo you requested",
+    "dm.restored_todo_card": "@%s restored the deleted Todo you requested",
     "dm.removed_received_todo": "@%s removed a Todo you received: %s",
     "dm.deleted_todo_card": "@%s deleted the Todo you received",
+    "dm.deleted_todo_by_assignee_card": "@%s deleted the Todo you requested",
     "dm.declined_sent_todo": "@%s declined a Todo you sent: %s",
     "dm.edited_todo_card": "@%s edited a Todo",
     "dm.removed_from_todo_card": "@%s removed you from this Todo",
@@ -90,6 +94,8 @@
     "thread.popped_todo": "@%s popped a todo attached to this thread",
     "thread.completed_todo": "@%s completed a todo attached to this thread",
     "thread.removed_todo": "@%s removed a todo attached to this thread",
+    "thread.reopened_todo": "@%s reopened a completed todo attached to this thread",
+    "thread.restored_todo": "@%s restored a deleted todo attached to this thread",
     "thread.accepted_todo": "@%s accepted a todo attached to this thread",
     "thread.declined_todo": "@%s declined a todo attached to this thread"
 }

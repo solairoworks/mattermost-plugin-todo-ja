@@ -22,9 +22,10 @@ import {
     REMOVE_EDITING_TODO,
     GET_ALL_ISSUES,
     GET_HISTORY,
+    REMOVE_LISTED_ISSUE,
 } from './action_types';
 
-import {getPluginServerRoute, getShowRHSAction} from './selectors';
+import {getAllIssues, getPluginServerRoute, getShowRHSAction, getTodoToast} from './selectors';
 import {t} from './i18n';
 import {isSelfQuery, pinUserFirst} from './user_display';
 import {resolveDueColors} from './task_dates';
@@ -41,9 +42,10 @@ const showRequestError = (dispatch, key) => {
 
 // postToServer sends a request to the plugin server and shows an error toast when it fails.
 // It resolves to {data: true} on success and {error} on failure.
-const postToServer = async (dispatch, getState, path, method, body, errorKey) => {
+const postToServer = async (dispatch, getState, path, method, body, errorKey, options = {}) => {
     try {
         const resp = await fetch(getPluginServerRoute(getState()) + path, Client4.getOptions({
+            ...options,
             method,
             body: JSON.stringify(body),
         }));
@@ -259,6 +261,7 @@ export const remove = (id, postId = '') => async (dispatch, getState) => {
     const resp = await fetch(getPluginServerRoute(getState()) + '/remove', Client4.getOptions({
         method: 'post',
         body: JSON.stringify(body),
+        keepalive: true,
     }));
     if (!resp.ok) {
         showRequestError(dispatch, 'todo.error.remove');
@@ -281,7 +284,43 @@ export const decline = (id, postId = '') => async (dispatch, getState) => {
 };
 
 export const complete = (id) => async (dispatch, getState) => {
-    return postToServer(dispatch, getState, '/complete', 'post', {id}, 'todo.error.complete');
+    return postToServer(dispatch, getState, '/complete', 'post', {id}, 'todo.error.complete', {keepalive: true});
+};
+
+// closeIssue (added in this fork) sends a completion or deletion whose time to undo is over. send
+// is complete or remove, and undo is the toast button of this action.
+export const closeIssue = (id, send, undo) => async (dispatch, getState) => {
+    // The "undo" of the toast can no longer do anything.
+    const toast = getTodoToast(getState());
+    if (toast && toast.undo === undo) {
+        dispatch(closeTodoToast());
+    }
+
+    // Nothing is left to do when the task was closed somewhere else in the meantime.
+    const lists = getAllIssues(getState()) || {};
+    const listed = [lists.my, lists.in, lists.out].some((issues) => (issues || []).some((issue) => issue.id === id));
+    if (!listed) {
+        return;
+    }
+
+    // The task leaves the lists at once, so it does not show up again in another view meanwhile.
+    dispatch({type: REMOVE_LISTED_ISSUE, id});
+    try {
+        await send(id);
+    } catch (error) {
+        // The action has already shown the error; the reload below brings the task back.
+    }
+    await Promise.all([dispatch(fetchAllIssueLists()), dispatch(fetchHistory())]);
+};
+
+// reopenIssue (added in this fork) puts a completed or deleted task back into the lists.
+export const reopenIssue = (id) => async (dispatch, getState) => {
+    const result = await postToServer(dispatch, getState, '/reopen', 'post', {id}, 'todo.error.reopen');
+    await Promise.all([dispatch(fetchAllIssueLists()), dispatch(fetchHistory())]);
+    if (!result.error) {
+        dispatch(openTodoToast({icon: 'check', message: t('todo.toast.reopened')}));
+    }
+    return result;
 };
 
 export const accept = (id, postId = '') => async (dispatch, getState) => {

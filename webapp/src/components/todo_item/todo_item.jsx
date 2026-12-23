@@ -55,7 +55,7 @@ function TodoItem(props) {
     const showAcceptControls = canAccept(list) && !issue.accepted;
     const allowAssignControl = !isReceivedTask && canAssign(list, issue);
 
-    const {done, setDone, hidden, completeToast, startComplete, declineTodo, handleRequestHelp, removeTodo} = useItemActions({
+    const {done, hidden, startComplete, declineTodo, handleRequestHelp, removeTodo} = useItemActions({
         issue,
         complete,
         decline,
@@ -135,8 +135,7 @@ function TodoItem(props) {
                         <CompleteButton
                             active={done}
                             theme={theme}
-                            markAsDone={() => setDone(true)}
-                            completeToast={completeToast}
+                            onComplete={startComplete}
                         />
                     )}
                     <RankBadge rank={issueMeta.rank}/>

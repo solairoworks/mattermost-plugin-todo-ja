@@ -15,6 +15,7 @@ import {
     REMOVE_EDITING_TODO,
     GET_ALL_ISSUES,
     GET_HISTORY,
+    REMOVE_LISTED_ISSUE,
     RECEIVED_SHOW_RHS_ACTION,
     UPDATE_RHS_STATE,
     SET_RHS_VISIBLE,
@@ -103,6 +104,11 @@ const allIssues = (state = {my: [], in: [], out: []}, action) => {
     switch (action.type) {
     case GET_ALL_ISSUES:
         return action.data ?? state;
+    case REMOVE_LISTED_ISSUE: {
+        // Added in this fork: a task being completed or deleted leaves every list at once.
+        const without = (issues) => (issues || []).filter((issue) => issue.id !== action.id);
+        return {...state, my: without(state.my), in: without(state.in), out: without(state.out)};
+    }
     default:
         return state;
     }

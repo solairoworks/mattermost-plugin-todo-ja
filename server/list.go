@@ -90,7 +90,7 @@ func oppositeHistoryList(list string) string {
 
 // recordHistory stores a snapshot of issue in the history of userID. Errors are only logged so that
 // history problems never block the todo operation itself.
-func (l *listManager) recordHistory(userID string, issue *Issue, list, status, otherUserID, actorID string) {
+func (l *listManager) recordHistory(userID string, issue *Issue, list, status, otherUserID, actorID string, restore *RestoreInfo) {
 	if userID == "" || issue == nil {
 		return
 	}
@@ -109,6 +109,7 @@ func (l *listManager) recordHistory(userID string, issue *Issue, list, status, o
 	}
 
 	entry := newHistoryEntry(issue, list, status, otherName, actorName)
+	entry.Restore = restore
 	if err := l.history.AddEntry(userID, entry, days); err != nil {
 		l.api.LogError("cannot record todo history", "user_id", userID, "err", err.Error())
 	}
@@ -116,14 +117,20 @@ func (l *listManager) recordHistory(userID string, issue *Issue, list, status, o
 
 // recordHistoryForBoth records the closing of a todo for the user and, if any, the other party
 func (l *listManager) recordHistoryForBoth(userID string, ownIssue *Issue, ownList string, ir *IssueRef, foreignIssue *Issue, status string) {
-	if ownIssue == nil {
-		ownIssue = foreignIssue
-	}
 	foreignUserID := ""
 	if ir != nil {
 		foreignUserID = ir.ForeignUserID
 	}
-	l.recordHistory(userID, ownIssue, ownList, status, foreignUserID, userID)
+	// Only an assignee who closed an accepted todo can reopen it, which takes both copies.
+	var restore *RestoreInfo
+	if ownList == HistoryListIn && status != HistoryStatusDeclined && foreignUserID != "" &&
+		ownIssue != nil && ownIssue.Accepted && foreignIssue != nil {
+		restore = &RestoreInfo{RequesterID: foreignUserID, Issue: ownIssue, ForeignIssue: foreignIssue}
+	}
+	if ownIssue == nil {
+		ownIssue = foreignIssue
+	}
+	l.recordHistory(userID, ownIssue, ownList, status, foreignUserID, userID, restore)
 
 	if foreignUserID == "" {
 		return
@@ -131,7 +138,7 @@ func (l *listManager) recordHistoryForBoth(userID string, ownIssue *Issue, ownLi
 	if foreignIssue == nil {
 		foreignIssue = ownIssue
 	}
-	l.recordHistory(foreignUserID, foreignIssue, oppositeHistoryList(ownList), status, userID, userID)
+	l.recordHistory(foreignUserID, foreignIssue, oppositeHistoryList(ownList), status, userID, userID, nil)
 }
 
 func (l *listManager) GetHistory(userID string) (*HistoryResponse, error) {
@@ -147,6 +154,10 @@ func (l *listManager) GetHistory(userID string) (*HistoryResponse, error) {
 	entries, err := l.history.GetEntries(userID, days)
 	if err != nil {
 		return nil, err
+	}
+	for _, e := range entries {
+		e.Restorable = isRestorable(e)
+		e.Restore = nil
 	}
 	resp.Entries = entries
 	return resp, nil
@@ -302,6 +313,9 @@ func (l *listManager) CompleteIssue(userID, issueID string) (issue *Issue, forei
 		if issue != nil && issue.BotPostID != "" && foreignIssue.BotPostID == "" {
 			foreignIssue.BotPostID = issue.BotPostID
 		}
+		if issue != nil {
+			foreignIssue.NoticePostID = issue.NoticePostID
+		}
 		issue = foreignIssue
 	}
 
@@ -439,7 +453,7 @@ func (l *listManager) ChangeAssignment(issueID string, userID string, sendTo str
 				oldBotPostID = removedIssue.BotPostID
 			}
 			// The previous assignee loses the todo: keep it in their deleted history
-			l.recordHistory(ir.ForeignUserID, removedIssue, HistoryListIn, HistoryStatusDeleted, userID, userID)
+			l.recordHistory(ir.ForeignUserID, removedIssue, HistoryListIn, HistoryStatusDeleted, userID, userID, nil)
 		}
 	}
 
@@ -611,6 +625,9 @@ func (l *listManager) PopIssue(userID string) (issue *Issue, foreignID string, e
 	} else if foreignIssue != nil {
 		if issue != nil && issue.BotPostID != "" && foreignIssue.BotPostID == "" {
 			foreignIssue.BotPostID = issue.BotPostID
+		}
+		if issue != nil {
+			foreignIssue.NoticePostID = issue.NoticePostID
 		}
 		issue = foreignIssue
 	}

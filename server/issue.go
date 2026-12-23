@@ -26,6 +26,11 @@ type Issue struct {
 	EditedBy string `json:"edited_by,omitempty"`
 	EditedAt int64  `json:"edited_at,omitempty"`
 
+	// NoticePostID is the card in the requester's DM that told them the assignee completed or
+	// deleted this todo before it was reopened (added in this fork). Later cards about the todo
+	// are replies in its thread. Only the assignee's copy has it.
+	NoticePostID string `json:"notice_post_id,omitempty"`
+
 	// TaskMeta holds the optional due date, due time and rank (added in this fork).
 	TaskMeta
 }
