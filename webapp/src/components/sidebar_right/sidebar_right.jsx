@@ -76,6 +76,7 @@ class SidebarRight extends React.PureComponent {
             bump: PropTypes.func.isRequired,
             fetchAllIssueLists: PropTypes.func.isRequired,
             fetchHistory: PropTypes.func,
+            ensureConfig: PropTypes.func.isRequired,
             openAddCard: PropTypes.func.isRequired,
             closeAddCard: PropTypes.func.isRequired,
             openAssigneeModal: PropTypes.func.isRequired,
@@ -175,6 +176,7 @@ class SidebarRight extends React.PureComponent {
         if (this.props.actions.fetchHistory) {
             this.props.actions.fetchHistory();
         }
+        this.props.actions.ensureConfig();
         this.props.actions.setVisible(true);
     }
 

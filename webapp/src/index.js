@@ -7,7 +7,7 @@ import AssigneeModal from './components/assignee_modal';
 import ReasonModal from './components/reason';
 import SidebarRight from './components/sidebar_right';
 
-import {openAddCard, setShowRHSAction, telemetry, updateConfig, setHideTeamSidebar, setRankConfig, fetchAllIssueLists, fetchHistory} from './actions';
+import {openAddCard, setShowRHSAction, telemetry, updateConfig, receiveConfig, stopConfigUpdate, fetchAllIssueLists, fetchHistory} from './actions';
 import reducer from './reducer';
 import PostTypeTodo from './components/post_type_todo';
 import TeamSidebar from './components/team_sidebar';
@@ -17,6 +17,7 @@ import {getPluginServerRoute} from './selectors';
 import {setI18nStore, t} from './i18n';
 
 let activityFunc;
+let stopRetries;
 let lastActivityTime = Number.MAX_SAFE_INTEGER;
 const activityTimeout = 60 * 60 * 1000; // 1 hour
 const {id: pluginId} = manifest;
@@ -66,19 +67,24 @@ export default class Plugin {
             store.dispatch(fetchHistory());
         };
         registry.registerWebSocketEventHandler(`custom_${pluginId}_refresh`, refresh);
-        registry.registerReconnectHandler(refresh);
+        registry.registerReconnectHandler(() => {
+            refresh();
+
+            // The settings may have changed while disconnected.
+            store.dispatch(updateConfig());
+        });
 
         store.dispatch(fetchAllIssueLists(true));
 
         // register websocket event to track config changes
         const configUpdate = ({data}) => {
-            store.dispatch(setHideTeamSidebar(data.hide_team_sidebar));
-            store.dispatch(setRankConfig(data));
+            store.dispatch(receiveConfig(data));
         };
 
         registry.registerWebSocketEventHandler(`custom_${pluginId}_config_update`, configUpdate);
 
         store.dispatch(updateConfig());
+        stopRetries = () => store.dispatch(stopConfigUpdate());
 
         activityFunc = () => {
             const now = new Date().getTime();
@@ -100,6 +106,9 @@ export default class Plugin {
 
     deinitialize() {
         document.removeEventListener('click', activityFunc);
+        if (stopRetries) {
+            stopRetries();
+        }
     }
 }
 
