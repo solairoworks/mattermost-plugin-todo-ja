@@ -27,7 +27,7 @@ import {
     CLOSE_REASON_MODAL,
 } from './action_types';
 
-import {getAllIssues, getPluginServerRoute, getShowRHSAction, getTodoToast} from './selectors';
+import {getAllIssues, getPluginServerRoute, getShowRHSAction, getTodoToast, isRhsVisible} from './selectors';
 import {createConfigLoader, readConfig} from './config_loader';
 import {t} from './i18n';
 import {isSelfQuery, pinUserFirst} from './user_display';
@@ -39,7 +39,7 @@ import {normalizeBusinessCalendar, normalizeDueDateShortcuts} from './due_shortc
 const showRequestError = (dispatch, key) => {
     dispatch({
         type: OPEN_TODO_TOAST,
-        message: {icon: 'alert-circle-outline', message: t(key)},
+        message: {icon: 'alert-circle-outline', message: t(key), important: true},
     });
 };
 
@@ -104,7 +104,15 @@ export const closeAddCard = () => (dispatch) => {
     });
 };
 
-export const openTodoToast = (message) => (dispatch) => {
+// isKeptToast (added in this fork) tells whether a toast must not be missed: a failure, or one that
+// stays until it is closed. It is shown on the next opening when the sidebar is closed.
+const isKeptToast = (toast) => Boolean(toast && (toast.important || toast.persist));
+
+export const openTodoToast = (message) => (dispatch, getState) => {
+    // The sidebar was closed before the action ended: telling it on the next opening is too late.
+    if (!isRhsVisible(getState()) && !isKeptToast(message)) {
+        return;
+    }
     dispatch({
         type: OPEN_TODO_TOAST,
         message,
@@ -115,6 +123,13 @@ export const closeTodoToast = () => (dispatch) => {
     dispatch({
         type: CLOSE_TODO_TOAST,
     });
+};
+
+// leaveTodoToast (added in this fork) forgets the toast on screen when the sidebar is closed.
+export const leaveTodoToast = () => (dispatch, getState) => {
+    if (!isKeptToast(getTodoToast(getState()))) {
+        dispatch(closeTodoToast());
+    }
 };
 
 export const setAssignees = (assignees) => (dispatch) => {

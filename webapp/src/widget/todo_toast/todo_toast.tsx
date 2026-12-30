@@ -14,6 +14,9 @@ export type TodoToastProps = {
 
         // Stays until it is closed (added in this fork).
         persist?: boolean;
+
+        // Shown again on the next opening if the sidebar is closed meanwhile (added in this fork).
+        important?: boolean;
     } | null;
     closeTodoToast: () => void;
 };

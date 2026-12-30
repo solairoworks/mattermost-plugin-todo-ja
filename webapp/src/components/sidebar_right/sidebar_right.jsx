@@ -83,6 +83,7 @@ class SidebarRight extends React.PureComponent {
             setVisible: PropTypes.func.isRequired,
             telemetry: PropTypes.func.isRequired,
             closeTodoToast: PropTypes.func,
+            leaveTodoToast: PropTypes.func.isRequired,
         }).isRequired,
     };
 
@@ -183,6 +184,7 @@ class SidebarRight extends React.PureComponent {
     componentWillUnmount() {
         document.removeEventListener('keydown', this.handleKeypress);
         this.props.actions.setVisible(false);
+        this.props.actions.leaveTodoToast();
     }
 
     handleKeypress = (e) => {
