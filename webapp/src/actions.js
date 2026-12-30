@@ -28,6 +28,7 @@ import {
 } from './action_types';
 
 import {getAllIssues, getPluginServerRoute, getShowRHSAction, getTodoToast} from './selectors';
+import {createConfigLoader, readConfig} from './config_loader';
 import {t} from './i18n';
 import {isSelfQuery, pinUserFirst} from './user_display';
 import {resolveDueColors} from './task_dates';
@@ -69,6 +70,9 @@ export const openAddCard = (postID, prefill = null) => (dispatch) => {
         postID,
         prefill,
     });
+
+    // The form shows the rank field once the settings are there.
+    dispatch(ensureConfig());
 };
 
 // Records which button of a declined card was pressed, so the buttons stay hidden (added in this fork).
@@ -416,19 +420,31 @@ export function setRankConfig(data) {
     };
 }
 
-export const updateConfig = () => async (dispatch, getState) => {
-    let data;
-    try {
-        const resp = await fetch(getPluginServerRoute(getState()) + '/config', Client4.getOptions({
-            method: 'get',
-        }));
-        data = await resp.json();
-    } catch (error) {
-        return {error};
+// Added in this fork: loads the settings with retries (see config_loader.js). It is created on first
+// use because it needs the store.
+let configLoader = null;
+const getConfigLoader = (dispatch, getState) => {
+    if (!configLoader) {
+        configLoader = createConfigLoader(
+            async () => readConfig(await fetch(getPluginServerRoute(getState()) + '/config', Client4.getOptions({
+                method: 'get',
+            }))),
+            (data) => {
+                dispatch(setHideTeamSidebar(data.hide_team_sidebar));
+                dispatch(setRankConfig(data));
+            },
+        );
     }
-
-    dispatch(setHideTeamSidebar(data.hide_team_sidebar));
-    dispatch(setRankConfig(data));
-
-    return {data};
+    return configLoader;
 };
+
+// updateConfig requests the settings from the server.
+export const updateConfig = () => (dispatch, getState) => getConfigLoader(dispatch, getState).load();
+
+// ensureConfig requests them only when they could not be loaded yet.
+export const ensureConfig = () => (dispatch, getState) => getConfigLoader(dispatch, getState).ensure();
+
+// receiveConfig stores the settings the server sent after a change.
+export const receiveConfig = (data) => (dispatch, getState) => getConfigLoader(dispatch, getState).receive(data);
+
+export const stopConfigUpdate = () => (dispatch, getState) => getConfigLoader(dispatch, getState).stop();
