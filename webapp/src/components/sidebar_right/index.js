@@ -5,7 +5,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
 import {getSiteURL, getTodoToast, getMyIssues, getInIssues, getOutIssues, getHistory, getRhsState} from '../../selectors';
-import {remove, fetchAllIssueLists, fetchHistory, ensureConfig, openAssigneeModal, openAddCard, closeAddCard, complete, bump, accept, telemetry, setRhsVisible} from '../../actions';
+import {remove, fetchAllIssueLists, fetchHistory, ensureConfig, openAssigneeModal, openAddCard, closeAddCard, complete, bump, accept, telemetry, setRhsVisible, closeTodoToast, leaveTodoToast} from '../../actions';
 
 import SidebarRight from './sidebar_right.jsx';
 
@@ -36,6 +36,8 @@ function mapDispatchToProps(dispatch) {
             openAssigneeModal,
             telemetry,
             setVisible: setRhsVisible,
+            closeTodoToast,
+            leaveTodoToast,
         }, dispatch),
     };
 }
