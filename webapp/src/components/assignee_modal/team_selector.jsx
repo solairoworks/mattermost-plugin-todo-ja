@@ -1,38 +1,57 @@
 // Added in this fork: chooses the team whose members are offered as assignees. Teams the user has
-// not joined are loaded only when asked for.
+// not joined are loaded only when the last item of the list is chosen.
 
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
 import {useDispatch, useSelector} from 'react-redux';
+import Select from 'react-select';
 
 import {getMyTeams} from 'mattermost-redux/selectors/entities/teams';
 
 import {fetchOtherPublicTeams} from '../../actions';
 import {useTranslate} from '../../i18n';
 import {sortTeams} from '../../teams';
+import {getSelectStyles} from '../user_selector/select_styles';
 
 import './team_selector.scss';
 
-const renderTeam = (team) => (
-    <option
-        key={team.id}
-        value={team.id}
-    >
-        {team.display_name}
-    </option>
-);
+// The last item of the list, by the state of loading the teams the user has not joined.
+const LAST_ITEMS = {
+    initial: {label: 'todo.assignee_modal.teams_show'},
+    loading: {label: 'todo.assignee_modal.teams_loading', isDisabled: true},
+    error: {label: 'todo.assignee_modal.teams_error'},
+    loaded: {label: 'todo.assignee_modal.teams_none', isDisabled: true},
+};
 
-export default function TeamSelector({teamId, onChange}) {
+const toOption = (team) => ({value: team.id, label: team.display_name});
+
+// The last item stays in the list while searching.
+const filterOption = ({data}, input) => data.isLast || data.label.toLowerCase().includes(input.trim().toLowerCase());
+
+const getStyles = (theme) => {
+    const styles = getSelectStyles(theme);
+    return {
+        ...styles,
+        option: (base, state) => ({
+            ...styles.option(base, state),
+            ...(state.data.isLast && {
+                color: state.isDisabled ? theme.centerChannelColor : theme.linkColor || theme.buttonBg,
+                borderTop: '1px solid rgba(var(--center-channel-color-rgb), 0.16)',
+            }),
+        }),
+    };
+};
+
+export default function TeamSelector({teamId, onChange, theme}) {
     const t = useTranslate();
     const dispatch = useDispatch();
     const myTeams = useSelector(getMyTeams);
-    const joinedTeams = useMemo(() => sortTeams(myTeams), [myTeams]);
+    const joined = useMemo(() => sortTeams(myTeams).map(toOption), [myTeams]);
 
-    // status: '' (not asked for), 'loading', 'loaded' or 'error'.
-    const [status, setStatus] = useState('');
-    const [otherTeams, setOtherTeams] = useState([]);
+    const [status, setStatus] = useState('initial');
+    const [others, setOthers] = useState([]);
+    const [isOpen, setIsOpen] = useState(false);
 
-    const select = useRef(null);
     const mounted = useRef(true);
     useEffect(() => {
         mounted.current = true;
@@ -41,9 +60,7 @@ export default function TeamSelector({teamId, onChange}) {
         };
     }, []);
 
-    const showOtherTeams = async () => {
-        // The button goes away, so the focus moves to the selector it adds teams to.
-        select.current.focus();
+    const loadOthers = async () => {
         setStatus('loading');
         let teams = [];
         let result = 'loaded';
@@ -53,19 +70,26 @@ export default function TeamSelector({teamId, onChange}) {
             result = 'error';
         }
         if (mounted.current) {
-            setOtherTeams(teams);
+            setOthers(teams.map(toOption));
             setStatus(result);
         }
     };
 
-    let note = '';
-    if (status === 'loading') {
-        note = t('todo.assignee_modal.teams_loading');
-    } else if (status === 'error') {
-        note = t('todo.assignee_modal.teams_error');
-    } else if (status === 'loaded') {
-        note = t(otherTeams.length > 0 ? 'todo.assignee_modal.teams_shown' : 'todo.assignee_modal.teams_none');
-    }
+    // The list stays open while the other teams are added to it.
+    const choose = (option) => {
+        if (option.isLast) {
+            loadOthers();
+            return;
+        }
+        setIsOpen(false);
+        onChange(option.value);
+    };
+
+    const lastItem = LAST_ITEMS[status];
+    const options = others.length > 0 ? [
+        {label: t('todo.assignee_modal.teams_joined'), options: joined},
+        {label: t('todo.assignee_modal.teams_public'), options: others},
+    ] : [...joined, {...lastItem, value: '', label: t(lastItem.label), isLast: true}];
 
     return (
         <div className='todo-team-selector'>
@@ -75,36 +99,21 @@ export default function TeamSelector({teamId, onChange}) {
             >
                 {t('todo.assignee_modal.team')}
             </label>
-            <select
-                ref={select}
-                id='todo-assignee-team'
-                className='todo-team-selector__select'
-                value={teamId}
-                onChange={(e) => onChange(e.target.value)}
-            >
-                {otherTeams.length > 0 ? (
-                    <>
-                        <optgroup label={t('todo.assignee_modal.teams_joined')}>
-                            {joinedTeams.map(renderTeam)}
-                        </optgroup>
-                        <optgroup label={t('todo.assignee_modal.teams_public')}>
-                            {otherTeams.map(renderTeam)}
-                        </optgroup>
-                    </>
-                ) : joinedTeams.map(renderTeam)}
-            </select>
-            <div className='todo-team-selector__footer'>
-                {(status === '' || status === 'error') && (
-                    <button
-                        type='button'
-                        className='todo-team-selector__show'
-                        onClick={showOtherTeams}
-                    >
-                        {t('todo.assignee_modal.teams_show')}
-                    </button>
-                )}
-                <span role='status'>{note}</span>
-            </div>
+            <Select
+                inputId='todo-assignee-team'
+                value={[...joined, ...others].find((option) => option.value === teamId) || null}
+                options={options}
+                onChange={choose}
+                filterOption={filterOption}
+                menuIsOpen={isOpen}
+                onMenuOpen={() => setIsOpen(true)}
+                onMenuClose={() => setIsOpen(false)}
+                closeMenuOnSelect={false}
+                blurInputOnSelect={false} // Otherwise the list closes on touch screens.
+                noOptionsMessage={() => t('todo.assignee_modal.teams_no_match')}
+                placeholder={''}
+                styles={getStyles(theme)}
+            />
             <label
                 className='todo-team-selector__label'
                 htmlFor='todo-assignee-input'
@@ -118,4 +127,5 @@ export default function TeamSelector({teamId, onChange}) {
 TeamSelector.propTypes = {
     teamId: PropTypes.string.isRequired,
     onChange: PropTypes.func.isRequired,
+    theme: PropTypes.object.isRequired,
 };
