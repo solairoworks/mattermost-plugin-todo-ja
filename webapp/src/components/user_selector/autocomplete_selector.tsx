@@ -42,6 +42,8 @@ export type Props = {
     theme: Theme;
     siteURL?: string;
     isDisabled?: boolean;
+    autoFocus?: boolean;
+    inputId?: string;
 };
 
 type OptionRowProps = {
@@ -168,6 +170,8 @@ export default class AutocompleteSelector extends Component<Props> {
         theme: PropTypes.object.isRequired,
         siteURL: PropTypes.string,
         isDisabled: PropTypes.bool,
+        autoFocus: PropTypes.bool,
+        inputId: PropTypes.string,
     };
 
     getOptionValue = (option: UserOption) => (option ? option.id : '');
@@ -243,11 +247,13 @@ export default class AutocompleteSelector extends Component<Props> {
     };
 
     render() {
-        const {value, placeholder, loadOptions, theme, isDisabled, isMulti} = this.props;
+        const {value, placeholder, loadOptions, theme, isDisabled, isMulti, autoFocus, inputId} = this.props;
         const colorStyles = getColorStyles(theme);
 
         return (
             <AsyncSelect
+                autoFocus={Boolean(autoFocus)}
+                inputId={inputId}
                 cacheOptions={true}
                 defaultOptions={true}
                 isClearable={true}
