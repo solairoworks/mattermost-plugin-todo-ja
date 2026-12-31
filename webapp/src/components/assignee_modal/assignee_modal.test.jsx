@@ -40,26 +40,26 @@ describe('the assignee popup', () => {
     let container;
     let root;
 
-    const teamSelect = () => container.querySelector('select');
+    const teamInput = () => container.querySelector('#todo-assignee-team');
     const input = () => container.querySelector('#todo-assignee-input');
     const button = (label) => [...container.querySelectorAll('button')].find((item) => item.textContent === label);
     const click = (element) => act(async () => element.click());
-    const teamIds = () => [...teamSelect().options].map((option) => option.value);
+    const options = () => [...container.querySelectorAll('[role="option"]')];
+    const labels = () => options().map((option) => option.textContent);
 
-    const chooseTeam = (id) => act(async () => {
-        teamSelect().value = id;
-        teamSelect().dispatchEvent(new Event('change', {bubbles: true}));
-    });
-
-    // Opens the list of candidates and returns their elements.
-    const candidates = async () => {
+    // Opens the list of a selector and returns its options.
+    const openList = async (element) => {
         await act(async () => {
-            input().focus();
-            input().dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}));
+            element.focus();
+            element.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}));
         });
-        return [...container.querySelectorAll('[role="option"]')];
+        return options();
     };
-    const pick = async (name) => click((await candidates()).find((option) => option.textContent.includes(name)));
+    const pickFrom = async (element, name) => click((await openList(element)).find((option) => option.textContent.includes(name)));
+    const candidates = () => openList(input());
+    const pick = (name) => pickFrom(input(), name);
+    const chooseTeam = (name) => pickFrom(teamInput(), name);
+    const shownTeam = () => container.querySelector('.todo-team-selector').textContent;
 
     const open = async () => {
         await act(async () => {
@@ -98,9 +98,10 @@ describe('the assignee popup', () => {
 
     it('starts with the current team and the focus on the search for people', async () => {
         await open();
-        expect(teamSelect().value).toBe('home');
+        expect(shownTeam()).toContain('home');
         expect(document.activeElement).toBe(input());
-        expect(teamIds()).toEqual(['home', 'second']);
+        await openList(teamInput());
+        expect(labels()).toEqual(['home', 'second', 'todo.assignee_modal.teams_show']);
         expect(Client4.getTeams).not.toHaveBeenCalled();
     });
 
@@ -109,6 +110,8 @@ describe('the assignee popup', () => {
         await pick('home_member');
         await chooseTeam('second');
 
+        expect(options()).toHaveLength(0);
+        expect(document.activeElement).toBe(input());
         expect(container.textContent).toContain('home_member');
         const names = (await candidates()).map((option) => option.textContent).join();
         expect(names).toContain('second_member');
@@ -119,15 +122,18 @@ describe('the assignee popup', () => {
         expect(getAssignees(store.getState()).map((item) => item.username)).toEqual(['home_member', 'second_member']);
 
         await open();
-        expect(teamSelect().value).toBe('home');
+        expect(shownTeam()).toContain('home');
+        expect(shownTeam()).not.toContain('second');
     });
 
     it('adds the public teams the user has not joined and searches them through the plugin', async () => {
         await open();
-        await click(button('todo.assignee_modal.teams_show'));
-        expect(teamIds()).toEqual(['home', 'second', 'outside']);
+        await chooseTeam('todo.assignee_modal.teams_show');
 
-        await chooseTeam('outside');
+        // The list stays open with the teams added, and the chosen team does not change.
+        expect(labels()).toEqual(['home', 'second', 'outside']);
+        await click(options()[2]);
+        expect(shownTeam()).toContain('outside');
         await pick('outside_member');
         expect(global.fetch.mock.calls[0][0]).toContain('/team_users?team_id=outside&term=');
         await click(button('todo.assignee_modal.assign'));
@@ -137,10 +143,17 @@ describe('the assignee popup', () => {
     it('lets the user try again when the teams cannot be loaded', async () => {
         Client4.getTeams.mockRejectedValueOnce(new Error('offline'));
         await open();
-        await click(button('todo.assignee_modal.teams_show'));
-        expect(container.textContent).toContain('todo.assignee_modal.teams_error');
-        await click(button('todo.assignee_modal.teams_show'));
-        expect(teamIds()).toContain('outside');
+        await chooseTeam('todo.assignee_modal.teams_show');
+        expect(labels()).toEqual(['home', 'second', 'todo.assignee_modal.teams_error']);
+        await click(options()[2]);
+        expect(labels()).toContain('outside');
+    });
+
+    it('says so when there are no other public teams', async () => {
+        Client4.getTeams.mockResolvedValueOnce({teams: [team('home')], total_count: 1});
+        await open();
+        await chooseTeam('todo.assignee_modal.teams_show');
+        expect(labels()).toEqual(['home', 'second', 'todo.assignee_modal.teams_none']);
     });
 
     it('works the same when changing the assignee of a task', async () => {

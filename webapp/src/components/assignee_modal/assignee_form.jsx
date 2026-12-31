@@ -37,11 +37,6 @@ const AssigneeForm = (
 
     // The team whose members are searched. Changing it keeps the people already chosen.
     const [teamId, setTeamId] = useState(currentTeamId);
-    const [teamChanged, setTeamChanged] = useState(false);
-    const changeTeam = useCallback((id) => {
-        setTeamId(id);
-        setTeamChanged(true);
-    }, []);
     const loadUsers = useCallback((input) => autocompleteTeamUsers(input, teamId), [autocompleteTeamUsers, teamId]);
 
     const submit = useCallback(() => {
@@ -88,13 +83,13 @@ const AssigneeForm = (
                 />
                 <TeamSelector
                     teamId={teamId}
-                    onChange={changeTeam}
+                    onChange={setTeamId}
+                    theme={theme}
                 />
-                {/* The key drops the candidates of the previous team. Only the first one takes the
-                    focus, so that the team can be changed with the arrow keys. */}
+                {/* The key drops the candidates of the previous team and moves the focus here. */}
                 <AutocompleteSelector
                     key={teamId}
-                    autoFocus={!teamChanged}
+                    autoFocus={true}
                     inputId='todo-assignee-input'
                     value={isChange ? assignee : selected}
                     isMulti={!isChange}
