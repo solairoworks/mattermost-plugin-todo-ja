@@ -175,12 +175,13 @@ describe('the assignee popup', () => {
         const panel = () => container.querySelector('.todo-task-count-panel');
         expect(panel()).toBeNull();
         await pick('home_member');
+        expect(panel().textContent).toContain('todo.task_count.headinghome_membertodo.task_count.count');
         expect(panel().textContent).toContain('A1todo.task_count.no_rank2');
         expect(panel().textContent).toContain('todo.task_count.due.expired1todo.task_count.due.default2');
 
         await chooseTeam('second');
         await pick('second_member');
-        expect(panel().children).toHaveLength(2);
+        expect(panel().querySelectorAll('.todo-detail')).toHaveLength(2);
     });
 
     it('still offers the people when the task counts cannot be loaded', async () => {

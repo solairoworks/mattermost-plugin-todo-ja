@@ -67,6 +67,8 @@
     "todo.user_selector.self": "自分（{name}）",
     "todo.task_count.total": "{count}件",
     "todo.task_count.total_pending": "{count}件（未承認{pending}件含む）",
+    "todo.task_count.heading": "未処理のタスク内訳",
+    "todo.task_count.count": "件数",
     "todo.task_count.rank": "ランク",
     "todo.task_count.no_rank": "なし",
     "todo.task_count.due": "期限",

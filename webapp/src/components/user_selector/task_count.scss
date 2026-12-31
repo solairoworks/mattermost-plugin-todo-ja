@@ -1,77 +1,71 @@
-// Added in this fork: the number of open tasks of the people offered or chosen as assignees.
+// Added in this fork: the number of open tasks of the people offered or chosen as assignees. The
+// chosen people use the look of the task details (.todo-detail in task_view.scss).
 
 .todo-task-count {
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 2px 10px;
-    font-size: 12px;
-    line-height: 20px;
 
     &--line {
+        display: flex;
+        font-size: 12px;
+        line-height: 20px;
         opacity: 0.88;
     }
 
-    // The rows after the first one start below the items, not below the title.
-    &--titled {
-        position: relative;
-        padding-left: 50px;
-    }
-
-    &__title {
-        position: absolute;
-        top: 0;
-        left: 0;
-        opacity: 0.72;
-    }
-
-    &__item {
+    &__item,
+    &__group {
         display: inline-flex;
         align-items: center;
         gap: 4px;
         white-space: nowrap;
     }
 
-    &__due {
+    &__group {
+        gap: 6px;
+    }
+
+    &__badge {
         padding: 0 6px;
         font-size: 11px;
         font-weight: 700;
         line-height: 16px;
         border-radius: 3px;
     }
+
+    &__none {
+        background: rgba(var(--center-channel-color-rgb), 0.12);
+    }
 }
 
 .todo-task-count-panel {
-    max-height: min(240px, 30vh);
-    margin-top: 12px;
-    overflow-y: auto;
-    border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
-    border-radius: 4px;
+    margin-top: 16px;
 
-    &__user {
-        padding: 8px 12px;
+    &__heading {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+        font-size: 12px;
+        font-weight: 600;
+    }
 
-        & + & {
-            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+    &__users {
+        max-height: min(320px, 36vh);
+        overflow-y: auto;
+
+        .todo-detail {
+            margin: 0;
+
+            & + .todo-detail {
+                margin-top: 6px;
+            }
         }
     }
 
-    &__head {
-        display: flex;
-        gap: 8px;
-        align-items: baseline;
-        margin-bottom: 2px;
-    }
-
     &__name {
-        overflow: hidden;
+        margin-bottom: 4px;
         font-weight: 600;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    &__total {
-        flex: none;
-        font-size: 12px;
     }
 }

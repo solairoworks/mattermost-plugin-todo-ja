@@ -67,6 +67,8 @@
     "todo.user_selector.self": "{name} (you)",
     "todo.task_count.total": "{count} open",
     "todo.task_count.total_pending": "{count} open (incl. {pending} not accepted)",
+    "todo.task_count.heading": "Open Todos by rank and due date",
+    "todo.task_count.count": "Todos",
     "todo.task_count.rank": "Rank",
     "todo.task_count.no_rank": "None",
     "todo.task_count.due": "Due",
