@@ -405,4 +405,19 @@ $sent: #b0399a;
     &:focus-visible::after {
         opacity: 1;
     }
+
+    // The label is on the button itself, so there is no tooltip
+    &--labeled {
+        flex-shrink: 0;
+        gap: 5px;
+        width: auto;
+        padding: 0 10px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+
+        &::after {
+            display: none;
+        }
+    }
 }
