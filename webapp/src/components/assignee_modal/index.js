@@ -1,7 +1,7 @@
 import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 
-import {autocompleteUsers, closeAssigneeModal, setAssignees, removeAssignee, removeEditingTodo, changeAssignee} from 'actions';
+import {autocompleteUsers, fetchTaskCounts, closeAssigneeModal, setAssignees, removeAssignee, removeEditingTodo, changeAssignee} from 'actions';
 import {isAssigneeModalVisible, subMenu, getEditingTodo, getAssignees} from 'selectors';
 
 import AssigneeModal from './assignee_modal';
@@ -20,6 +20,7 @@ const mapDispatchToProps = (dispatch) => bindActionCreators({
     removeAssignee,
     close: closeAssigneeModal,
     autocompleteUsers,
+    fetchTaskCounts,
 }, dispatch);
 
 export default connect(mapStateToProps, mapDispatchToProps)(AssigneeModal);

@@ -1,0 +1,77 @@
+// Added in this fork: the number of open tasks of the people offered or chosen as assignees.
+
+.todo-task-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    font-size: 12px;
+    line-height: 20px;
+
+    &--line {
+        opacity: 0.88;
+    }
+
+    // The rows after the first one start below the items, not below the title.
+    &--titled {
+        position: relative;
+        padding-left: 50px;
+    }
+
+    &__title {
+        position: absolute;
+        top: 0;
+        left: 0;
+        opacity: 0.72;
+    }
+
+    &__item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+    }
+
+    &__due {
+        padding: 0 6px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 16px;
+        border-radius: 3px;
+    }
+}
+
+.todo-task-count-panel {
+    max-height: 240px;
+    margin-top: 12px;
+    overflow-y: auto;
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+    border-radius: 4px;
+
+    &__user {
+        padding: 8px 12px;
+
+        & + & {
+            border-top: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+
+    &__head {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        margin-bottom: 2px;
+    }
+
+    &__name {
+        overflow: hidden;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &__total {
+        flex: none;
+        font-size: 12px;
+    }
+}

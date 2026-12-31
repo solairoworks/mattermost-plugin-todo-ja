@@ -10,11 +10,15 @@ import CompassIcon from '../icons/compassIcons';
 import {MAX_BULK_ASSIGNEES} from '../../bulk_assign';
 import {useEscapeKey} from '../../hooks/useEscapeKey';
 import {useTranslate} from '../../i18n';
+import {TaskCountsContext, TaskCountPanel} from '../user_selector/task_count';
+
+import {useTaskCounts} from './use_task_counts';
 
 const AssigneeForm = (
     {
         close,
         autocompleteUsers,
+        fetchTaskCounts,
         theme,
         setAssignees,
         removeAssignee,
@@ -31,6 +35,8 @@ const AssigneeForm = (
     const isChange = Boolean(editingTodo);
     const [assignee, setAssignee] = useState(null);
     const [selected, setSelected] = useState(currentAssignees);
+
+    const {counts, loadOptions} = useTaskCounts(autocompleteUsers, fetchTaskCounts, currentAssignees);
 
     const submit = useCallback(() => {
         if (editingTodo && assignee) {
@@ -74,17 +80,20 @@ const AssigneeForm = (
                     onClick={closeModal}
                     icon={<CompassIcon icon='close'/>}
                 />
-                <AutocompleteSelector
-                    autoFocus={true}
-                    id='send_to_user'
-                    value={isChange ? assignee : selected}
-                    isMulti={!isChange}
-                    maxSelected={MAX_BULK_ASSIGNEES}
-                    loadOptions={autocompleteUsers}
-                    onChange={isChange ? setAssignee : setSelected}
-                    placeholder={''}
-                    theme={theme}
-                />
+                <TaskCountsContext.Provider value={counts}>
+                    <AutocompleteSelector
+                        autoFocus={true}
+                        id='send_to_user'
+                        value={isChange ? assignee : selected}
+                        isMulti={!isChange}
+                        maxSelected={MAX_BULK_ASSIGNEES}
+                        loadOptions={loadOptions}
+                        onChange={isChange ? setAssignee : setSelected}
+                        placeholder={''}
+                        theme={theme}
+                    />
+                    <TaskCountPanel users={isChange ? [assignee].filter(Boolean) : selected}/>
+                </TaskCountsContext.Provider>
                 {note && <div style={style.note}>{note}</div>}
                 <div
                     className='todoplugin-button-container'
@@ -115,6 +124,7 @@ AssigneeForm.propTypes = {
     close: PropTypes.func.isRequired,
     theme: PropTypes.object.isRequired,
     autocompleteUsers: PropTypes.func.isRequired,
+    fetchTaskCounts: PropTypes.func.isRequired,
     setAssignees: PropTypes.func.isRequired,
     editingTodo: PropTypes.string,
     currentAssignees: PropTypes.array.isRequired,

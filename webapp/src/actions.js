@@ -413,6 +413,21 @@ export function autocompleteUsers(username) {
     };
 }
 
+// fetchTaskCounts (added in this fork) asks how many open tasks each user has and resolves to
+// {userID: {total, pending, ranks, due}}. It throws when the request fails: the numbers are only a
+// hint, so no error is shown.
+export const fetchTaskCounts = (userIDs) => async (dispatch, getState) => {
+    const resp = await fetch(getPluginServerRoute(getState()) + '/task_counts', Client4.getOptions({
+        method: 'post',
+        body: JSON.stringify({user_ids: userIDs}),
+    }));
+    if (!resp.ok) {
+        throw new Error(`Failed to get the task counts: ${resp.status}`);
+    }
+    const {counts} = await resp.json();
+    return counts || {};
+};
+
 export function setHideTeamSidebar(payload) {
     return {
         type: SET_HIDE_TEAM_SIDEBAR_BUTTONS,

@@ -93,6 +93,8 @@ func (p *Plugin) ExecuteCommand(_ *plugin.Context, args *model.CommandArgs) (*mo
 			handler = p.runPopCommand
 		case "send":
 			handler = p.runSendCommand
+		case "status":
+			handler = p.runStatusCommand
 		case "settings":
 			handler = p.runSettingsCommand
 		default:
@@ -452,6 +454,10 @@ func (p *Plugin) getAutocompleteData(locale string) *model.AutocompleteData {
 	send.AddTextArgument(translate(locale, "command.send.user_desc"), translate(locale, "command.send.user_hint"), "")
 	send.AddTextArgument(translate(locale, "command.send.msg_desc"), translate(locale, "command.send.msg_hint"), "")
 	todo.AddCommand(send)
+
+	status := model.NewAutocompleteData("status", translate(locale, "command.status.hint"), translate(locale, "command.status.desc"))
+	status.AddTextArgument(translate(locale, "command.status.user_desc"), translate(locale, "command.status.hint"), "")
+	todo.AddCommand(status)
 
 	settings := model.NewAutocompleteData("settings", translate(locale, "command.settings.hint"), translate(locale, "command.settings.desc"))
 	summary := model.NewAutocompleteData("summary", translate(locale, "command.settings.summary.hint"), translate(locale, "command.settings.summary.desc"))

@@ -14,6 +14,7 @@ import {
 
 import {useTranslate} from '../../i18n';
 
+import {TaskCountLine} from './task_count';
 import {useUserDisplayName} from './user_display_name';
 
 export type UserOption = {
@@ -137,22 +138,38 @@ const OptionRow = ({user, siteURL, isSelected, colorStyles}: OptionRowProps) => 
                 siteURL={siteURL}
                 colorStyles={colorStyles}
             />
-            <span style={{fontWeight: 600, marginRight: '6px'}}>
-                {label}
-            </span>
-            {description && (
-                <span
-                    style={{
-                        fontSize: '12px',
-                        color: colorStyles.neutral30,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                    }}
-                >
-                    {description}
-                </span>
-            )}
+            <div style={{minWidth: 0}}>
+                <div style={{display: 'flex', alignItems: 'center'}}>
+                    <span
+                        style={{
+                            fontWeight: 600,
+                            marginRight: '6px',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {label}
+                    </span>
+                    {description && (
+                        <span
+                            style={{
+                                fontSize: '12px',
+                                color: colorStyles.neutral30,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+
+                                // The position is cut off before the name.
+                                flexShrink: 9999,
+                            }}
+                        >
+                            {description}
+                        </span>
+                    )}
+                </div>
+                <TaskCountLine userID={user.id}/>
+            </div>
         </div>
     );
 };
