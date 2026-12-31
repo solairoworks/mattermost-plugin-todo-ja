@@ -12,12 +12,13 @@ import {useEscapeKey} from '../../hooks/useEscapeKey';
 import {useTranslate} from '../../i18n';
 import {TaskCountsContext, TaskCountPanel} from '../user_selector/task_count';
 
+import TeamSelector from './team_selector';
 import {useTaskCounts} from './use_task_counts';
 
 const AssigneeForm = (
     {
         close,
-        autocompleteUsers,
+        autocompleteTeamUsers,
         fetchTaskCounts,
         theme,
         setAssignees,
@@ -26,6 +27,7 @@ const AssigneeForm = (
         changeAssignee,
         editingTodo,
         currentAssignees,
+        currentTeamId,
     },
 ) => {
     const t = useTranslate();
@@ -36,7 +38,15 @@ const AssigneeForm = (
     const [assignee, setAssignee] = useState(null);
     const [selected, setSelected] = useState(currentAssignees);
 
-    const {counts, loadOptions} = useTaskCounts(autocompleteUsers, fetchTaskCounts, currentAssignees);
+    // The team whose members are searched. Changing it keeps the people already chosen.
+    const [teamId, setTeamId] = useState(currentTeamId);
+    const [teamChanged, setTeamChanged] = useState(false);
+    const changeTeam = useCallback((id) => {
+        setTeamId(id);
+        setTeamChanged(true);
+    }, []);
+    const loadUsers = useCallback((input) => autocompleteTeamUsers(input, teamId), [autocompleteTeamUsers, teamId]);
+    const {counts, loadOptions} = useTaskCounts(loadUsers, fetchTaskCounts, currentAssignees);
 
     const submit = useCallback(() => {
         if (editingTodo && assignee) {
@@ -80,10 +90,17 @@ const AssigneeForm = (
                     onClick={closeModal}
                     icon={<CompassIcon icon='close'/>}
                 />
+                <TeamSelector
+                    teamId={teamId}
+                    onChange={changeTeam}
+                />
                 <TaskCountsContext.Provider value={counts}>
+                    {/* The key drops the candidates of the previous team. Only the first one takes the
+                        focus, so that the team can be changed with the arrow keys. */}
                     <AutocompleteSelector
-                        autoFocus={true}
-                        id='send_to_user'
+                        key={teamId}
+                        autoFocus={!teamChanged}
+                        inputId='todo-assignee-input'
                         value={isChange ? assignee : selected}
                         isMulti={!isChange}
                         maxSelected={MAX_BULK_ASSIGNEES}
@@ -123,11 +140,12 @@ const AssigneeForm = (
 AssigneeForm.propTypes = {
     close: PropTypes.func.isRequired,
     theme: PropTypes.object.isRequired,
-    autocompleteUsers: PropTypes.func.isRequired,
+    autocompleteTeamUsers: PropTypes.func.isRequired,
     fetchTaskCounts: PropTypes.func.isRequired,
     setAssignees: PropTypes.func.isRequired,
     editingTodo: PropTypes.string,
     currentAssignees: PropTypes.array.isRequired,
+    currentTeamId: PropTypes.string.isRequired,
     removeAssignee: PropTypes.func.isRequired,
     removeEditingTodo: PropTypes.func.isRequired,
     changeAssignee: PropTypes.func.isRequired,

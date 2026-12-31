@@ -175,6 +175,7 @@ func (p *Plugin) initializeAPI() {
 	p.router.HandleFunc("/change_assignment", p.checkAuth(p.handleChangeAssignment)).Methods(http.MethodPost)
 	p.router.HandleFunc("/task_counts", p.checkAuth(p.handleTaskCounts)).Methods(http.MethodPost)
 	p.router.HandleFunc("/help", p.checkAuth(p.handleHelp)).Methods(http.MethodPost)
+	p.router.HandleFunc("/team_users", p.checkAuth(p.handleTeamUsers)).Methods(http.MethodGet)
 
 	// 404 handler
 	p.router.Handle("{anything:.*}", http.NotFoundHandler())

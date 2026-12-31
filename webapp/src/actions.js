@@ -31,9 +31,13 @@ import {getAllIssues, getPluginServerRoute, getShowRHSAction, getTodoToast, isRh
 import {createConfigLoader, readConfig} from './config_loader';
 import {t} from './i18n';
 import {isSelfQuery, pinUserFirst} from './user_display';
+import {otherPublicTeams} from './teams';
 import {resolveDueColors} from './task_dates';
 import {normalizeDueTimeShortcuts} from './task_meta';
 import {normalizeBusinessCalendar, normalizeDueDateShortcuts} from './due_shortcuts';
+
+const TEAMS_PAGE_SIZE = 200;
+const TEAM_SEARCH_DELAY = 200;
 
 // showRequestError tells the user that a request to the server failed (added in this fork).
 const showRequestError = (dispatch, key) => {
@@ -393,7 +397,52 @@ export const requestHelp = (id, comment = '') => async (dispatch, getState) => {
     }
 };
 
+let latestTeamSearch = 0;
+
+// searchOtherTeamUsers finds the members of a team the user has not joined. Mattermost does not let
+// the user search them, so the plugin server does. It waits for a pause in typing, and returns
+// nothing when a newer search has started (the selector ignores the result of an old search).
+const searchOtherTeamUsers = (term, teamId) => async (dispatch, getState) => {
+    latestTeamSearch++;
+    const search = latestTeamSearch;
+    if (term) {
+        await new Promise((resolve) => setTimeout(resolve, TEAM_SEARCH_DELAY));
+        if (search !== latestTeamSearch) {
+            return [];
+        }
+    }
+
+    const query = new URLSearchParams({team_id: teamId, term: term || ''});
+    try {
+        const resp = await fetch(`${getPluginServerRoute(getState())}/team_users?${query}`, Client4.getOptions({method: 'get'}));
+        if (!resp.ok) {
+            throw new Error(`Failed to search team users: ${resp.status}`);
+        }
+        return await resp.json();
+    } catch (error) {
+        showRequestError(dispatch, 'todo.error.team_users');
+        throw error;
+    }
+};
+
+// fetchOtherPublicTeams (added in this fork) returns the public teams that the user has not joined.
+export const fetchOtherPublicTeams = () => async (dispatch, getState) => {
+    const teams = [];
+    let total = 1;
+    for (let page = 0; page * TEAMS_PAGE_SIZE < total; page++) {
+        const result = await Client4.getTeams(page, TEAMS_PAGE_SIZE, true); // eslint-disable-line no-await-in-loop
+        teams.push(...result.teams);
+        total = result.total_count;
+    }
+    return otherPublicTeams(teams, TeamSelector.getMyTeams(getState()));
+};
+
 export function autocompleteUsers(username) {
+    return (doDispatch, getState) => doDispatch(autocompleteTeamUsers(username, TeamSelector.getCurrentTeam(getState()).id));
+}
+
+// autocompleteTeamUsers (added in this fork) finds the members of any team the user can see.
+export function autocompleteTeamUsers(username, teamId) {
     return async (doDispatch, getState) => {
         const currentUser = getCurrentUser(getState());
 
@@ -402,9 +451,13 @@ export function autocompleteUsers(username) {
             return currentUser ? [currentUser] : [];
         }
 
-        const team = TeamSelector.getCurrentTeam(getState());
-        const {data} = await doDispatch(UserActions.autocompleteUsers(username, team.id));
-        const users = data.users.filter((user) => user.delete_at === 0);
+        let users;
+        if (TeamSelector.getTeamMemberships(getState())[teamId]) {
+            const {data} = await doDispatch(UserActions.autocompleteUsers(username, teamId));
+            users = data.users.filter((user) => user.delete_at === 0);
+        } else {
+            users = await doDispatch(searchOtherTeamUsers(username, teamId));
+        }
 
         // Keep the current user at the top. With an empty input, show them even
         // if the server did not return them.

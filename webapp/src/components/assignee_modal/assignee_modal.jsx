@@ -7,7 +7,7 @@ const AssigneeModal = (
     {
         visible,
         close,
-        autocompleteUsers,
+        autocompleteTeamUsers,
         fetchTaskCounts,
         theme,
         setAssignees,
@@ -16,6 +16,7 @@ const AssigneeModal = (
         changeAssignee,
         editingTodo,
         currentAssignees,
+        currentTeamId,
     },
 ) => {
     if (!visible) {
@@ -24,11 +25,12 @@ const AssigneeModal = (
 
     return (
         <AssigneeForm
-            autocompleteUsers={autocompleteUsers}
+            autocompleteTeamUsers={autocompleteTeamUsers}
             fetchTaskCounts={fetchTaskCounts}
             changeAssignee={changeAssignee}
             close={close}
             currentAssignees={currentAssignees}
+            currentTeamId={currentTeamId}
             editingTodo={editingTodo}
             setAssignees={setAssignees}
             removeAssignee={removeAssignee}
@@ -42,11 +44,12 @@ AssigneeModal.propTypes = {
     visible: PropTypes.bool.isRequired,
     close: PropTypes.func.isRequired,
     theme: PropTypes.object.isRequired,
-    autocompleteUsers: PropTypes.func.isRequired,
+    autocompleteTeamUsers: PropTypes.func.isRequired,
     fetchTaskCounts: PropTypes.func.isRequired,
     setAssignees: PropTypes.func.isRequired,
     editingTodo: PropTypes.string,
     currentAssignees: PropTypes.array.isRequired,
+    currentTeamId: PropTypes.string.isRequired,
     removeAssignee: PropTypes.func.isRequired,
     removeEditingTodo: PropTypes.func.isRequired,
     changeAssignee: PropTypes.func.isRequired,
