@@ -198,6 +198,7 @@ function TodoItem(props) {
                         {canComplete(list) && (
                             <IconButton
                                 variant='primary'
+                                showLabel={true}
                                 icon='check'
                                 label={t('todo.item.action.complete')}
                                 onClick={startComplete}
