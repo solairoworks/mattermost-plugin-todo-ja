@@ -71,6 +71,9 @@ type ListManager interface {
 	ChangeAssignment(issueID string, userID string, sendTo string) (issue *Issue, oldOwner string, receiverIssueID string, oldBotPostID string, err error)
 	// GetIssueForHelp retrieves the issue and requester userID for a help request
 	GetIssueForHelp(userID string, issueID string) (issue *Issue, requesterID string, err error)
+	// GetTaskCounts returns how many open todos userID has to do (own and received), split by rank and
+	// by how close the due date is at now
+	GetTaskCounts(userID string, now time.Time) (*TaskCounts, error)
 	// GetUserName returns the readable username from userID
 	GetUserName(userID string) string
 	// GetHistory returns the completed / deleted todos of userID within the retention period
@@ -170,6 +173,7 @@ func (p *Plugin) initializeAPI() {
 	p.router.HandleFunc("/config", p.checkAuth(p.handleConfig)).Methods(http.MethodGet)
 	p.router.HandleFunc("/edit", p.checkAuth(p.handleEdit)).Methods(http.MethodPut, http.MethodPost)
 	p.router.HandleFunc("/change_assignment", p.checkAuth(p.handleChangeAssignment)).Methods(http.MethodPost)
+	p.router.HandleFunc("/task_counts", p.checkAuth(p.handleTaskCounts)).Methods(http.MethodPost)
 	p.router.HandleFunc("/help", p.checkAuth(p.handleHelp)).Methods(http.MethodPost)
 	p.router.HandleFunc("/team_users", p.checkAuth(p.handleTeamUsers)).Methods(http.MethodGet)
 

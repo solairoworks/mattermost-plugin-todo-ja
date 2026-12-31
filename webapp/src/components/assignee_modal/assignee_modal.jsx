@@ -8,6 +8,7 @@ const AssigneeModal = (
         visible,
         close,
         autocompleteTeamUsers,
+        fetchTaskCounts,
         theme,
         setAssignees,
         removeAssignee,
@@ -25,6 +26,7 @@ const AssigneeModal = (
     return (
         <AssigneeForm
             autocompleteTeamUsers={autocompleteTeamUsers}
+            fetchTaskCounts={fetchTaskCounts}
             changeAssignee={changeAssignee}
             close={close}
             currentAssignees={currentAssignees}
@@ -43,6 +45,7 @@ AssigneeModal.propTypes = {
     close: PropTypes.func.isRequired,
     theme: PropTypes.object.isRequired,
     autocompleteTeamUsers: PropTypes.func.isRequired,
+    fetchTaskCounts: PropTypes.func.isRequired,
     setAssignees: PropTypes.func.isRequired,
     editingTodo: PropTypes.string,
     currentAssignees: PropTypes.array.isRequired,

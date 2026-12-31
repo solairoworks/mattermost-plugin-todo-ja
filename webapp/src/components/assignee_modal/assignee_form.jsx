@@ -10,13 +10,16 @@ import CompassIcon from '../icons/compassIcons';
 import {MAX_BULK_ASSIGNEES} from '../../bulk_assign';
 import {useEscapeKey} from '../../hooks/useEscapeKey';
 import {useTranslate} from '../../i18n';
+import {TaskCountsContext, TaskCountPanel} from '../user_selector/task_count';
 
 import TeamSelector from './team_selector';
+import {useTaskCounts} from './use_task_counts';
 
 const AssigneeForm = (
     {
         close,
         autocompleteTeamUsers,
+        fetchTaskCounts,
         theme,
         setAssignees,
         removeAssignee,
@@ -38,6 +41,7 @@ const AssigneeForm = (
     // The team whose members are searched. Changing it keeps the people already chosen.
     const [teamId, setTeamId] = useState(currentTeamId);
     const loadUsers = useCallback((input) => autocompleteTeamUsers(input, teamId), [autocompleteTeamUsers, teamId]);
+    const {counts, loadOptions} = useTaskCounts(loadUsers, fetchTaskCounts, currentAssignees);
 
     const submit = useCallback(() => {
         if (editingTodo && assignee) {
@@ -86,19 +90,22 @@ const AssigneeForm = (
                     onChange={setTeamId}
                     theme={theme}
                 />
-                {/* The key drops the candidates of the previous team and moves the focus here. */}
-                <AutocompleteSelector
-                    key={teamId}
-                    autoFocus={true}
-                    inputId='todo-assignee-input'
-                    value={isChange ? assignee : selected}
-                    isMulti={!isChange}
-                    maxSelected={MAX_BULK_ASSIGNEES}
-                    loadOptions={loadUsers}
-                    onChange={isChange ? setAssignee : setSelected}
-                    placeholder={''}
-                    theme={theme}
-                />
+                <TaskCountsContext.Provider value={counts}>
+                    {/* The key drops the candidates of the previous team and moves the focus here. */}
+                    <AutocompleteSelector
+                        key={teamId}
+                        autoFocus={true}
+                        inputId='todo-assignee-input'
+                        value={isChange ? assignee : selected}
+                        isMulti={!isChange}
+                        maxSelected={MAX_BULK_ASSIGNEES}
+                        loadOptions={loadOptions}
+                        onChange={isChange ? setAssignee : setSelected}
+                        placeholder={''}
+                        theme={theme}
+                    />
+                    <TaskCountPanel users={isChange ? [assignee].filter(Boolean) : selected}/>
+                </TaskCountsContext.Provider>
                 {note && <div style={style.note}>{note}</div>}
                 <div
                     className='todoplugin-button-container'
@@ -129,6 +136,7 @@ AssigneeForm.propTypes = {
     close: PropTypes.func.isRequired,
     theme: PropTypes.object.isRequired,
     autocompleteTeamUsers: PropTypes.func.isRequired,
+    fetchTaskCounts: PropTypes.func.isRequired,
     setAssignees: PropTypes.func.isRequired,
     editingTodo: PropTypes.string,
     currentAssignees: PropTypes.array.isRequired,

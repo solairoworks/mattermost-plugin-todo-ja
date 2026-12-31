@@ -3,7 +3,7 @@ import {bindActionCreators} from 'redux';
 
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
-import {autocompleteTeamUsers, closeAssigneeModal, setAssignees, removeAssignee, removeEditingTodo, changeAssignee} from 'actions';
+import {autocompleteTeamUsers, fetchTaskCounts, closeAssigneeModal, setAssignees, removeAssignee, removeEditingTodo, changeAssignee} from 'actions';
 import {isAssigneeModalVisible, subMenu, getEditingTodo, getAssignees} from 'selectors';
 
 import AssigneeModal from './assignee_modal';
@@ -23,6 +23,7 @@ const mapDispatchToProps = (dispatch) => bindActionCreators({
     removeAssignee,
     close: closeAssigneeModal,
     autocompleteTeamUsers,
+    fetchTaskCounts,
 }, dispatch);
 
 export default connect(mapStateToProps, mapDispatchToProps)(AssigneeModal);

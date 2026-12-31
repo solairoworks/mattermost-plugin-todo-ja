@@ -35,11 +35,19 @@ const entities = {
     users: {currentUserId: 'id_me', profiles: {id_me: user('me')}},
 };
 
+const taskCounts = {
+    counts: {
+        id_home_member: {total: 3, pending: 1, ranks: {A: 1, '': 2}, due: {expired: 1, default: 2}},
+        id_second_member: {total: 0, pending: 0, ranks: {}, due: {}},
+    },
+};
+
 describe('the assignee popup', () => {
     let store;
     let container;
     let root;
 
+    const requests = (path) => global.fetch.mock.calls.filter(([url]) => url.includes(path));
     const teamInput = () => container.querySelector('#todo-assignee-team');
     const input = () => container.querySelector('#todo-assignee-input');
     const button = (label) => [...container.querySelectorAll('button')].find((item) => item.textContent === label);
@@ -74,7 +82,7 @@ describe('the assignee popup', () => {
             teams: [team('home'), team('outside'), team('hidden', {allow_open_invite: false})],
             total_count: 3,
         }));
-        global.fetch = jest.fn(async () => ({ok: true, json: async () => [user('outside_member')]}));
+        global.fetch = jest.fn(async (url) => ({ok: true, json: async () => (url.endsWith('/task_counts') ? taskCounts : [user('outside_member')])}));
 
         store = createStore(combineReducers({
             entities: (state = entities) => state,
@@ -135,7 +143,7 @@ describe('the assignee popup', () => {
         await click(options()[2]);
         expect(shownTeam()).toContain('outside');
         await pick('outside_member');
-        expect(global.fetch.mock.calls[0][0]).toContain('/team_users?team_id=outside&term=');
+        expect(requests('/team_users')[0][0]).toContain('/team_users?team_id=outside&term=');
         await click(button('todo.assignee_modal.assign'));
         expect(getAssignees(store.getState()).map((item) => item.username)).toEqual(['outside_member']);
     });
@@ -167,6 +175,33 @@ describe('the assignee popup', () => {
         await chooseTeam('second');
         expect(container.textContent).toContain('home_member');
         await click(button('todo.assignee_modal.assign'));
-        expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({id: 'todo1', send_to: 'home_member'});
+        expect(JSON.parse(requests('/change_assignment')[0][1].body)).toEqual({id: 'todo1', send_to: 'home_member'});
+    });
+
+    it('shows how many tasks the people offered and chosen have, also after changing the team', async () => {
+        await open();
+        const [, member] = await candidates();
+        expect(member.textContent).toContain('todo.task_count.total_pending');
+        expect(member.textContent).toContain('todo.task_count.due.expired1');
+        expect(member.textContent).not.toContain('todo.task_count.due.default');
+
+        const panel = () => container.querySelector('.todo-task-count-panel');
+        expect(panel()).toBeNull();
+        await pick('home_member');
+        expect(panel().textContent).toContain('todo.task_count.headinghome_membertodo.task_count.count');
+        expect(panel().textContent).toContain('A1todo.task_count.no_rank2');
+        expect(panel().textContent).toContain('todo.task_count.due.expired1todo.task_count.due.default2');
+
+        await chooseTeam('second');
+        await pick('second_member');
+        expect(panel().querySelectorAll('.todo-detail')).toHaveLength(2);
+    });
+
+    it('still offers the people when the task counts cannot be loaded', async () => {
+        global.fetch.mockRejectedValue(new Error('offline'));
+        await open();
+        await pick('home_member');
+        expect(container.textContent).toContain('home_member');
+        expect(container.textContent).not.toContain('todo.task_count');
     });
 });
