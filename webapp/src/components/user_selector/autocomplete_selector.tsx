@@ -3,8 +3,7 @@ import PropTypes from 'prop-types';
 import AsyncSelect from 'react-select/async';
 import {useSelector} from 'react-redux';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
-import {components, CSSObjectWithLabel, ControlProps, OptionProps} from 'react-select';
-import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
+import {components, OptionProps} from 'react-select';
 
 import {
     getColorStyles,
@@ -14,6 +13,7 @@ import {
 
 import {useTranslate} from '../../i18n';
 
+import {getSelectStyles} from './select_styles';
 import {useUserDisplayName} from './user_display_name';
 
 export type UserOption = {
@@ -42,6 +42,8 @@ export type Props = {
     theme: Theme;
     siteURL?: string;
     isDisabled?: boolean;
+    autoFocus?: boolean;
+    inputId?: string;
 };
 
 type OptionRowProps = {
@@ -168,6 +170,8 @@ export default class AutocompleteSelector extends Component<Props> {
         theme: PropTypes.object.isRequired,
         siteURL: PropTypes.string,
         isDisabled: PropTypes.bool,
+        autoFocus: PropTypes.bool,
+        inputId: PropTypes.string,
     };
 
     getOptionValue = (option: UserOption) => (option ? option.id : '');
@@ -200,21 +204,8 @@ export default class AutocompleteSelector extends Component<Props> {
 
     renderOption = (optionProps: OptionProps<UserOption, boolean>) => {
         const colorStyles = getColorStyles(this.props.theme);
-        const optionStyles = {
-            styles: {
-                option: (base: CSSObjectWithLabel, state: OptionProps<UserOption, boolean>) => ({
-                    ...base,
-                    backgroundColor: state.isFocused ? colorStyles.neutral30 : 'transparent',
-                    color: colorStyles.neutral90,
-                    cursor: 'pointer',
-                }),
-            },
-        };
         return (
-            <components.Option
-                {...optionProps}
-                {...optionStyles}
-            >
+            <components.Option {...optionProps}>
                 <OptionRow
                     user={optionProps.data}
                     siteURL={this.props.siteURL}
@@ -243,11 +234,12 @@ export default class AutocompleteSelector extends Component<Props> {
     };
 
     render() {
-        const {value, placeholder, loadOptions, theme, isDisabled, isMulti} = this.props;
-        const colorStyles = getColorStyles(theme);
+        const {value, placeholder, loadOptions, theme, isDisabled, isMulti, autoFocus, inputId} = this.props;
 
         return (
             <AsyncSelect
+                autoFocus={Boolean(autoFocus)}
+                inputId={inputId}
                 cacheOptions={true}
                 defaultOptions={true}
                 isClearable={true}
@@ -262,47 +254,7 @@ export default class AutocompleteSelector extends Component<Props> {
                 formatOptionLabel={this.formatOptionLabel}
                 components={{Option: this.renderOption}}
                 placeholder={placeholder}
-                styles={{
-                    control: (base: CSSObjectWithLabel, state: ControlProps<UserOption, boolean>) => ({
-                        ...base,
-                        backgroundColor: theme.centerChannelBg,
-                        color: theme.centerChannelColor,
-                        borderColor: state.isFocused ? theme.buttonBg : colorStyles.neutral30,
-                        boxShadow: state.isFocused ? `0 0 0 1px ${theme.buttonBg}` : 'none',
-                        '&:hover': {
-                            borderColor: theme.buttonBg,
-                        },
-                    }),
-                    menu: (base: CSSObjectWithLabel) => ({
-                        ...base,
-                        backgroundColor: theme.centerChannelBg,
-                        color: theme.centerChannelColor,
-                        zIndex: 9999,
-                    }),
-                    multiValue: (base: CSSObjectWithLabel) => ({
-                        ...base,
-                        alignItems: 'center',
-                        borderRadius: 14,
-                        backgroundColor: changeOpacity(theme.centerChannelColor, 0.08),
-                    }),
-                    multiValueLabel: (base: CSSObjectWithLabel) => ({
-                        ...base,
-                        color: theme.centerChannelColor,
-                    }),
-                    multiValueRemove: (base: CSSObjectWithLabel) => ({
-                        ...base,
-                        borderRadius: 14,
-                        color: theme.centerChannelColor,
-                    }),
-                    singleValue: (base: CSSObjectWithLabel) => ({
-                        ...base,
-                        color: theme.centerChannelColor,
-                    }),
-                    input: (base: CSSObjectWithLabel) => ({
-                        ...base,
-                        color: theme.centerChannelColor,
-                    }),
-                }}
+                styles={getSelectStyles<UserOption, boolean>(theme)}
             />
         );
     }

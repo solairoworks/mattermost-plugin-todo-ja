@@ -1,0 +1,12 @@
+// Added in this fork: styles of the team selector in the assignee popup.
+
+.todo-team-selector__label {
+    display: block;
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+
+    &:last-child {
+        margin-top: 16px;
+    }
+}
